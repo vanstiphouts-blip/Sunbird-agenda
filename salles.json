@@ -1,0 +1,60 @@
+[
+ {
+  "nom": "Ancienne Belgique",
+  "categorie": "Concert",
+  "rue": "Boulevard Anspach 110",
+  "ville": "Bruxelles",
+  "lat": 50.847253,
+  "lon": 4.348756,
+  "methode": "schema",
+  "listes": [
+   "https://www.abconcerts.be/fr/agenda?page=%d"
+  ],
+  "pages": 16,
+  "motif": "/fr/agenda/[a-z0-9-]+/[A-Za-z0-9]{15,}",
+  "max_fiches": 160
+ },
+ {
+  "nom": "La Monnaie",
+  "categorie": "Opéra",
+  "rue": "Place de la Monnaie",
+  "ville": "Bruxelles",
+  "lat": 50.849896,
+  "lon": 4.353577,
+  "methode": "schema",
+  "listes": [
+   "https://www.lamonnaiedemunt.be/fr/program"
+  ],
+  "pages": 1,
+  "motif": "/fr/program/\\d+-[a-z0-9-]{4,}",
+  "max_fiches": 80
+ },
+ {
+  "nom": "Halles de Schaerbeek",
+  "categorie": "Spectacle",
+  "rue": "Rue Royale Sainte-Marie 22",
+  "ville": "Schaerbeek",
+  "lat": 50.85994,
+  "lon": 4.369487,
+  "methode": "schema",
+  "listes": [
+   "https://www.halles.be/fr/agenda"
+  ],
+  "pages": 1,
+  "motif": "/fr/ap/\\d+-[a-z0-9-]{4,}",
+  "max_fiches": 60
+ },
+ {
+  "nom": "KBR",
+  "categorie": "Exposition",
+  "rue": "Mont des Arts 28",
+  "ville": "Bruxelles",
+  "lat": 50.843302,
+  "lon": 4.357026,
+  "methode": "ical",
+  "flux": "https://www.kbr.be/fr/agenda/?ical=1",
+  "listes": [
+   "https://www.kbr.be/fr/agenda/"
+  ]
+ }
+]

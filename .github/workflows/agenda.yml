@@ -1,0 +1,64 @@
+name: Relevé quotidien de l'agenda
+
+# Une fois par jour, tôt, avant que quiconque ouvre l'application. L'heure est décalée
+# de quelques minutes : les tâches programmées à l'heure pile partent toutes ensemble
+# chez GitHub et sont retardées.
+on:
+  schedule:
+    - cron: "17 4 * * *"      # 04:17 UTC, soit 05:17 en hiver et 06:17 en été
+  workflow_dispatch:           # et à la demande, depuis l'onglet Actions
+
+permissions:
+  contents: write
+
+concurrency:
+  group: agenda
+  cancel-in-progress: false
+
+jobs:
+  relever:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Garder une copie de l'ancien relevé
+        run: cp agenda.json agenda.precedent.json 2>/dev/null || true
+
+      - name: Relever
+        run: python3 agregateur.py | tee releve.txt
+
+      - name: Refuser un relevé manifestement cassé
+        # Si toutes les salles tombent en panne le même jour, c'est l'agrégateur ou le
+        # réseau, pas la vraie vie culturelle bruxelloise. Mieux vaut garder la veille
+        # que publier un fichier vide.
+        run: |
+          python3 - <<'PY'
+          import json, sys, os
+          neuf = json.load(open("agenda.json"))
+          n = len(neuf["evenements"])
+          if n < 20:
+              print("::error::relevé trop maigre (%d événements) : on garde le précédent" % n)
+              sys.exit(1)
+          if os.path.exists("agenda.precedent.json"):
+              vieux = json.load(open("agenda.precedent.json"))
+              m = len(vieux["evenements"])
+              if m >= 40 and n < m * 0.4:
+                  print("::error::chute de %d à %d événements : on garde le précédent" % (m, n))
+                  sys.exit(1)
+          print("relevé accepté : %d événements" % n)
+          PY
+
+      - name: Publier
+        run: |
+          rm -f agenda.precedent.json releve.txt
+          git config user.name  "releve-agenda"
+          git config user.email "releve-agenda@users.noreply.github.com"
+          git add agenda.json salles.json
+          git diff --cached --quiet && echo "rien de neuf" && exit 0
+          git commit -m "Relevé du $(date -u +%Y-%m-%d)"
+          git push
