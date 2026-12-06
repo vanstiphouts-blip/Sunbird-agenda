@@ -34,6 +34,7 @@ Usage
 
 import argparse
 import datetime as dt
+import html as _html
 import json
 import os
 import re
@@ -117,10 +118,11 @@ def blocs_ld(html):
 
 def texte(v):
     if isinstance(v, dict):
-        return v.get("@value") or v.get("name") or ""
-    if isinstance(v, list):
-        return texte(v[0]) if v else ""
-    return (v or "").strip()
+        v = v.get("@value") or v.get("name") or ""
+    elif isinstance(v, list):
+        v = texte(v[0]) if v else ""
+    # « Bart Peeters &amp; De Ideale Mannen » : les entités traversent le JSON-LD comme le HTML
+    return _html.unescape((v or "")).strip()
 
 
 def date_iso(v):
@@ -166,6 +168,41 @@ def evenement_depuis_ld(html):
                 "lon": float(geo["longitude"]) if geo.get("longitude") else None,
             }
     return None
+
+
+# --------------------------------------------------------------- attributs HTML
+
+def evenements_depuis_attributs(html, conf):
+    """Pour les sites sans schema.org mais qui portent leurs dates dans des attributs.
+
+    Bozar, par exemple, écrit chaque séance ainsi :
+        <div data-start-date="2026-09-18T08:00:00" class="… event-perf … is-past">
+    Le titre vient du <h1> de la page, et chaque séance non passée donne une entrée.
+    """
+    t = re.search(conf.get("titre_motif", r"<h1[^>]*>(.*?)</h1>"), html, re.S)
+    if not t:
+        return []
+    titre = re.sub(r"<[^>]+>", " ", t.group(1))
+    titre = re.sub(r"\s+", " ", titre).strip()
+    if not titre:
+        return []
+    out, vus = [], set()
+    attr = conf.get("date_attribut", "data-start-date")
+    for m in re.finditer(attr + r'="([^"]+)"([^>]*)>', html):
+        quand, reste = m.group(1), m.group(2)
+        garde = conf.get("classe_requise")
+        if garde and garde not in reste:
+            continue
+        rejet = conf.get("classe_exclue")
+        if rejet and rejet in reste:
+            continue
+        d = date_iso(quand)
+        if not d or d in vus:
+            continue
+        vus.add(d)
+        out.append({"nom": titre[:160], "debut": d, "fin": None,
+                    "lieu": "", "adresse": "", "lat": None, "lon": None})
+    return out
 
 
 # --------------------------------------------------------------- iCal
@@ -247,18 +284,57 @@ def moissonne(salle):
         rapport.append("aucun lien d'événement trouvé")
         return out, rapport
     plafond = salle.get("max_fiches", 120)
+    attributs = salle.get("methode") == "attributs"
     for u in liens[:plafond]:
         code, _, h = lire(u)
         time.sleep(PAUSE)
         if code != 200 or not h:
             continue
-        e = evenement_depuis_ld(h)
-        if e:
-            e["url"] = u
-            out.append(e)
+        if attributs:
+            for e in evenements_depuis_attributs(h, salle):
+                e["url"] = u
+                out.append(e)
+        else:
+            e = evenement_depuis_ld(h)
+            if e:
+                e["url"] = u
+                out.append(e)
     if not out:
-        rapport.append("%d fiches lues, aucun Event schema.org" % len(liens[:plafond]))
+        rapport.append("%d fiches lues, rien d'exploitable" % len(liens[:plafond]))
     return out, rapport
+
+
+def replie_series(evs):
+    """Une exposition ouverte tous les jours produit une entrée par jour : 77 pour un même
+    titre chez Bozar. Affichées telles quelles, elles noieraient la liste. On replie donc
+    toute série d'au moins quatre dates rapprochées en une seule entrée « en cours », qui
+    porte son début et sa fin. Deux ou trois représentations restent distinctes : ce sont
+    de vraies dates, pas une permanence."""
+    par_titre = {}
+    for e in evs:
+        par_titre.setdefault(e["nom"], []).append(e)
+    out = []
+    for nom, g in par_titre.items():
+        g.sort(key=lambda e: e["debut"])
+        if len(g) < 4:
+            out.extend(g)
+            continue
+        jours = sorted({e["debut"][:10] for e in g})
+        if len(jours) < 4:
+            out.extend(g)
+            continue
+        d0 = dt.date.fromisoformat(jours[0])
+        d1 = dt.date.fromisoformat(jours[-1])
+        etendue = (d1 - d0).days + 1
+        if len(jours) < etendue * 0.5:        # trop clairsemé pour être une permanence
+            out.extend(g)
+            continue
+        p = dict(g[0])
+        p["fin"] = jours[-1] + "T23:59"
+        p["continu"] = True
+        out.append(p)
+    out.sort(key=lambda e: e["debut"])
+    return out
 
 
 # --------------------------------------------------------------- géocodage
@@ -316,6 +392,7 @@ def main():
             continue
         t0 = time.time()
         evs, rapport = moissonne(s)
+        evs = replie_series(evs)
         gardes = 0
         for e in evs:
             if not (limite_bas <= e["debut"] <= limite_haut):
@@ -330,6 +407,7 @@ def main():
                 "a": e.get("adresse") or s.get("rue", ""),
                 "u": e.get("url", ""),
                 "c": s.get("categorie", ""),
+                "k": 1 if e.get("continu") else 0,
             })
             gardes += 1
         bilan.append({"salle": s["nom"], "n": gardes, "lus": len(evs),

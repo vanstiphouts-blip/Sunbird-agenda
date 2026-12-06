@@ -15,6 +15,24 @@
   "max_fiches": 160
  },
  {
+  "nom": "Bozar",
+  "categorie": "Concert",
+  "rue": "Rue Ravenstein 23",
+  "ville": "Bruxelles",
+  "lat": 50.844288,
+  "lon": 4.359475,
+  "methode": "attributs",
+  "listes": [
+   "https://www.bozar.be/en/calendar?page=%d"
+  ],
+  "pages": 10,
+  "motif": "/en/calendar/[a-z0-9][a-z0-9-]{3,}",
+  "max_fiches": 120,
+  "date_attribut": "data-start-date",
+  "classe_exclue": "is-past",
+  "classe_requise": "event-perf"
+ },
+ {
   "nom": "La Monnaie",
   "categorie": "Opéra",
   "rue": "Place de la Monnaie",
@@ -56,5 +74,65 @@
   "listes": [
    "https://www.kbr.be/fr/agenda/"
   ]
+ },
+ {
+  "nom": "KVS",
+  "categorie": "Théâtre",
+  "rue": "Rue de Laeken 146",
+  "ville": "Bruxelles",
+  "lat": 50.855466,
+  "lon": 4.351805,
+  "methode": "schema",
+  "listes": [
+   "https://www.kvs.be/fr/agenda"
+  ],
+  "pages": 1,
+  "motif": "/fr/Evenement/[a-z0-9][a-z0-9-]{3,}",
+  "max_fiches": 60
+ },
+ {
+  "nom": "Kaaitheater",
+  "categorie": "Spectacle",
+  "rue": "Square Sainctelette 20",
+  "ville": "Bruxelles",
+  "lat": 50.858693,
+  "lon": 4.347675,
+  "methode": "schema",
+  "listes": [
+   "https://kaaitheater.be/fr/agenda"
+  ],
+  "pages": 1,
+  "motif": "/fr/agenda/2[0-9]-[0-9]{2}/[a-z0-9][a-z0-9-]{3,}",
+  "max_fiches": 60
+ },
+ {
+  "nom": "Recyclart",
+  "categorie": "Concert",
+  "rue": "Rue de Manchester 13",
+  "ville": "Bruxelles",
+  "lat": 50.847573,
+  "lon": 4.328637,
+  "methode": "schema",
+  "listes": [
+   "https://recyclart.be/fr/agenda"
+  ],
+  "pages": 1,
+  "motif": "/fr/agenda/[a-z0-9][a-z0-9-]{3,}",
+  "max_fiches": 60
+ },
+ {
+  "nom": "Théâtre Varia",
+  "categorie": "Théâtre",
+  "rue": "Rue du Sceptre 78",
+  "ville": "Ixelles",
+  "lat": 50.834721,
+  "lon": 4.378715,
+  "methode": "schema",
+  "listes": [
+   "https://varia.be/programme"
+  ],
+  "pages": 1,
+  "motif": "/programme/20[0-9]{2}-20[0-9]{2}/[a-z0-9][a-z0-9-]{3,}/[a-z0-9][a-z0-9-]{3,}",
+  "max_fiches": 60
  }
 ]

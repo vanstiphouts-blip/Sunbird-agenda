@@ -42,19 +42,35 @@ Si une salle souhaite ne pas y figurer, ouvrez une *issue* : elle sera retirée.
 | Salle | Méthode |
 |---|---|
 | Ancienne Belgique | schema.org sur la fiche |
+| Bozar | attributs `data-start-date` |
 | La Monnaie | schema.org sur la fiche |
-| Halles de Schaerbeek | schema.org sur la fiche |
 | KBR | flux iCal |
+| Kaaitheater | schema.org sur la fiche |
+| Théâtre Varia | schema.org sur la fiche |
+| KVS | schema.org sur la fiche |
+| Halles de Schaerbeek | schema.org sur la fiche |
+| Recyclart | schema.org sur la fiche |
 
 La liste est dans [`salles.json`](salles.json). En ajouter une demande trois choses :
 l'adresse de la page de liste, une expression régulière qui reconnaît les liens de
 fiches, et le nombre de pages. Si la fiche porte du schema.org, il n'y a rien d'autre
 à écrire.
 
-**Pas encore couvertes, et pourquoi.** Bozar n'a pas de schema.org mais des dates ISO
-dans la page : faisable avec une règle sur mesure. Le Botanique écrit sa liste en
-JavaScript. Flagey et le Cirque Royal n'ont pas répondu au relevé. Le KVS et le
-Théâtre National demandent un examen plus poussé de leurs liens.
+Trois méthodes existent : `schema` (un `Event` schema.org sur la fiche), `ical` (un
+flux complet), et `attributs` (les dates dans des attributs HTML, pour les sites sans
+schema.org — Bozar écrit `data-start-date` sur chaque séance, avec `is-past` pour
+celles qui sont passées).
+
+**Pas encore couvertes.** Un prospecteur a passé trente-deux lieux au crible : le
+Botanique écrit sa liste en JavaScript ; Flagey et le Cirque Royal n'ont pas répondu ;
+le Théâtre National, Forest National, le Beursschouwburg, WIELS et une vingtaine
+d'autres n'exposent ni schema.org ni flux. `prospecteur.py`, dans le dépôt de l'app,
+relance cette recherche.
+
+**Séries repliées.** Une exposition ouverte tous les jours produirait une entrée par
+jour — 77 pour un même titre chez Bozar. Toute série d'au moins quatre dates
+rapprochées est repliée en une seule entrée marquée « en cours », qui porte son début
+et sa fin. Deux ou trois représentations restent distinctes : ce sont de vraies dates.
 
 ## Le fichier produit
 
