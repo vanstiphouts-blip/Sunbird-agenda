@@ -1,0 +1,98 @@
+name: Analyser un lieu
+
+# Un bouton, dans l'onglet Actions : on colle l'adresse d'un lieu culturel et on obtient
+# le verdict — moissonnable ou non, par quelle méthode, et combien d'événements sortent
+# réellement d'un essai. Avec « ajouter », il entre dans salles.json et paraît dans
+# l'application au relevé du lendemain.
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Adresse du lieu (ex. https://www.bozar.be)"
+        required: true
+      nom:
+        description: "Nom affiché dans l'app (à défaut, déduit du domaine)"
+        required: false
+      categorie:
+        description: "Concert, Théâtre, Exposition, Spectacle, Opéra…"
+        required: false
+        default: ""
+      rue:
+        description: "Adresse postale, pour placer le lieu sur la carte"
+        required: false
+        default: ""
+      ville:
+        description: "Commune"
+        required: false
+        default: "Bruxelles"
+      ajouter:
+        description: "Inscrire dans salles.json si l'essai est concluant"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: agenda          # jamais en même temps que le relevé quotidien
+  cancel-in-progress: false
+
+jobs:
+  analyser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Analyser
+        id: a
+        run: |
+          set +e
+          python3 analyseur.py "${{ inputs.url }}" \
+            ${{ inputs.nom && format('--nom "{0}"', inputs.nom) || '' }} \
+            --categorie "${{ inputs.categorie }}" \
+            --rue "${{ inputs.rue }}" \
+            --ville "${{ inputs.ville }}" \
+            ${{ inputs.ajouter && '--ajouter' || '' }} \
+            > rapport.txt 2>&1
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+          cat rapport.txt
+
+      - name: Rapport lisible
+        if: always()
+        run: |
+          {
+            echo "## ${{ inputs.url }}"
+            echo
+            echo '```'
+            cat rapport.txt
+            echo '```'
+            echo
+            case "${{ steps.a.outputs.code }}" in
+              0) echo "**Moissonnable.**" ;;
+              1) echo "**Rien extrait** — la configuration tient, mais aucun événement n'en sort. Souvent une saison finie, parfois un motif de liens trop large." ;;
+              2) echo "**Écarté** — voir le verdict ci-dessus. Un site qui refuse les accès automatisés n'est pas contourné." ;;
+              *) echo "**L'analyse s'est interrompue.**" ;;
+            esac
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Inscrire la salle
+        if: ${{ inputs.ajouter && steps.a.outputs.code == '0' }}
+        run: |
+          git config user.name  "releve-agenda"
+          git config user.email "releve-agenda@users.noreply.github.com"
+          git add salles.json
+          git diff --cached --quiet && echo "déjà présente, rien à inscrire" && exit 0
+          git commit -m "Nouvelle salle : ${{ inputs.nom || inputs.url }}"
+          git push
+          echo "Inscrite. Elle entrera au relevé de demain matin." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Échouer si l'analyse a échoué
+        if: ${{ steps.a.outputs.code != '0' }}
+        run: exit 1

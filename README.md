@@ -91,6 +91,29 @@ Les clés sont courtes parce que le fichier est téléchargé par des téléphon
 `salles` porte le bilan de chaque salle, y compris ses pannes : une salle muette se
 voit, elle ne disparaît pas en silence.
 
+## Ajouter un lieu sans toucher au code
+
+Onglet **Actions** du dépôt → **Analyser un lieu** → *Run workflow*. On colle l'adresse du
+site, éventuellement le nom, la catégorie et la rue, et on coche **ajouter** pour l'inscrire.
+
+L'analyseur ne se contente pas de dire « ça a l'air lisible » : il importe l'agrégateur et
+lance un vrai moissonnage avec la configuration qu'il propose. Le rapport porte donc un
+nombre d'événements réellement extraits. Quatre issues :
+
+| Verdict | Ce que ça veut dire |
+|---|---|
+| **moissonnable** | la configuration est écrite et l'essai a sorti des événements |
+| **rien extrait** | la configuration tient mais rien n'en sort — saison finie, ou motif de liens trop large |
+| **rien** | aucune fiche ne porte de données structurées ; il faudrait un analyseur écrit à la main |
+| **refus** | le site répond 403 aux accès automatisés, ou son `robots.txt` l'interdit — on n'insiste pas et on ne contourne pas |
+
+En ligne de commande, c'est le même outil :
+
+```bash
+python3 analyseur.py https://www.bozar.be
+python3 analyseur.py https://exemple.be --nom "Le Lieu" --categorie Concert --ajouter
+```
+
 ## Faire tourner à la main
 
 ```bash
