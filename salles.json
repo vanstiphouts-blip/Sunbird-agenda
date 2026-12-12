@@ -99,11 +99,11 @@
   "lon": 4.347675,
   "methode": "schema",
   "listes": [
-   "https://kaaitheater.be/fr/agenda"
+   "https://kaaitheater.be/fr/agenda?page=%d"
   ],
-  "pages": 1,
+  "pages": 5,
   "motif": "/fr/agenda/2[0-9]-[0-9]{2}/[a-z0-9][a-z0-9-]{3,}",
-  "max_fiches": 60
+  "max_fiches": 80
  },
  {
   "nom": "Recyclart",

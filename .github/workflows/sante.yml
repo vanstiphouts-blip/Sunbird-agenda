@@ -1,0 +1,64 @@
+name: Veille du relevé
+
+# Le relevé tourne seul chaque matin, et son garde-fou ne voit que l'effondrement global :
+# une salle qui tombe à zéro pendant que les autres compensent passe inaperçue. Cette
+# veille compare chaque salle à sa propre habitude et ouvre un ticket quand l'une d'elles
+# sort du lot. Sans ticket à lire, personne ne verrait le site d'une salle changer de forme.
+
+on:
+  schedule:
+    - cron: "41 6 * * 1"     # le lundi, après le relevé du matin
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  veiller:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 40          # il faut l'historique des relevés pour comparer
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Comparer les relevés
+        id: v
+        run: |
+          set +e
+          python3 sante.py --markdown > rapport.md
+          echo "alerte=$?" >> "$GITHUB_OUTPUT"
+          cat rapport.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Ouvrir ou mettre à jour le ticket
+        if: ${{ steps.v.outputs.alerte == '1' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Un seul ticket, qu'on met à jour : une alerte par semaine finirait en bruit.
+          n=$(gh issue list --label veille --state open --json number --jq '.[0].number' || true)
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --body-file rapport.md
+            echo "ticket #$n mis à jour" >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh label create veille --color BFD4F2 --description "Veille du relevé" 2>/dev/null || true
+            gh issue create --title "Veille du relevé : une salle sort de son habitude" \
+                            --label veille --body-file rapport.md
+          fi
+
+      - name: Refermer si tout est rentré dans l'ordre
+        if: ${{ steps.v.outputs.alerte == '0' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh issue list --label veille --state open --json number --jq '.[0].number' || true)
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --body "Plus rien à signaler au relevé de ce lundi : toutes les salles sont revenues dans leur habitude."
+            gh issue close "$n"
+            echo "ticket #$n refermé" >> "$GITHUB_STEP_SUMMARY"
+          fi
