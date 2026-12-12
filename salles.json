@@ -84,11 +84,11 @@
   "lon": 4.351805,
   "methode": "schema",
   "listes": [
-   "https://www.kvs.be/fr/agenda"
+   "https://www.kvs.be/fr/agenda?page=%d"
   ],
-  "pages": 1,
+  "pages": 8,
   "motif": "/fr/Evenement/[a-z0-9][a-z0-9-]{3,}",
-  "max_fiches": 60
+  "max_fiches": 100
  },
  {
   "nom": "Kaaitheater",
