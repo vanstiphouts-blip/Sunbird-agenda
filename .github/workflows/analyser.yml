@@ -93,6 +93,8 @@ jobs:
           git push
           echo "Inscrite. Elle entrera au relevé de demain matin." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Échouer si l'analyse a échoué
-        if: ${{ steps.a.outputs.code != '0' }}
+      # « Ce lieu n'est pas moissonnable » est une réponse juste, pas une panne : la tâche
+      # reste verte. Seule une analyse qui s'interrompt vraiment fait échouer la tâche.
+      - name: Échouer si l'analyse s'est interrompue
+        if: ${{ steps.a.outputs.code != '0' && steps.a.outputs.code != '1' && steps.a.outputs.code != '2' }}
         run: exit 1
