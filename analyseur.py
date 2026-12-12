@@ -188,11 +188,17 @@ def analyse(url, nom, categorie):
     racine = racine_de(url)
     rap = {"url": url, "racine": racine, "nom": nom, "categorie": categorie}
 
-    # 1. la page d'agenda
+    # 1. la page d'agenda. On essaie aussi l'autre forme du domaine : beaucoup de sites
+    # ne répondent que sur « www », d'autres que sans — et un « introuvable » dû à ça
+    # ferait passer un lieu moissonnable pour un mur.
+    hote = urllib.parse.urlparse(racine).netloc
+    autre = racine.replace("://www.", "://") if hote.startswith("www.") \
+        else racine.replace("://", "://www.")
+    racines = [racine] + ([autre] if autre != racine else [])
     liste, html = None, ""
     donnee = url if urllib.parse.urlparse(url).path.strip("/") else None
-    for ch in ([""] if donnee else []) + CHEMINS:
-        essai = url if (ch == "" and donnee) else racine + ch
+    essais = ([url] if donnee else []) + [r + ch for ch in CHEMINS for r in racines]
+    for essai in essais:
         code, vrai, h = lire(essai)
         if code == 403:
             rap["verdict"] = "refus"
@@ -204,6 +210,7 @@ def analyse(url, nom, categorie):
             return rap
         if code == 200 and len(h) > 3000:
             liste, html = vrai, h
+            rap["racine"] = racine = re.sub(r'(https?://[^/]+).*', r'\1', vrai)
             break
     if not liste:
         rap["verdict"] = "introuvable"

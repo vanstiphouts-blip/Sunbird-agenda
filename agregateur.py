@@ -59,18 +59,33 @@ _robots = {}
 
 
 def joignable(url):
-    """robots.txt fait foi. En cas de doute (fichier illisible), on s'abstient."""
+    """robots.txt fait foi — mais il faut le lire correctement.
+
+    RobotFileParser.read() va chercher le fichier **sans agent utilisateur**. Plusieurs
+    sites répondent alors 403, et la bibliothèque en conclut « tout est interdit » : des
+    lieux parfaitement ouverts se voyaient écartés en silence. On récupère donc le fichier
+    nous-mêmes, avec notre agent, et on applique la règle usuelle sur les codes de retour :
+    401 et 403 valent interdiction, les autres erreurs valent permission.
+    """
     p = urllib.parse.urlparse(url)
     racine = "%s://%s" % (p.scheme, p.netloc)
     rp = _robots.get(racine)
     if rp is None:
-        rp = urllib.robotparser.RobotFileParser()
-        rp.set_url(racine + "/robots.txt")
+        rp = False                                  # par défaut : rien n'interdit
         try:
-            rp.read()
+            r = urllib.request.Request(racine + "/robots.txt", headers={"User-Agent": UA})
+            with urllib.request.urlopen(r, timeout=TIMEOUT) as f:
+                txt = f.read(300000).decode("utf-8", "replace")
+            lecteur = urllib.robotparser.RobotFileParser()
+            lecteur.parse(txt.splitlines())
+            rp = lecteur
+        except urllib.error.HTTPError as e:
+            rp = "interdit" if e.code in (401, 403) else False
         except Exception:
             rp = False          # pas de robots.txt lisible : on considère que c'est permis
         _robots[racine] = rp
+    if rp == "interdit":
+        return False
     if rp is False:
         return True
     try:
@@ -81,7 +96,7 @@ def joignable(url):
 
 def lire(url, taille=700000):
     if not joignable(url):
-        return 0, url, ""
+        return -1, url, ""      # -1 : le site l'interdit, ce n'est pas une panne
     try:
         r = urllib.request.Request(url, headers={"User-Agent": UA,
                                                  "Accept-Language": "fr,nl,en"})
