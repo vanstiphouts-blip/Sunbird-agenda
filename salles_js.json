@@ -1,0 +1,16 @@
+[
+ {
+  "nom": "Botanique",
+  "categorie": "Concert",
+  "url": "https://botanique.be/fr/concerts",
+  "lat": 50.853667,
+  "lon": 4.365689
+ },
+ {
+  "nom": "Theatre Royal du Parc",
+  "categorie": "Theatre",
+  "url": "https://www.theatreduparc.be/",
+  "lat": 50.845765,
+  "lon": 4.365555
+ }
+]
