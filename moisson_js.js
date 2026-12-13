@@ -158,6 +158,14 @@ const DANS_LA_PAGE = function () {
       if (bon(t) && t.length > titre.length) titre = t;
     }
     if (!titre) titre = (carte.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 90);
+    // Beaucoup de fiches font precéder le titre de leur date : « 13.12.2026 Happy Sunday! ».
+    // On la retire, sans toucher aux titres qui ne sont QUE des dates : ceux-la seront
+    // comptes plus bas pour juger si la salle vaut la peine.
+    titre = titre.replace(/^\s*\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s*[–—-]?\s*/, '')
+                 .replace(/^\s*\d{1,2}\s+[A-Za-zÀ-ÿ]{3,10}\.?\s+\d{4}\s*[–—-]?\s*/, '')
+                 // et la plage de dates que certains collent en fin de titre
+                 .replace(/\s*\d{1,2}([.\/-]\d{1,2}([.\/-]\d{2,4})?)?\s*[–—-]\s*\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s*$/, '')
+                 .replace(/\s*\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s*$/, '').trim() || titre;
     fiches.push({ titre: titre, date: d, lien: lien });
   }
   return { fiches: fiches, note: best.l.length + ' cartes « ' + best.s + ' »' };
@@ -193,6 +201,18 @@ async function moissonne(nav, lieu) {
                     lat: lieu.lat, lon: lieu.lon });
     }
     gardes.sort((a, b) => a.date.localeCompare(b.date));
+    // Deux garde-fous, pour ne pas publier ce qu'on ne peut pas defendre :
+    //  — une salle qui rend une poignee d'evenements sur des centaines de cartes n'a pas une
+    //    programmation vide : c'est la detection qui echoue ;
+    //  — un titre qui n'est qu'une date n'apprend rien ; s'ils le sont presque tous, on jette.
+    const DATE_SEULE = /^\s*(\d{1,2}\s+[A-Za-zÀ-ÿ]{3,12}\.?(\s+\d{4})?|\d{1,2}[.\/-]\d{1,2}([.\/-]\d{2,4})?)\s*$/;
+    const creux = gardes.filter(g => DATE_SEULE.test(g.titre)).length;
+    if (gardes.length < (lieu.minimum || 5))
+      return { nom: lieu.nom, note: note, ecarte: gardes.length + ' événement(s) seulement : la détection échoue',
+               evenements: [] };
+    if (creux > gardes.length / 2)
+      return { nom: lieu.nom, note: note, ecarte: creux + '/' + gardes.length + ' titres ne sont qu\'une date',
+               evenements: [] };
     return { nom: lieu.nom, note: note, evenements: gardes };
   } catch (e) {
     return { nom: lieu.nom, erreur: String(e).slice(0, 120), note: note, evenements: [] };
@@ -213,9 +233,9 @@ async function moissonne(nav, lieu) {
     const r = await moissonne(nav, l);
     bilan.push(r);
     if (r.evenements.length) tout.push.apply(tout, r.evenements);
-    console.log((r.refus ? 'REFUS' : r.erreur ? 'PANNE' : '  ok ') + ' '
+    console.log((r.refus ? 'REFUS' : r.erreur ? 'PANNE' : r.ecarte ? ' écarté' : '  ok ') + ' '
       + String(r.nom).padEnd(26) + ' '
-      + (r.refus || r.erreur || (r.evenements.length + ' événement(s) · ' + (r.note || ''))));
+      + (r.refus || r.erreur || r.ecarte || (r.evenements.length + ' événement(s) · ' + (r.note || ''))));
     for (const e of r.evenements.slice(0, 2)) console.log('        ' + e.date + '  ' + e.titre.slice(0, 64));
   }
   await nav.close();
