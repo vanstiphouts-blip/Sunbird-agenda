@@ -76,21 +76,27 @@ const DANS_LA_PAGE = function () {
                  nov: 11, dec: 12, déc: 12, dez: 12, maa: 3, mei: 5, okt: 10 };
   const sansAccent = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+  // Rend { debut, fin }. La fin compte autant que le debut : « 12/12 au 13/12 » n'est pas
+  // un evenement passe, et une exposition « 13.12 - 26.12 » court encore aujourd'hui.
   function dateDe(t) {
     if (!t) return null;
-    let m = /(\d{4})-(\d{2})-(\d{2})/.exec(t);
-    if (m) return m[1] + '-' + m[2] + '-' + m[3];
-    m = /\b(\d{1,2})[/.](\d{1,2})[/.](\d{4})\b/.exec(t);
-    if (m) return m[3] + '-' + String(+m[2]).padStart(2, '0') + '-' + String(+m[1]).padStart(2, '0');
+    const toutes = [];
+    const iso = /(\d{4})-(\d{2})-(\d{2})/g;
+    let m;
+    while ((m = iso.exec(t))) toutes.push(m[1] + '-' + m[2] + '-' + m[3]);
+    const jma = /\b(\d{1,2})[/.](\d{1,2})[/.](\d{4})\b/g;
+    while ((m = jma.exec(t)))
+      toutes.push(m[3] + '-' + String(+m[2]).padStart(2, '0') + '-' + String(+m[1]).padStart(2, '0'));
+    if (toutes.length) { toutes.sort(); return { debut: toutes[0], fin: toutes[toutes.length - 1] }; }
     // « 13 déc 2026 », « DIMANCHE 13 DÉC 2026 », « 13 december »
-    m = /\b(\d{1,2})\s+([A-Za-zÀ-ÿ]{3,10})\.?\s*(\d{4})?/.exec(t);
-    if (m) {
+    const mots = /\b(\d{1,2})\s+([A-Za-zÀ-ÿ]{3,10})\.?\s*(\d{4})?/g;
+    while ((m = mots.exec(t))) {
       const mo = MOIS[sansAccent(m[2]).slice(0, 3)];
-      if (mo) {
-        const an = m[3] ? +m[3] : (new Date()).getFullYear();
-        return an + '-' + String(mo).padStart(2, '0') + '-' + String(+m[1]).padStart(2, '0');
-      }
+      if (!mo) continue;
+      const an = m[3] ? +m[3] : (new Date()).getFullYear();
+      toutes.push(an + '-' + String(mo).padStart(2, '0') + '-' + String(+m[1]).padStart(2, '0'));
     }
+    if (toutes.length) { toutes.sort(); return { debut: toutes[0], fin: toutes[toutes.length - 1] }; }
     return null;
   }
 
@@ -111,30 +117,47 @@ const DANS_LA_PAGE = function () {
     const t = (e.getAttribute('datetime') || e.textContent || '').replace(/\s+/g, ' ').trim();
     if (t.length > 80) continue;
     const d = dateDe(t);
-    if (d) porteurs.push({ e: e, d: d });
+    if (d) porteurs.push({ e: e, d: d.debut, fin: d.fin });
   }
   if (!porteurs.length) return { fiches: [], note: 'aucune date trouvée dans la page' };
 
-  // 2. pour chacun, le plus proche ancêtre qui contient aussi un lien
+  // 2. Pour chacun, sa carte. « Le premier ancêtre qui porte un lien » ne marche pas :
+  // quand les fiches n'ont pas de lien propre, la remontée dépasse la carte et les
+  // cinquante-sept dates de Wolubilis aboutissaient toutes au MÊME conteneur, donc à une
+  // seule fiche. Une carte est un bloc de la TAILLE d'une carte : on remonte tant que le
+  // texte reste court, et on s'arrête juste avant qu'il n'enfle.
+  const MAX = 420;
   const fam = new Map();
   for (const p of porteurs) {
     let a = p.e, n = 0;
-    while (a && a !== document.body && n < 7) {
-      if (a.querySelector('a[href]')) break;
+    while (a && a.parentElement && a.parentElement !== document.body && n < 8) {
+      const t = (a.parentElement.textContent || '').replace(/\s+/g, ' ').trim();
+      if (t.length > MAX) break;
       a = a.parentElement; n++;
+      if (a.querySelector('a[href]') && t.length > 40) break;   // une carte complète suffit
     }
     if (!a || a === document.body) continue;
     const s = signature(a);
     if (!fam.has(s)) fam.set(s, []);
-    fam.get(s).push({ carte: a, d: p.d });
+    fam.get(s).push({ carte: a, d: p.d, fin: p.fin });
   }
-  // 3. la famille la plus nombreuse fait les fiches ; une seule carte ne prouve rien
+  // 3. La famille retenue n'est pas la plus nombreuse mais celle qui porte le plus de dates
+  // À VENIR DISTINCTES. Le nombre brut choisissait des blocs de navigation répétés — 47 chez
+  // WIELS contre 9 vraies fiches, 196 à l'Atelier 210 contre 84.
+  const auj0 = new Date(); auj0.setHours(0, 0, 0, 0);
   let best = null;
-  for (const [s, l] of fam) if (!best || l.length > best.l.length) best = { s: s, l: l };
-  if (!best || best.l.length < 3) return { fiches: [], note: 'aucune famille de fiches répétée' };
+  for (const [s, l] of fam) {
+    const jours = new Set();
+    for (const x of l) {
+      const f = new Date((x.fin || x.d) + 'T12:00:00');
+      if (!isNaN(f) && f >= auj0) jours.add(x.d);
+    }
+    if (!best || jours.size > best.n) best = { s: s, l: l, n: jours.size };
+  }
+  if (!best || best.n < 3) return { fiches: [], note: 'aucune famille de fiches à venir' };
 
   const vus = new Set(), fiches = [];
-  for (const { carte, d } of best.l) {
+  for (const { carte, d, fin } of best.l) {
     if (vus.has(carte)) continue;
     vus.add(carte);
     let lien = '';
@@ -161,14 +184,19 @@ const DANS_LA_PAGE = function () {
     // Beaucoup de fiches font precéder le titre de leur date : « 13.12.2026 Happy Sunday! ».
     // On la retire, sans toucher aux titres qui ne sont QUE des dates : ceux-la seront
     // comptes plus bas pour juger si la salle vaut la peine.
-    titre = titre.replace(/^\s*\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s*[–—-]?\s*/, '')
+    // Un badge et un jour de semaine precedent souvent la date : « NEW EVENT THU 17.12.2026 »,
+    // « Free 17.12.2026 Book launch ». On les retire avant la date elle-meme.
+    titre = titre.replace(/^\s*(new\s+(event|artist|date)|sold\s*out|complet|annul[ée]e?|cancell?ed|gratuit|free|nouveau)\b[\s:·-]*/i, '')
+                 .replace(/^\s*(lun|mar|mer|jeu|ven|sam|dim|mon|tue|wed|thu|fri|sat|sun|maa|woe|don|vri|zat|zon)[a-zà-ÿ]*\.?,?\s+/i, '')
+                 .replace(/^\s*\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s*[–—-]?\s*/, '')
                  .replace(/^\s*\d{1,2}\s+[A-Za-zÀ-ÿ]{3,10}\.?\s+\d{4}\s*[–—-]?\s*/, '')
                  // et la plage de dates que certains collent en fin de titre
                  .replace(/\s*\d{1,2}([.\/-]\d{1,2}([.\/-]\d{2,4})?)?\s*[–—-]\s*\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s*$/, '')
                  .replace(/\s*\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s*$/, '').trim() || titre;
-    fiches.push({ titre: titre, date: d, lien: lien });
+    fiches.push({ titre: titre, date: d, fin: fin || d, lien: lien });
   }
-  return { fiches: fiches, note: best.l.length + ' cartes « ' + best.s + ' »' };
+  return { fiches: fiches, note: best.l.length + ' cartes « ' + best.s + ' », '
+           + best.n + ' jour(s) à venir' };
 };
 
 /* ---- un lieu ----------------------------------------------------------------------- */
@@ -192,7 +220,8 @@ async function moissonne(nav, lieu) {
     const gardes = [], vus = new Set();
     for (const f of r.fiches) {
       const d = new Date(f.date + 'T12:00:00');
-      if (isNaN(d) || d < auj || d > fin) continue;
+      const df = new Date((f.fin || f.date) + 'T12:00:00');
+      if (isNaN(d) || isNaN(df) || df < auj || d > fin) continue;
       const cle = f.date + '|' + f.titre.slice(0, 60);
       if (vus.has(cle)) continue;
       vus.add(cle);

@@ -2,6 +2,96 @@
  "releve": "2026-12-13",
  "evenements": [
   {
+   "titre": "Le JardinCollectif Greta Koetz",
+   "date": "2021-12-11",
+   "lien": "https://lestanneurs.be/spectacle/le-jardin/",
+   "lieu": "Les Tanneurs",
+   "categorie": "Theatre",
+   "lat": 50.839293,
+   "lon": 4.34552
+  },
+  {
+   "titre": "Folkpractica",
+   "date": "2026-09-08",
+   "lien": "https://www.pianofabriek.be/activiteiten/folkpractica",
+   "lieu": "Pianofabriek",
+   "categorie": "Concert",
+   "lat": 50.828872,
+   "lon": 4.342284
+  },
+  {
+   "titre": "Theater D'eFFeKt",
+   "date": "2026-09-10",
+   "lien": "https://www.pianofabriek.be/activiteiten/theater-deffekt",
+   "lieu": "Pianofabriek",
+   "categorie": "Concert",
+   "lat": 50.828872,
+   "lon": 4.342284
+  },
+  {
+   "titre": "Folkdans niveau 1 beginners",
+   "date": "2026-09-15",
+   "lien": "https://www.pianofabriek.be/activiteiten/folkdans-niveau-1-beginners",
+   "lieu": "Pianofabriek",
+   "categorie": "Concert",
+   "lat": 50.828872,
+   "lon": 4.342284
+  },
+  {
+   "titre": "Circomotoriek 4-5 jaar",
+   "date": "2026-09-23",
+   "lien": "https://www.pianofabriek.be/activiteiten/circomotoriek-4-5-jaar",
+   "lieu": "Pianofabriek",
+   "categorie": "Concert",
+   "lat": 50.828872,
+   "lon": 4.342284
+  },
+  {
+   "titre": "Morning Routine with Rosas (EN)",
+   "date": "2026-11-27",
+   "lien": "",
+   "lieu": "WIELS",
+   "categorie": "Exposition",
+   "lat": 50.823581,
+   "lon": 4.326077
+  },
+  {
+   "titre": "Maison Gertrude Art center in a care home Guided tours",
+   "date": "2026-12-02",
+   "lien": "https://www.theatrenational.be/en/activities/4299-maison-gertrude-o-guided-tours",
+   "lieu": "Theatre National",
+   "categorie": "Theatre",
+   "lat": 50.854761,
+   "lon": 4.355088
+  },
+  {
+   "titre": "RespireGeneviève Damas",
+   "date": "2026-12-08",
+   "lien": "https://lestanneurs.be/spectacle/respire-26-27/",
+   "lieu": "Les Tanneurs",
+   "categorie": "Theatre",
+   "lat": 50.839293,
+   "lon": 4.34552
+  },
+  {
+   "titre": "Baby, Welcome! (FR/NL/EN)",
+   "date": "2026-12-08",
+   "lien": "",
+   "lieu": "WIELS",
+   "categorie": "Exposition",
+   "lat": 50.823581,
+   "lon": 4.326077
+  },
+  {
+   "titre": "Casse-Noisette",
+   "date": "2026-12-12",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
    "titre": "Fred & The Healers",
    "date": "2026-12-13",
    "lien": "https://botanique.be/en/concert/fred-healers-2026",
@@ -13,29 +103,20 @@
   {
    "titre": "De Don't Know Show",
    "date": "2026-12-13",
-   "lien": "",
+   "lien": "https://www.bronks.be/en/event/de-don-t-know-show-1?type=VRIJE%20VOORSTELLING",
    "lieu": "Bronks",
    "categorie": "Theatre",
    "lat": 50.853038,
    "lon": 4.34637
   },
   {
-   "titre": "Le JardinCollectif Greta Koetz",
+   "titre": "On vous croit",
    "date": "2026-12-13",
-   "lien": "https://lestanneurs.be/spectacle/le-jardin/",
-   "lieu": "Les Tanneurs",
-   "categorie": "Theatre",
-   "lat": 50.839293,
-   "lon": 4.34552
-  },
-  {
-   "titre": "Une TraverséeCie Tchaïka",
-   "date": "2026-12-13",
-   "lien": "https://lestanneurs.be/spectacle/une-traversee-26-27/",
-   "lieu": "Les Tanneurs",
-   "categorie": "Theatre",
-   "lat": 50.839293,
-   "lon": 4.34552
+   "lien": "https://www.senghor.be/evenement/cine-club-rencontre-on-vous-croit/",
+   "lieu": "Le Senghor",
+   "categorie": "Concert",
+   "lat": 50.836752,
+   "lon": 4.380405
   },
   {
    "titre": "Happy Sunday! Kids & Family (FR/EN) or (NL/EN)",
@@ -48,17 +129,17 @@
   },
   {
    "titre": "Masterclass 96 × Aroh DJ",
-   "date": "2026-12-13",
-   "lien": "",
+   "date": "2026-12-14",
+   "lien": "https://www.pianofabriek.be/activiteiten/masterclass-96-aroh-dj",
    "lieu": "Pianofabriek",
    "categorie": "Concert",
    "lat": 50.828872,
    "lon": 4.342284
   },
   {
-   "titre": "Lunch op maandag: Tikki Massala (Tofu)",
-   "date": "2026-12-13",
-   "lien": "",
+   "titre": "op maandag: Tikki Massala (Tofu)",
+   "date": "2026-12-14",
+   "lien": "https://www.pianofabriek.be/activiteiten/lunch-op-maandag-tikki-massala-tofu",
    "lieu": "Pianofabriek",
    "categorie": "Concert",
    "lat": 50.828872,
@@ -128,22 +209,13 @@
    "lon": 4.365689
   },
   {
-   "titre": "Slameke",
+   "titre": "Fondation Annette Vande Gorne",
    "date": "2026-12-16",
-   "lien": "",
-   "lieu": "Pianofabriek",
+   "lien": "https://www.senghor.be/evenement/concert-acousmatique/",
+   "lieu": "Le Senghor",
    "categorie": "Concert",
-   "lat": 50.828872,
-   "lon": 4.342284
-  },
-  {
-   "titre": "Womxn Winter Market",
-   "date": "2026-12-16",
-   "lien": "",
-   "lieu": "Pianofabriek",
-   "categorie": "Concert",
-   "lat": 50.828872,
-   "lon": 4.342284
+   "lat": 50.836752,
+   "lon": 4.380405
   },
   {
    "titre": "Frederik Daelemans - gone icon",
@@ -164,6 +236,15 @@
    "lon": 4.365689
   },
   {
+   "titre": "Maria Violenza (IT) + JESSICA93 (FR) + La Scroafa Emputecida (FR)",
+   "date": "2026-12-17",
+   "lien": "",
+   "lieu": "Magasin 4",
+   "categorie": "Concert",
+   "lat": 50.869329,
+   "lon": 4.353455
+  },
+  {
    "titre": "Broodje Brussel (NL)",
    "date": "2026-12-17",
    "lien": "https://fine-arts-museum.be/en/agenda/2026/12/17/broodje-brussel-nl-72",
@@ -182,18 +263,18 @@
    "lon": 4.358238
   },
   {
-   "titre": "Blind test",
+   "titre": "Slameke",
    "date": "2026-12-17",
-   "lien": "",
+   "lien": "https://www.pianofabriek.be/activiteiten/slameke-7",
    "lieu": "Pianofabriek",
    "categorie": "Concert",
    "lat": 50.828872,
    "lon": 4.342284
   },
   {
-   "titre": "'Métisses' Film & Gesprek",
+   "titre": "Womxn Winter Market",
    "date": "2026-12-17",
-   "lien": "",
+   "lien": "https://www.pianofabriek.be/activiteiten/womxn-winter-market",
    "lieu": "Pianofabriek",
    "categorie": "Concert",
    "lat": 50.828872,
@@ -209,6 +290,33 @@
    "lon": 4.338018
   },
   {
+   "titre": "Cooking Workshop: Community In Residence",
+   "date": "2026-12-17",
+   "lien": "",
+   "lieu": "WIELS",
+   "categorie": "Exposition",
+   "lat": 50.823581,
+   "lon": 4.326077
+  },
+  {
+   "titre": "Book launch Book Launch: There Is a Crack in Everything (FR)",
+   "date": "2026-12-17",
+   "lien": "",
+   "lieu": "WIELS",
+   "categorie": "Exposition",
+   "lat": 50.823581,
+   "lon": 4.326077
+  },
+  {
+   "titre": "Une Idée géniale",
+   "date": "2026-12-17",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
    "titre": "Kulturr | cancelled",
    "date": "2026-12-18",
    "lien": "https://botanique.be/en/concert/kulturr-cancelled-2026",
@@ -218,9 +326,18 @@
    "lon": 4.365689
   },
   {
-   "titre": "SWANA-MARKT — Zuidwest-Azië & Noord-Afrika",
+   "titre": "Blind test",
    "date": "2026-12-18",
-   "lien": "",
+   "lien": "https://www.pianofabriek.be/activiteiten/blind-test",
+   "lieu": "Pianofabriek",
+   "categorie": "Concert",
+   "lat": 50.828872,
+   "lon": 4.342284
+  },
+  {
+   "titre": "'Métisses' Film & Gesprek",
+   "date": "2026-12-18",
+   "lien": "https://www.pianofabriek.be/activiteiten/metisses-film-gesprek",
    "lieu": "Pianofabriek",
    "categorie": "Concert",
    "lat": 50.828872,
@@ -245,6 +362,15 @@
    "lon": 4.34552
   },
   {
+   "titre": "SWANA-MARKT — Zuidwest-Azië & Noord-Afrika",
+   "date": "2026-12-19",
+   "lien": "https://www.pianofabriek.be/activiteiten/swana-markt-zuidwest-azie-noord-afrika",
+   "lieu": "Pianofabriek",
+   "categorie": "Concert",
+   "lat": 50.828872,
+   "lon": 4.342284
+  },
+  {
    "titre": "La Parabole du Seum",
    "date": "2026-12-19",
    "lien": "https://www.theatrenational.be/en/activities/4677-la-parabole-du-seum-o-rebecca-chaillon",
@@ -263,22 +389,49 @@
    "lon": 4.338018
   },
   {
-   "titre": "Cancelled - Der Lauf",
+   "titre": "Der Lauf",
    "date": "2026-12-20",
-   "lien": "",
+   "lien": "https://www.bronks.be/en/event/cancelled-der-lauf?type=VRIJE%20VOORSTELLING",
    "lieu": "Bronks",
    "categorie": "Theatre",
    "lat": 50.853038,
    "lon": 4.34637
   },
   {
+   "titre": "All We Imagine As Light",
+   "date": "2026-12-20",
+   "lien": "https://www.senghor.be/evenement/cine-club-all-we-imagine-as-light/",
+   "lieu": "Le Senghor",
+   "categorie": "Concert",
+   "lat": 50.836752,
+   "lon": 4.380405
+  },
+  {
+   "titre": "Family Funday (FR/NL)",
+   "date": "2026-12-20",
+   "lien": "",
+   "lieu": "WIELS",
+   "categorie": "Exposition",
+   "lat": 50.823581,
+   "lon": 4.326077
+  },
+  {
    "titre": "BRIES",
    "date": "2026-12-21",
-   "lien": "",
+   "lien": "https://www.bronks.be/en/event/bries-2?type=VRIJE%20VOORSTELLING",
    "lieu": "Bronks",
    "categorie": "Theatre",
    "lat": 50.853038,
    "lon": 4.34637
+  },
+  {
+   "titre": "Noël au Senghor",
+   "date": "2026-12-22",
+   "lien": "https://www.senghor.be/evenement/et-hop/",
+   "lieu": "Le Senghor",
+   "categorie": "Concert",
+   "lat": 50.836752,
+   "lon": 4.380405
   },
   {
    "titre": "Contes d'hiver et de Noël (FR)",
@@ -308,6 +461,24 @@
    "lon": 4.358238
   },
   {
+   "titre": "BASTARDIA · Noël au théâtre",
+   "date": "2026-12-26",
+   "lien": "",
+   "lieu": "Atelier 210",
+   "categorie": "Theatre",
+   "lat": 50.837083,
+   "lon": 4.391603
+  },
+  {
+   "titre": "Coeur de pois chiche · Noël au théâtre",
+   "date": "2026-12-26",
+   "lien": "",
+   "lieu": "Atelier 210",
+   "categorie": "Theatre",
+   "lat": 50.837083,
+   "lon": 4.391603
+  },
+  {
    "titre": "Crime et châtimentCie Karyatides",
    "date": "2026-12-26",
    "lien": "https://lestanneurs.be/spectacle/crime-et-chatiment-nat-26/",
@@ -324,6 +495,33 @@
    "categorie": "Exposition",
    "lat": 50.84168,
    "lon": 4.358238
+  },
+  {
+   "titre": "Sasha Streshna: Rock Paper Scissors",
+   "date": "2026-12-26",
+   "lien": "",
+   "lieu": "WIELS",
+   "categorie": "Exposition",
+   "lat": 50.823581,
+   "lon": 4.326077
+  },
+  {
+   "titre": "Toutes les choses géniales · Noël au théâtre",
+   "date": "2026-12-27",
+   "lien": "",
+   "lieu": "Atelier 210",
+   "categorie": "Theatre",
+   "lat": 50.837083,
+   "lon": 4.391603
+  },
+  {
+   "titre": "A Fox Under A Pink Moon",
+   "date": "2026-12-27",
+   "lien": "https://www.senghor.be/evenement/cine-club-a-fox-under-a-pink-moon/",
+   "lieu": "Le Senghor",
+   "categorie": "Concert",
+   "lat": 50.836752,
+   "lon": 4.380405
   },
   {
    "titre": "Explore the Magritte Museum (EN)",
@@ -389,6 +587,15 @@
    "lon": 4.355088
   },
   {
+   "titre": "Dans la collection de Fatoosan",
+   "date": "2027-01-06",
+   "lien": "",
+   "lieu": "Atelier 210",
+   "categorie": "Theatre",
+   "lat": 50.837083,
+   "lon": 4.391603
+  },
+  {
    "titre": "Free guide (FR/NL)",
    "date": "2027-01-06",
    "lien": "https://fine-arts-museum.be/en/agenda/2027/01/06/free-guide-fr-nl-25",
@@ -416,13 +623,49 @@
    "lon": 4.371315
   },
   {
-   "titre": "concert het huis van lilo w/ BBONNIEE",
+   "titre": "Barber Shop Chronicles",
+   "date": "2027-01-08",
+   "lien": "https://www.bronks.be/en/event/barber-shop-chronicles-2?type=VRIJE%20VOORSTELLING",
+   "lieu": "Bronks",
+   "categorie": "Theatre",
+   "lat": 50.853038,
+   "lon": 4.34637
+  },
+  {
+   "titre": "Quichotte",
    "date": "2027-01-08",
    "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
+   "titre": "concert het huis van lilo w/ BBONNIEE",
+   "date": "2027-01-09",
+   "lien": "https://www.pianofabriek.be/activiteiten/concert-het-huis-van-lilo-w/bbonniee",
    "lieu": "Pianofabriek",
    "categorie": "Concert",
    "lat": 50.828872,
    "lon": 4.342284
+  },
+  {
+   "titre": "Ismolène & Chipolata",
+   "date": "2027-01-09",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
+   "titre": "La Belle au bois dormant / Édition Spéciale enfants",
+   "date": "2027-01-10",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
   },
   {
    "titre": "Puissant.es",
@@ -436,7 +679,7 @@
   {
    "titre": "SKRAM",
    "date": "2027-01-13",
-   "lien": "",
+   "lien": "https://www.bronks.be/en/event/skram-2?type=VRIJE%20VOORSTELLING",
    "lieu": "Bronks",
    "categorie": "Theatre",
    "lat": 50.853038,
@@ -444,8 +687,8 @@
   },
   {
    "titre": "Speakeasy",
-   "date": "2027-01-13",
-   "lien": "",
+   "date": "2027-01-14",
+   "lien": "https://www.pianofabriek.be/activiteiten/speakeasy-5",
    "lieu": "Pianofabriek",
    "categorie": "Concert",
    "lat": 50.828872,
@@ -506,9 +749,36 @@
    "lon": 4.338018
   },
   {
-   "titre": "BONJOUR MADEMOISELLEKE",
+   "titre": "To Your Eternity - The Ballet",
+   "date": "2027-01-16",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
+   "titre": "Claudette",
+   "date": "2027-01-16",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
+   "titre": "Kinderfuif met",
    "date": "2027-01-17",
    "lien": "",
+   "lieu": "Atelier 210",
+   "categorie": "Theatre",
+   "lat": 50.837083,
+   "lon": 4.391603
+  },
+  {
+   "titre": "BONJOUR MADEMOISELLEKE",
+   "date": "2027-01-17",
+   "lien": "https://www.bronks.be/en/event/bonjour-mademoiselleke-2?type=VRIJE%20VOORSTELLING",
    "lieu": "Bronks",
    "categorie": "Theatre",
    "lat": 50.853038,
@@ -542,6 +812,15 @@
    "lon": 4.365689
   },
   {
+   "titre": "Les Gros patinent bien",
+   "date": "2027-01-19",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
    "titre": "Body Horror",
    "date": "2027-01-20",
    "lien": "https://botanique.be/en/concert/body-horror-2027",
@@ -549,15 +828,6 @@
    "categorie": "Concert",
    "lat": 50.853667,
    "lon": 4.365689
-  },
-  {
-   "titre": "Slameke",
-   "date": "2027-01-20",
-   "lien": "",
-   "lieu": "Pianofabriek",
-   "categorie": "Concert",
-   "lat": 50.828872,
-   "lon": 4.342284
   },
   {
    "titre": "Impro Kids",
@@ -587,6 +857,15 @@
    "lon": 4.358238
   },
   {
+   "titre": "Slameke",
+   "date": "2027-01-21",
+   "lien": "https://www.pianofabriek.be/activiteiten/slameke-6",
+   "lieu": "Pianofabriek",
+   "categorie": "Concert",
+   "lat": 50.828872,
+   "lon": 4.342284
+  },
+  {
    "titre": "LC&H",
    "date": "2027-01-22",
    "lien": "https://botanique.be/en/concert/lch-2027",
@@ -614,9 +893,18 @@
    "lon": 4.365689
   },
   {
+   "titre": "20 years of compagnie barbarie",
+   "date": "2027-01-22",
+   "lien": "https://www.bronks.be/en/event/20-years-of-compagnie-barbarie?type=VRIJE%20VOORSTELLING",
+   "lieu": "Bronks",
+   "categorie": "Theatre",
+   "lat": 50.853038,
+   "lon": 4.34637
+  },
+  {
    "titre": "TIME GOES BYE BYE",
    "date": "2027-01-22",
-   "lien": "",
+   "lien": "https://www.bronks.be/en/event/time-goes-bye-bye-2?type=VRIJE%20VOORSTELLING",
    "lieu": "Bronks",
    "categorie": "Theatre",
    "lat": 50.853038,
@@ -670,7 +958,7 @@
   {
    "titre": "Wa Wilder Man",
    "date": "2027-01-23",
-   "lien": "",
+   "lien": "https://www.bronks.be/en/event/wa-wilder-man-2?type=VRIJE%20VOORSTELLING",
    "lieu": "Bronks",
    "categorie": "Theatre",
    "lat": 50.853038,
@@ -679,7 +967,7 @@
   {
    "titre": "Première",
    "date": "2027-01-23",
-   "lien": "",
+   "lien": "https://www.bronks.be/en/event/premiere-2?type=VRIJE%20VOORSTELLING",
    "lieu": "Bronks",
    "categorie": "Theatre",
    "lat": 50.853038,
@@ -733,7 +1021,7 @@
   {
    "titre": "Finale",
    "date": "2027-01-24",
-   "lien": "",
+   "lien": "https://www.bronks.be/en/event/finale-2?type=VRIJE%20VOORSTELLING",
    "lieu": "Bronks",
    "categorie": "Theatre",
    "lat": 50.853038,
@@ -749,6 +1037,33 @@
    "lon": 4.358238
   },
   {
+   "titre": "Dreamers",
+   "date": "2027-01-26",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
+   "titre": "Pauline Brun - No small Mess",
+   "date": "2027-01-27",
+   "lien": "",
+   "lieu": "Atelier 210",
+   "categorie": "Theatre",
+   "lat": 50.837083,
+   "lon": 4.391603
+  },
+  {
+   "titre": "Dope Purple (TW) + ANÁMESA (BE)",
+   "date": "2027-01-27",
+   "lien": "",
+   "lieu": "Magasin 4",
+   "categorie": "Concert",
+   "lat": 50.869329,
+   "lon": 4.353455
+  },
+  {
    "titre": "Premiers Live : Tuesday Violence",
    "date": "2027-01-28",
    "lien": "https://botanique.be/en/concert/premiers-live-tuesday-violence-2027",
@@ -756,6 +1071,15 @@
    "categorie": "Concert",
    "lat": 50.853667,
    "lon": 4.365689
+  },
+  {
+   "titre": "Shit and Shine (US) + Mr. Clarinet (BE)",
+   "date": "2027-01-28",
+   "lien": "",
+   "lieu": "Magasin 4",
+   "categorie": "Concert",
+   "lat": 50.869329,
+   "lon": 4.353455
   },
   {
    "titre": "Broodje Brussel (NL)",
@@ -778,83 +1102,11 @@
   {
    "titre": "SUMMIT Brussel",
    "date": "2027-01-29",
-   "lien": "",
+   "lien": "https://www.bronks.be/en/event/summit-brussel-2?type=VRIJE%20VOORSTELLING",
    "lieu": "Bronks",
    "categorie": "Theatre",
    "lat": 50.853038,
    "lon": 4.34637
-  },
-  {
-   "titre": "KIDSfabriek × snoezelhoek (0-3j) × AbébéC (0-3j)",
-   "date": "2027-01-29",
-   "lien": "",
-   "lieu": "Pianofabriek",
-   "categorie": "Concert",
-   "lat": 50.828872,
-   "lon": 4.342284
-  },
-  {
-   "titre": "KIDSfabriek × theater Ik wil naar huis (2+) × 16:00",
-   "date": "2027-01-29",
-   "lien": "",
-   "lieu": "Pianofabriek",
-   "categorie": "Concert",
-   "lat": 50.828872,
-   "lon": 4.342284
-  },
-  {
-   "titre": "Food × drinks × COUSCOUS",
-   "date": "2027-01-29",
-   "lien": "",
-   "lieu": "Pianofabriek",
-   "categorie": "Concert",
-   "lat": 50.828872,
-   "lon": 4.342284
-  },
-  {
-   "titre": "MUZIEKjam × Roda de Choro",
-   "date": "2027-01-29",
-   "lien": "",
-   "lieu": "Pianofabriek",
-   "categorie": "Concert",
-   "lat": 50.828872,
-   "lon": 4.342284
-  },
-  {
-   "titre": "KIDSfabriek × theater Ik wil naar huis (2+) × 14:00",
-   "date": "2027-01-29",
-   "lien": "",
-   "lieu": "Pianofabriek",
-   "categorie": "Concert",
-   "lat": 50.828872,
-   "lon": 4.342284
-  },
-  {
-   "titre": "het huis van lilo w/ fabula tabula",
-   "date": "2027-01-29",
-   "lien": "",
-   "lieu": "Pianofabriek",
-   "categorie": "Concert",
-   "lat": 50.828872,
-   "lon": 4.342284
-  },
-  {
-   "titre": "Nieuwjaar in Pianofabriek × Ik wil niet naar huis !",
-   "date": "2027-01-29",
-   "lien": "",
-   "lieu": "Pianofabriek",
-   "categorie": "Concert",
-   "lat": 50.828872,
-   "lon": 4.342284
-  },
-  {
-   "titre": "EXPO × Healing Borders",
-   "date": "2027-01-29",
-   "lien": "",
-   "lieu": "Pianofabriek",
-   "categorie": "Concert",
-   "lat": 50.828872,
-   "lon": 4.342284
   },
   {
    "titre": "Chronique d'un été",
@@ -866,7 +1118,7 @@
    "lon": 4.355088
   },
   {
-   "titre": "Marichka RE_Connection",
+   "titre": "RE_Connection",
    "date": "2027-01-29",
    "lien": "https://www.vaartkapoen.be/en/activiteiten/marichka-reconnection",
    "lieu": "VK Concerts",
@@ -893,6 +1145,78 @@
    "lon": 4.34552
   },
   {
+   "titre": "KIDSfabriek × snoezelhoek (0-3j) × AbébéC (0-3j)",
+   "date": "2027-01-30",
+   "lien": "https://www.pianofabriek.be/activiteiten/kidsfabriek-snoezelhoek-0-3j-abebec-0-3j",
+   "lieu": "Pianofabriek",
+   "categorie": "Concert",
+   "lat": 50.828872,
+   "lon": 4.342284
+  },
+  {
+   "titre": "KIDSfabriek × theater Ik wil naar huis (2+) × 16:00",
+   "date": "2027-01-30",
+   "lien": "https://www.pianofabriek.be/activiteiten/kidsfabriek-theater-ik-wil-naar-huis-2-1600",
+   "lieu": "Pianofabriek",
+   "categorie": "Concert",
+   "lat": 50.828872,
+   "lon": 4.342284
+  },
+  {
+   "titre": "Food × drinks × COUSCOUS",
+   "date": "2027-01-30",
+   "lien": "https://www.pianofabriek.be/activiteiten/food-drinks-couscous",
+   "lieu": "Pianofabriek",
+   "categorie": "Concert",
+   "lat": 50.828872,
+   "lon": 4.342284
+  },
+  {
+   "titre": "MUZIEKjam × Roda de Choro",
+   "date": "2027-01-30",
+   "lien": "https://www.pianofabriek.be/activiteiten/muziekjam-roda-de-choro",
+   "lieu": "Pianofabriek",
+   "categorie": "Concert",
+   "lat": 50.828872,
+   "lon": 4.342284
+  },
+  {
+   "titre": "KIDSfabriek × theater Ik wil naar huis (2+) × 14:00",
+   "date": "2027-01-30",
+   "lien": "https://www.pianofabriek.be/activiteiten/kidsfabriek-theater-ik-wil-naar-huis-2-1400",
+   "lieu": "Pianofabriek",
+   "categorie": "Concert",
+   "lat": 50.828872,
+   "lon": 4.342284
+  },
+  {
+   "titre": "het huis van lilo w/ fabula tabula",
+   "date": "2027-01-30",
+   "lien": "https://www.pianofabriek.be/activiteiten/het-huis-van-lilo-w/fabula-tabula",
+   "lieu": "Pianofabriek",
+   "categorie": "Concert",
+   "lat": 50.828872,
+   "lon": 4.342284
+  },
+  {
+   "titre": "Nieuwjaar in Pianofabriek × Ik wil niet naar huis !",
+   "date": "2027-01-30",
+   "lien": "https://www.pianofabriek.be/activiteiten/nieuwjaar-pianofabriek-ik-wil-niet-naar-huis",
+   "lieu": "Pianofabriek",
+   "categorie": "Concert",
+   "lat": 50.828872,
+   "lon": 4.342284
+  },
+  {
+   "titre": "EXPO × Healing Borders",
+   "date": "2027-01-30",
+   "lien": "https://www.pianofabriek.be/activiteiten/expo-healing-borders",
+   "lieu": "Pianofabriek",
+   "categorie": "Concert",
+   "lat": 50.828872,
+   "lon": 4.342284
+  },
+  {
    "titre": "Juicy + Brass Band",
    "date": "2027-01-30",
    "lien": "https://shop.utick.net/?pos=MARNI&module=ACTIVITYSERIEDETAILS&s=67C4719D-FB69-9D55-AF24-BAFC2EAD35B5&d=BD960CD2-932E-EBFA-089D-BDDA24C4BE5F",
@@ -911,15 +1235,6 @@
    "lon": 4.355088
   },
   {
-   "titre": "Baba Stiltz",
-   "date": "2027-01-31",
-   "lien": "https://botanique.be/en/concert/baba-stiltz-2027",
-   "lieu": "Botanique",
-   "categorie": "Concert",
-   "lat": 50.853667,
-   "lon": 4.365689
-  },
-  {
    "titre": "Sha-La-Lees",
    "date": "2027-01-31",
    "lien": "https://botanique.be/en/concert/sha-la-lees-2027",
@@ -932,6 +1247,15 @@
    "titre": "Madou - Jef Van der Burght",
    "date": "2027-01-31",
    "lien": "https://botanique.be/en/concert/madou-jef-van-der-burght-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
+   "titre": "Baba Stiltz",
+   "date": "2027-01-31",
+   "lien": "https://botanique.be/en/concert/baba-stiltz-2027",
    "lieu": "Botanique",
    "categorie": "Concert",
    "lat": 50.853667,
@@ -974,18 +1298,27 @@
    "lon": 4.371315
   },
   {
-   "titre": "Elia Rose",
+   "titre": "Rexit !",
+   "date": "2027-02-02",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
+   "titre": "Solex - Jean D.L.",
    "date": "2027-02-03",
-   "lien": "https://botanique.be/en/concert/elia-rose-2027",
+   "lien": "https://botanique.be/en/concert/solex-jean-dl-2027",
    "lieu": "Botanique",
    "categorie": "Concert",
    "lat": 50.853667,
    "lon": 4.365689
   },
   {
-   "titre": "Solex - Jean D.L.",
+   "titre": "Elia Rose",
    "date": "2027-02-03",
-   "lien": "https://botanique.be/en/concert/solex-jean-dl-2027",
+   "lien": "https://botanique.be/en/concert/elia-rose-2027",
    "lieu": "Botanique",
    "categorie": "Concert",
    "lat": 50.853667,
@@ -1010,6 +1343,24 @@
    "lon": 4.358238
   },
   {
+   "titre": "Look Who’s Talking: Eva Barois De Caevel (FR)",
+   "date": "2027-02-03",
+   "lien": "",
+   "lieu": "WIELS",
+   "categorie": "Exposition",
+   "lat": 50.823581,
+   "lon": 4.326077
+  },
+  {
+   "titre": "Judy Vendredi - Calamity",
+   "date": "2027-02-04",
+   "lien": "https://botanique.be/en/concert/judy-vendredi-calamity-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
    "titre": "Elder - Temple Fang",
    "date": "2027-02-04",
    "lien": "https://botanique.be/en/concert/elder-temple-fang-2027",
@@ -1028,15 +1379,6 @@
    "lon": 4.365689
   },
   {
-   "titre": "Judy Vendredi - Calamity",
-   "date": "2027-02-04",
-   "lien": "https://botanique.be/en/concert/judy-vendredi-calamity-2027",
-   "lieu": "Botanique",
-   "categorie": "Concert",
-   "lat": 50.853667,
-   "lon": 4.365689
-  },
-  {
    "titre": "Midis du Cinéma (FR)",
    "date": "2027-02-04",
    "lien": "https://fine-arts-museum.be/en/agenda/2027/02/04/midis-du-cinema-fr-49",
@@ -1044,6 +1386,15 @@
    "categorie": "Exposition",
    "lat": 50.84168,
    "lon": 4.358238
+  },
+  {
+   "titre": "dudeontheguitar + SAMRATTAMA + Zere",
+   "date": "2027-02-05",
+   "lien": "https://botanique.be/en/concert/dudeontheguitar-samrattama-zere-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
   },
   {
    "titre": "55ASKY",
@@ -1055,9 +1406,18 @@
    "lon": 4.365689
   },
   {
-   "titre": "dudeontheguitar + SAMRATTAMA + Zere",
+   "titre": "Les Musicales de la Woluwe",
    "date": "2027-02-05",
-   "lien": "https://botanique.be/en/concert/dudeontheguitar-samrattama-zere-2027",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
+   "titre": "Giles Corey - Drowse",
+   "date": "2027-02-06",
+   "lien": "https://botanique.be/en/concert/giles-corey-drowse-2027",
    "lieu": "Botanique",
    "categorie": "Concert",
    "lat": 50.853667,
@@ -1082,15 +1442,6 @@
    "lon": 4.365689
   },
   {
-   "titre": "Giles Corey - Drowse",
-   "date": "2027-02-06",
-   "lien": "https://botanique.be/en/concert/giles-corey-drowse-2027",
-   "lieu": "Botanique",
-   "categorie": "Concert",
-   "lat": 50.853667,
-   "lon": 4.365689
-  },
-  {
    "titre": "Mémoire(s)Cie Entre chiens et loups/Jasmina Douieb & Kholektif Zouf",
    "date": "2027-02-06",
    "lien": "https://lestanneurs.be/spectacle/memoires/",
@@ -1109,15 +1460,6 @@
    "lon": 4.355088
   },
   {
-   "titre": "Oscar Lindsey",
-   "date": "2027-02-07",
-   "lien": "https://botanique.be/en/concert/oscar-lindsey-2027",
-   "lieu": "Botanique",
-   "categorie": "Concert",
-   "lat": 50.853667,
-   "lon": 4.365689
-  },
-  {
    "titre": "REVNOIR - Through The Void",
    "date": "2027-02-07",
    "lien": "https://botanique.be/en/concert/revnoir-through-void-2027",
@@ -1127,9 +1469,18 @@
    "lon": 4.365689
   },
   {
+   "titre": "Oscar Lindsey",
+   "date": "2027-02-07",
+   "lien": "https://botanique.be/en/concert/oscar-lindsey-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
    "titre": "Echo's van de bergen",
    "date": "2027-02-07",
-   "lien": "",
+   "lien": "https://www.bronks.be/en/event/echo-s-van-de-bergen-1?type=VRIJE%20VOORSTELLING",
    "lieu": "Bronks",
    "categorie": "Theatre",
    "lat": 50.853038,
@@ -1146,8 +1497,8 @@
   },
   {
    "titre": "Kidsholidays Belle Vue 5-6 jaar (krokus)",
-   "date": "2027-02-07",
-   "lien": "",
+   "date": "2027-02-08",
+   "lien": "https://www.pianofabriek.be/activiteiten/kidsholidays-belle-vue-5-6-jaar-krokus",
    "lieu": "Pianofabriek",
    "categorie": "Concert",
    "lat": 50.828872,
@@ -1155,12 +1506,21 @@
   },
   {
    "titre": "Kidsholidays Belle Vue 7-9 jaar (krokus)",
-   "date": "2027-02-07",
-   "lien": "",
+   "date": "2027-02-08",
+   "lien": "https://www.pianofabriek.be/activiteiten/kidsholidays-belle-vue-7-9-jaar-krokus",
    "lieu": "Pianofabriek",
    "categorie": "Concert",
    "lat": 50.828872,
    "lon": 4.342284
+  },
+  {
+   "titre": "That's the Way the cookie Crumbles",
+   "date": "2027-02-09",
+   "lien": "",
+   "lieu": "Atelier 210",
+   "categorie": "Theatre",
+   "lat": 50.837083,
+   "lon": 4.391603
   },
   {
    "titre": "En correspondance #3Venedig Meer – Florence Minder",
@@ -1179,15 +1539,6 @@
    "categorie": "Concert",
    "lat": 50.853667,
    "lon": 4.365689
-  },
-  {
-   "titre": "Speakeasy",
-   "date": "2027-02-10",
-   "lien": "",
-   "lieu": "Pianofabriek",
-   "categorie": "Concert",
-   "lat": 50.828872,
-   "lon": 4.342284
   },
   {
    "titre": "Rumba",
@@ -1226,6 +1577,15 @@
    "lon": 4.365689
   },
   {
+   "titre": "Speakeasy",
+   "date": "2027-02-11",
+   "lien": "https://www.pianofabriek.be/activiteiten/speakeasy-4",
+   "lieu": "Pianofabriek",
+   "categorie": "Concert",
+   "lat": 50.828872,
+   "lon": 4.342284
+  },
+  {
    "titre": "Yaniss Odua + FNX",
    "date": "2027-02-11",
    "lien": "https://www.vaartkapoen.be/en/activiteiten/yaniss-odua-fnx",
@@ -1233,15 +1593,6 @@
    "categorie": "Concert",
    "lat": 50.85687,
    "lon": 4.338018
-  },
-  {
-   "titre": "Lee Fields - Pratt & Moody",
-   "date": "2027-02-12",
-   "lien": "https://botanique.be/en/concert/lee-fields-pratt-moody-2027",
-   "lieu": "Botanique",
-   "categorie": "Concert",
-   "lat": 50.853667,
-   "lon": 4.365689
   },
   {
    "titre": "Ana Lua Caiano",
@@ -1253,13 +1604,31 @@
    "lon": 4.365689
   },
   {
-   "titre": "Mercy Girl",
+   "titre": "Girl",
    "date": "2027-02-12",
    "lien": "https://botanique.be/en/concert/mercy-girl-2027",
    "lieu": "Botanique",
    "categorie": "Concert",
    "lat": 50.853667,
    "lon": 4.365689
+  },
+  {
+   "titre": "Lee Fields - Pratt & Moody",
+   "date": "2027-02-12",
+   "lien": "https://botanique.be/en/concert/lee-fields-pratt-moody-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
+   "titre": "Tube Alloys (US)",
+   "date": "2027-02-12",
+   "lien": "",
+   "lieu": "Magasin 4",
+   "categorie": "Concert",
+   "lat": 50.869329,
+   "lon": 4.353455
   },
   {
    "titre": "Visite pour personnes aveugles et malvoyantes (FR)",
@@ -1298,18 +1667,18 @@
    "lon": 4.338018
   },
   {
-   "titre": "Frankie Stew & Harvey Gunn - Good Health Good Wealth",
+   "titre": "Humpty Dumpty Records 20 ans : Monolithe Noir + Unik Ubik + Baralha",
    "date": "2027-02-13",
-   "lien": "https://botanique.be/en/concert/frankie-stew-harvey-gunn-good-health-good-wealth-2027",
+   "lien": "https://botanique.be/en/concert/humpty-dumpty-records-20-ans-monolithe-noir-unik-ubik-baralha-2027",
    "lieu": "Botanique",
    "categorie": "Concert",
    "lat": 50.853667,
    "lon": 4.365689
   },
   {
-   "titre": "Humpty Dumpty Records 20 ans : Monolithe Noir + Unik Ubik + Baralha",
+   "titre": "Frankie Stew & Harvey Gunn - Good Health Good Wealth",
    "date": "2027-02-13",
-   "lien": "https://botanique.be/en/concert/humpty-dumpty-records-20-ans-monolithe-noir-unik-ubik-baralha-2027",
+   "lien": "https://botanique.be/en/concert/frankie-stew-harvey-gunn-good-health-good-wealth-2027",
    "lieu": "Botanique",
    "categorie": "Concert",
    "lat": 50.853667,
@@ -1334,6 +1703,15 @@
    "lon": 4.358238
   },
   {
+   "titre": "Visit & Practice: Batik workshop (FR/NL)",
+   "date": "2027-02-13",
+   "lien": "",
+   "lieu": "WIELS",
+   "categorie": "Exposition",
+   "lat": 50.823581,
+   "lon": 4.326077
+  },
+  {
    "titre": "Bota Kids : Tuesday Violence",
    "date": "2027-02-14",
    "lien": "https://botanique.be/en/concert/bota-kids-tuesday-violence-2027",
@@ -1343,7 +1721,7 @@
    "lon": 4.365689
   },
   {
-   "titre": "Sampa The Great",
+   "titre": "The Great",
    "date": "2027-02-14",
    "lien": "https://botanique.be/en/concert/sampa-great-2027",
    "lieu": "Botanique",
@@ -1361,6 +1739,15 @@
    "lon": 4.371315
   },
   {
+   "titre": "PiratEs",
+   "date": "2027-02-14",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
    "titre": "Une séparation",
    "date": "2027-02-15",
    "lien": "https://www.theatrenational.be/en/activities/4701-une-separation-o-asghar-farhadi",
@@ -1373,6 +1760,15 @@
    "titre": "Charlie Cunningham",
    "date": "2027-02-16",
    "lien": "https://botanique.be/en/concert/charlie-cunningham-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
+   "titre": "Madra Salach",
+   "date": "2027-02-17",
+   "lien": "https://botanique.be/en/concert/madra-salach-2027",
    "lieu": "Botanique",
    "categorie": "Concert",
    "lat": 50.853667,
@@ -1397,13 +1793,13 @@
    "lon": 4.365689
   },
   {
-   "titre": "Madra Salach",
+   "titre": "Pépée, une histoire sans chute",
    "date": "2027-02-17",
-   "lien": "https://botanique.be/en/concert/madra-salach-2027",
-   "lieu": "Botanique",
-   "categorie": "Concert",
-   "lat": 50.853667,
-   "lon": 4.365689
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
   },
   {
    "titre": "Jigitz",
@@ -1442,6 +1838,15 @@
    "lon": 4.358238
   },
   {
+   "titre": "Pépée, une histoire sans chute",
+   "date": "2027-02-18",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
    "titre": "cheapjewels - Lauzie",
    "date": "2027-02-19",
    "lien": "https://botanique.be/en/concert/cheapjewels-lauzie-2027",
@@ -1467,15 +1872,6 @@
    "categorie": "Exposition",
    "lat": 50.84168,
    "lon": 4.358238
-  },
-  {
-   "titre": "10 > 19 February 2027 Theatre ECHO (Every Cold-Hearted Oxygen) Nassim Soleimanpour Alterna",
-   "date": "2027-02-19",
-   "lien": "https://www.theatrenational.be/en/activities/4682-echo-every-cold-hearted-oxygen-o-nassim-soleimanpour",
-   "lieu": "Theatre National",
-   "categorie": "Theatre",
-   "lat": 50.854761,
-   "lon": 4.355088
   },
   {
    "titre": "Lovelace",
@@ -1534,7 +1930,7 @@
   {
    "titre": "Re:Beat",
    "date": "2027-02-21",
-   "lien": "",
+   "lien": "https://www.bronks.be/en/event/re-beat-2?type=VRIJE%20VOORSTELLING",
    "lieu": "Bronks",
    "categorie": "Theatre",
    "lat": 50.853038,
@@ -1577,18 +1973,18 @@
    "lon": 4.358238
   },
   {
-   "titre": "Beth Orton",
+   "titre": "Wishy",
    "date": "2027-02-24",
-   "lien": "https://botanique.be/en/concert/beth-orton-2027",
+   "lien": "https://botanique.be/en/concert/wishy-2027",
    "lieu": "Botanique",
    "categorie": "Concert",
    "lat": 50.853667,
    "lon": 4.365689
   },
   {
-   "titre": "Wishy",
+   "titre": "Beth Orton",
    "date": "2027-02-24",
-   "lien": "https://botanique.be/en/concert/wishy-2027",
+   "lien": "https://botanique.be/en/concert/beth-orton-2027",
    "lieu": "Botanique",
    "categorie": "Concert",
    "lat": 50.853667,
@@ -1602,15 +1998,6 @@
    "categorie": "Exposition",
    "lat": 50.84168,
    "lon": 4.358238
-  },
-  {
-   "titre": "BODEGA",
-   "date": "2027-02-26",
-   "lien": "https://botanique.be/en/concert/bodega-2027",
-   "lieu": "Botanique",
-   "categorie": "Concert",
-   "lat": 50.853667,
-   "lon": 4.365689
   },
   {
    "titre": "Hayden Thorpe performing the songs of Wild Beasts",
@@ -1631,13 +2018,22 @@
    "lon": 4.365689
   },
   {
-   "titre": "Ruthee",
-   "date": "2027-02-27",
-   "lien": "https://botanique.be/en/concert/ruthee-2027",
+   "titre": "BODEGA",
+   "date": "2027-02-26",
+   "lien": "https://botanique.be/en/concert/bodega-2027",
    "lieu": "Botanique",
    "categorie": "Concert",
    "lat": 50.853667,
    "lon": 4.365689
+  },
+  {
+   "titre": "Tropical Djipsies invite",
+   "date": "2027-02-27",
+   "lien": "",
+   "lieu": "Atelier 210",
+   "categorie": "Theatre",
+   "lat": 50.837083,
+   "lon": 4.391603
   },
   {
    "titre": "Helena Deland - Le Ren",
@@ -1649,31 +2045,22 @@
    "lon": 4.365689
   },
   {
+   "titre": "Ruthee",
+   "date": "2027-02-27",
+   "lien": "https://botanique.be/en/concert/ruthee-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
    "titre": "Claudette",
    "date": "2027-02-27",
-   "lien": "",
+   "lien": "https://www.bronks.be/en/event/claudette-2?type=VRIJE%20VOORSTELLING",
    "lieu": "Bronks",
    "categorie": "Theatre",
    "lat": 50.853038,
    "lon": 4.34637
-  },
-  {
-   "titre": "Django Django",
-   "date": "2027-02-28",
-   "lien": "https://botanique.be/en/concert/django-django-2027",
-   "lieu": "Botanique",
-   "categorie": "Concert",
-   "lat": 50.853667,
-   "lon": 4.365689
-  },
-  {
-   "titre": "Girl in the Year Above",
-   "date": "2027-02-28",
-   "lien": "https://botanique.be/en/concert/girl-year-above-2027",
-   "lieu": "Botanique",
-   "categorie": "Concert",
-   "lat": 50.853667,
-   "lon": 4.365689
   },
   {
    "titre": "Tujiko Noriko",
@@ -1685,9 +2072,9 @@
    "lon": 4.365689
   },
   {
-   "titre": "Haiden Henderson",
-   "date": "2027-03-02",
-   "lien": "https://botanique.be/en/concert/haiden-henderson-2027",
+   "titre": "Django Django",
+   "date": "2027-02-28",
+   "lien": "https://botanique.be/en/concert/django-django-2027",
    "lieu": "Botanique",
    "categorie": "Concert",
    "lat": 50.853667,
@@ -1706,6 +2093,15 @@
    "titre": "REZN - Coltaine",
    "date": "2027-03-02",
    "lien": "https://botanique.be/en/concert/rezn-coltaine-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
+   "titre": "Haiden Henderson",
+   "date": "2027-03-02",
+   "lien": "https://botanique.be/en/concert/haiden-henderson-2027",
    "lieu": "Botanique",
    "categorie": "Concert",
    "lat": 50.853667,
@@ -1739,6 +2135,15 @@
    "lon": 4.371315
   },
   {
+   "titre": "Rose Royal",
+   "date": "2027-03-04",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
    "titre": "Giant Sand - The Desoto Causus",
    "date": "2027-03-05",
    "lien": "https://botanique.be/en/concert/giant-sand-desoto-causus-2027",
@@ -1746,6 +2151,15 @@
    "categorie": "Concert",
    "lat": 50.853667,
    "lon": 4.365689
+  },
+  {
+   "titre": "RE:SIST – Weekend of feminist resistance",
+   "date": "2027-03-05",
+   "lien": "https://www.bronks.be/en/event/re-sist-weekend-of-feminist-resistance?type=VRIJE%20VOORSTELLING",
+   "lieu": "Bronks",
+   "categorie": "Theatre",
+   "lat": 50.853038,
+   "lon": 4.34637
   },
   {
    "titre": "K.Maro",
@@ -1775,6 +2189,15 @@
    "lon": 4.365689
   },
   {
+   "titre": "Shake the vibes",
+   "date": "2027-03-06",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
    "titre": "Kalandra - Finnegan Tui",
    "date": "2027-03-07",
    "lien": "https://botanique.be/en/concert/kalandra-finnegan-tui-2027",
@@ -1784,7 +2207,7 @@
    "lon": 4.365689
   },
   {
-   "titre": "Marika Hackman",
+   "titre": "Hackman",
    "date": "2027-03-07",
    "lien": "https://botanique.be/en/concert/marika-hackman-2027",
    "lieu": "Botanique",
@@ -1811,18 +2234,18 @@
    "lon": 4.365689
   },
   {
-   "titre": "Ex:Re",
+   "titre": "Bob Doug",
    "date": "2027-03-10",
-   "lien": "https://botanique.be/en/concert/exre-2027",
+   "lien": "https://botanique.be/en/concert/bob-doug-2027",
    "lieu": "Botanique",
    "categorie": "Concert",
    "lat": 50.853667,
    "lon": 4.365689
   },
   {
-   "titre": "Bob Doug",
+   "titre": "Ex:Re",
    "date": "2027-03-10",
-   "lien": "https://botanique.be/en/concert/bob-doug-2027",
+   "lien": "https://botanique.be/en/concert/exre-2027",
    "lieu": "Botanique",
    "categorie": "Concert",
    "lat": 50.853667,
@@ -1847,6 +2270,24 @@
    "lon": 4.338018
   },
   {
+   "titre": "Marius",
+   "date": "2027-03-11",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
+   "titre": "St Graal",
+   "date": "2027-03-12",
+   "lien": "https://botanique.be/en/concert/st-graal-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
    "titre": "Guilt - Lovesome",
    "date": "2027-03-12",
    "lien": "https://botanique.be/en/concert/guilt-lovesome-2027",
@@ -1865,15 +2306,6 @@
    "lon": 4.365689
   },
   {
-   "titre": "St Graal",
-   "date": "2027-03-12",
-   "lien": "https://botanique.be/en/concert/st-graal-2027",
-   "lieu": "Botanique",
-   "categorie": "Concert",
-   "lat": 50.853667,
-   "lon": 4.365689
-  },
-  {
    "titre": "Concert",
    "date": "2027-03-12",
    "lien": "https://brigittines.be/fr/agenda/musique-live/concert",
@@ -1881,6 +2313,15 @@
    "categorie": "Theatre",
    "lat": 50.840671,
    "lon": 4.348988
+  },
+  {
+   "titre": "Ak'chamel (US)",
+   "date": "2027-03-12",
+   "lien": "",
+   "lieu": "Magasin 4",
+   "categorie": "Concert",
+   "lat": 50.869329,
+   "lon": 4.353455
   },
   {
    "titre": "A Postcard from MORTIMER - A Live Acoustic Experience",
@@ -1928,18 +2369,36 @@
    "lon": 4.338018
   },
   {
-   "titre": "Hazlett - The Man The Myth The Meatslab",
+   "titre": "Alguses oli laul",
+   "date": "2027-03-13",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
+   "titre": "Collections",
+   "date": "2027-03-13",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
+   "titre": "Lumï",
    "date": "2027-03-14",
-   "lien": "https://botanique.be/en/concert/hazlett-man-myth-meatslab-2027",
+   "lien": "https://botanique.be/en/concert/lumi-2027",
    "lieu": "Botanique",
    "categorie": "Concert",
    "lat": 50.853667,
    "lon": 4.365689
   },
   {
-   "titre": "Lumï",
+   "titre": "Hazlett - The Man The Myth The Meatslab",
    "date": "2027-03-14",
-   "lien": "https://botanique.be/en/concert/lumi-2027",
+   "lien": "https://botanique.be/en/concert/hazlett-man-myth-meatslab-2027",
    "lieu": "Botanique",
    "categorie": "Concert",
    "lat": 50.853667,
@@ -1953,6 +2412,15 @@
    "categorie": "Exposition",
    "lat": 50.84168,
    "lon": 4.358238
+  },
+  {
+   "titre": "Yma Sumac « Voice of the Xtabay » (1950)",
+   "date": "2027-03-16",
+   "lien": "",
+   "lieu": "Atelier 210",
+   "categorie": "Theatre",
+   "lat": 50.837083,
+   "lon": 4.391603
   },
   {
    "titre": "Lael Neale",
@@ -2002,11 +2470,20 @@
   {
    "titre": "ALLES KAPOT",
    "date": "2027-03-17",
-   "lien": "",
+   "lien": "https://www.bronks.be/en/event/alles-kapot-2?type=VRIJE%20VOORSTELLING",
    "lieu": "Bronks",
    "categorie": "Theatre",
    "lat": 50.853038,
    "lon": 4.34637
+  },
+  {
+   "titre": "Saudade",
+   "date": "2027-03-17",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
   },
   {
    "titre": "Alexandre Cavaliere ‘Intensity’",
@@ -2018,9 +2495,36 @@
    "lon": 4.371315
   },
   {
-   "titre": "Perzen. Triomf van Empathie",
+   "titre": "Atout Comedy Club",
    "date": "2027-03-19",
    "lien": "",
+   "lieu": "Atelier 210",
+   "categorie": "Theatre",
+   "lat": 50.837083,
+   "lon": 4.391603
+  },
+  {
+   "titre": "Emei",
+   "date": "2027-03-19",
+   "lien": "https://botanique.be/en/concert/emei-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
+   "titre": "Malthusian + Coscradh",
+   "date": "2027-03-19",
+   "lien": "https://botanique.be/en/concert/malthusian-coscradh-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
+   "titre": "Perzen. Triomf van Empathie",
+   "date": "2027-03-19",
+   "lien": "https://www.bronks.be/en/event/perzen-triomf-van-empathie-2?type=VRIJE%20VOORSTELLING",
    "lieu": "Bronks",
    "categorie": "Theatre",
    "lat": 50.853038,
@@ -2054,6 +2558,33 @@
    "lon": 4.338018
   },
   {
+   "titre": "MADAM",
+   "date": "2027-03-20",
+   "lien": "https://botanique.be/en/concert/madam-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
+   "titre": "Dea Matrona",
+   "date": "2027-03-20",
+   "lien": "https://botanique.be/en/concert/dea-matrona-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
+   "titre": "Tempers",
+   "date": "2027-03-20",
+   "lien": "https://botanique.be/en/concert/tempers-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
    "titre": "Concert",
    "date": "2027-03-20",
    "lien": "https://brigittines.be/fr/agenda/musique-live/concert-1",
@@ -2063,6 +2594,33 @@
    "lon": 4.348988
   },
   {
+   "titre": "Wonderland",
+   "date": "2027-03-20",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
+   "titre": "Absolutely - NOAH NOAH",
+   "date": "2027-03-21",
+   "lien": "https://botanique.be/en/concert/absolutely-noah-noah-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
+   "titre": "I'm the hug",
+   "date": "2027-03-21",
+   "lien": "https://botanique.be/en/concert/im-hug-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
    "titre": "Explore the Magritte Museum (EN)",
    "date": "2027-03-21",
    "lien": "https://fine-arts-museum.be/en/agenda/2027/03/21/explore-the-magritte-museum-en-33",
@@ -2070,6 +2628,51 @@
    "categorie": "Exposition",
    "lat": 50.84168,
    "lon": 4.358238
+  },
+  {
+   "titre": "La Nuit est encore longue",
+   "date": "2027-03-22",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
+   "titre": "Diana Burkot (Pussy Riot)",
+   "date": "2027-03-23",
+   "lien": "https://botanique.be/en/concert/diana-burkot-pussy-riot-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
+   "titre": "Fimiguerrero",
+   "date": "2027-03-23",
+   "lien": "https://botanique.be/en/concert/fimiguerrero-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
+   "titre": "Moses Boyd",
+   "date": "2027-03-24",
+   "lien": "https://botanique.be/en/concert/moses-boyd-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
+   "titre": "Knives",
+   "date": "2027-03-24",
+   "lien": "https://botanique.be/en/concert/knives-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
   },
   {
    "titre": "Méditer au musée (FR)",
@@ -2090,6 +2693,24 @@
    "lon": 4.371315
   },
   {
+   "titre": "Bianca Steck",
+   "date": "2027-03-25",
+   "lien": "https://botanique.be/en/concert/bianca-steck-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
+   "titre": "Moe (NO) + Nadja (CA)",
+   "date": "2027-03-25",
+   "lien": "",
+   "lieu": "Magasin 4",
+   "categorie": "Concert",
+   "lat": 50.869329,
+   "lon": 4.353455
+  },
+  {
    "titre": "Broodje Brussel (NL)",
    "date": "2027-03-25",
    "lien": "https://fine-arts-museum.be/en/agenda/2027/03/25/broodje-brussel-nl-75",
@@ -2106,6 +2727,33 @@
    "categorie": "Exposition",
    "lat": 50.84168,
    "lon": 4.358238
+  },
+  {
+   "titre": "Thomas VDB - Autruches",
+   "date": "2027-03-25",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
+   "titre": "mòs ensemble",
+   "date": "2027-03-26",
+   "lien": "https://botanique.be/en/concert/mos-ensemble-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
+   "titre": "Brooke Combe",
+   "date": "2027-03-26",
+   "lien": "https://botanique.be/en/concert/brooke-combe-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
   },
   {
    "titre": "Saul Steinberg (FR)",
@@ -2126,9 +2774,27 @@
    "lon": 4.355088
   },
   {
+   "titre": "Absolem",
+   "date": "2027-03-27",
+   "lien": "https://botanique.be/en/concert/absolem-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
+   "titre": "Edgar André",
+   "date": "2027-03-27",
+   "lien": "https://botanique.be/en/concert/edgar-andre-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
    "titre": "Souvenirshop",
    "date": "2027-03-27",
-   "lien": "",
+   "lien": "https://www.bronks.be/en/event/souvenirshop-1?type=VRIJE%20VOORSTELLING",
    "lieu": "Bronks",
    "categorie": "Theatre",
    "lat": 50.853038,
@@ -2144,6 +2810,24 @@
    "lon": 4.355088
   },
   {
+   "titre": "Dancité",
+   "date": "2027-03-27",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
+   "titre": "Lo Bailly",
+   "date": "2027-03-28",
+   "lien": "https://botanique.be/en/concert/lo-bailly-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
    "titre": "Promenades contées, promenades signées (FR/LSF)",
    "date": "2027-03-28",
    "lien": "https://fine-arts-museum.be/en/agenda/2027/03/28/promenades-contees-promenades-signees-fr-34",
@@ -2153,6 +2837,42 @@
    "lon": 4.358238
   },
   {
+   "titre": "Sarah Vaughan « Sarah Vaughan sings » (1951)",
+   "date": "2027-03-31",
+   "lien": "",
+   "lieu": "Atelier 210",
+   "categorie": "Theatre",
+   "lat": 50.837083,
+   "lon": 4.391603
+  },
+  {
+   "titre": "Nelick presents Goofy & Sexy Party",
+   "date": "2027-04-01",
+   "lien": "https://botanique.be/en/concert/nelick-presents-goofy-sexy-party-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
+   "titre": "Touchée par les fées - Ultima Verba",
+   "date": "2027-04-01",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
+   "titre": "Sheng",
+   "date": "2027-04-02",
+   "lien": "https://botanique.be/en/concert/sheng-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
    "titre": "Anna Tsuchiya",
    "date": "2027-04-02",
    "lien": "https://www.vaartkapoen.be/en/activiteiten/anna-tsuchiya",
@@ -2160,6 +2880,24 @@
    "categorie": "Concert",
    "lat": 50.85687,
    "lon": 4.338018
+  },
+  {
+   "titre": "The Clubbing Night Project #2",
+   "date": "2027-04-03",
+   "lien": "",
+   "lieu": "Atelier 210",
+   "categorie": "Theatre",
+   "lat": 50.837083,
+   "lon": 4.391603
+  },
+  {
+   "titre": "Nuit Incolore",
+   "date": "2027-04-03",
+   "lien": "https://botanique.be/en/concert/nuit-incolore-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
   },
   {
    "titre": "L’ennemi est bêteAntoine Defoort, Arnaud Hoedt & Jérôme Piron",
@@ -2180,6 +2918,33 @@
    "lon": 4.358238
   },
   {
+   "titre": "Yaaba",
+   "date": "2027-04-03",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
+   "titre": "Nick Drake « Pink moon » (1972) UK",
+   "date": "2027-04-06",
+   "lien": "",
+   "lieu": "Atelier 210",
+   "categorie": "Theatre",
+   "lat": 50.837083,
+   "lon": 4.391603
+  },
+  {
+   "titre": "Born At Midnite",
+   "date": "2027-04-06",
+   "lien": "https://botanique.be/en/concert/born-midnite-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
    "titre": "Into a Night’s Echo",
    "date": "2027-04-06",
    "lien": "https://shop.utick.net/?pos=MARNI&module=ACTIVITYSERIEDETAILS&s=8EB42B6D-A63D-0920-707B-57F245331193&d=5A46E110-41B8-AA0F-FAF5-A0DED398C263",
@@ -2198,6 +2963,42 @@
    "lon": 4.358238
   },
   {
+   "titre": "daoud",
+   "date": "2027-04-08",
+   "lien": "https://botanique.be/en/concert/daoud-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
+   "titre": "Ils ne méritent pas tes larmes",
+   "date": "2027-04-08",
+   "lien": "",
+   "lieu": "Wolubilis",
+   "categorie": "Theatre",
+   "lat": 50.848185,
+   "lon": 4.438206
+  },
+  {
+   "titre": "Flower Face",
+   "date": "2027-04-09",
+   "lien": "https://botanique.be/en/concert/flower-face-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
+   "titre": "Janus Rasmussen",
+   "date": "2027-04-09",
+   "lien": "https://botanique.be/en/concert/janus-rasmussen-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
    "titre": "D Festival : B. Moon",
    "date": "2027-04-09",
    "lien": "https://shop.utick.net/?pos=MARNI&module=ACTIVITYSERIEDETAILS&s=D21C00EC-F7CB-C6FA-D032-BE48D59061E2",
@@ -2207,6 +3008,15 @@
    "lon": 4.371315
   },
   {
+   "titre": "Paolo.",
+   "date": "2027-04-10",
+   "lien": "https://botanique.be/en/concert/paolo-2027",
+   "lieu": "Botanique",
+   "categorie": "Concert",
+   "lat": 50.853667,
+   "lon": 4.365689
+  },
+  {
    "titre": "Le mal du hérissonCollectif Greta Koetz",
    "date": "2027-04-10",
    "lien": "https://lestanneurs.be/spectacle/le-mal-du-herisson-26-27/",
@@ -2214,6 +3024,15 @@
    "categorie": "Theatre",
    "lat": 50.839293,
    "lon": 4.34552
+  },
+  {
+   "titre": "Acid Mothers Temple (JP)",
+   "date": "2027-04-10",
+   "lien": "",
+   "lieu": "Magasin 4",
+   "categorie": "Concert",
+   "lat": 50.869329,
+   "lon": 4.353455
   },
   {
    "titre": "Slow Art Day (NL/FR)",
