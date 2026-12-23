@@ -2,7 +2,7 @@ name: Analyser un lieu
 
 # Un bouton, dans l'onglet Actions : on colle l'adresse d'un lieu culturel et on obtient
 # le verdict — moissonnable ou non, par quelle méthode, et combien d'événements sortent
-# réellement d'un essai. Avec « ajouter », il entre dans salles.json et paraît dans
+# réellement d'un essai. Avec « ajouter », il entre dans lieux.json et paraît dans
 # l'application au relevé du lendemain.
 
 on:
@@ -22,12 +22,12 @@ on:
         description: "Adresse postale, pour placer le lieu sur la carte"
         required: false
         default: ""
-      ville:
-        description: "Commune"
+      cp:
+        description: "Code postal"
         required: false
-        default: "Bruxelles"
+        default: ""
       ajouter:
-        description: "Inscrire dans salles.json si l'essai est concluant"
+        description: "Inscrire dans lieux.json si l'essai est concluant"
         type: boolean
         required: false
         default: false
@@ -50,6 +50,8 @@ jobs:
         with:
           python-version: "3.12"
 
+      - run: pip install --quiet lxml
+
       - name: Analyser
         id: a
         run: |
@@ -58,7 +60,7 @@ jobs:
             ${{ inputs.nom && format('--nom "{0}"', inputs.nom) || '' }} \
             --categorie "${{ inputs.categorie }}" \
             --rue "${{ inputs.rue }}" \
-            --ville "${{ inputs.ville }}" \
+            --cp "${{ inputs.cp }}" \
             ${{ inputs.ajouter && '--ajouter' || '' }} \
             > rapport.txt 2>&1
           echo "code=$?" >> "$GITHUB_OUTPUT"
@@ -87,7 +89,7 @@ jobs:
         run: |
           git config user.name  "releve-agenda"
           git config user.email "releve-agenda@users.noreply.github.com"
-          git add salles.json
+          git add lieux.json
           git diff --cached --quiet && echo "déjà présente, rien à inscrire" && exit 0
           git commit -m "Nouvelle salle : ${{ inputs.nom || inputs.url }}"
           git push

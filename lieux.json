@@ -1,0 +1,930 @@
+[
+ {
+  "nom": "Botanique",
+  "cat": "Concert",
+  "rue": "Rue Royale 236, 1210",
+  "lat": 50.854614,
+  "lon": 4.3662,
+  "listes": [
+   "https://botanique.be/en/calendar"
+  ],
+  "motif": "/en/(concert|exposition)/[^/]+",
+  "alias": "\\bBotanique\\b",
+  "max": 160
+ },
+ {
+  "nom": "Théâtre National",
+  "cat": "Théâtre",
+  "rue": "Boulevard Emile Jacqmain 111, 1000",
+  "lat": 50.854846,
+  "lon": 4.354958,
+  "listes": [
+   "https://www.theatrenational.be/fr/program/"
+  ],
+  "motif": "/fr/activities/[^/]+",
+  "alias": "Théâtre National"
+ },
+ {
+  "nom": "Magasin 4",
+  "cat": "Concert",
+  "rue": "Quai des Péniches 51, 1000",
+  "lat": 50.863131,
+  "lon": 4.351225,
+  "listes": [
+   "https://magasin4.be"
+  ],
+  "motif": "/concerts/\\d+/[^/]+",
+  "max": 60,
+  "alias": "Magasin ?4"
+ },
+ {
+  "nom": "Le Senghor",
+  "cat": "Concert",
+  "rue": "Chaussée de Wavre 366, 1040",
+  "lat": 50.836642,
+  "lon": 4.380428,
+  "listes": [
+   "https://www.senghor.be"
+  ],
+  "motif": "/evenement/[^/]+",
+  "alias": "Senghor"
+ },
+ {
+  "nom": "Théâtre Royal du Parc",
+  "cat": "Théâtre",
+  "rue": "Rue de la Loi 3, 1000",
+  "lat": 50.845825,
+  "lon": 4.365562,
+  "listes": [
+   "https://www.theatreduparc.be"
+  ],
+  "motif": "/event/[^/]+"
+ },
+ {
+  "nom": "Théâtre Royal des Galeries",
+  "cat": "Théâtre",
+  "rue": "Galerie du Roi 32, 1000",
+  "lat": 50.848471,
+  "lon": 4.355151,
+  "listes": [
+   "https://www.trg.be"
+  ],
+  "motif": "/[a-z0-9-]{6,}",
+  "sauf": "^/(contact|mobilite|partenaires|accueil-mediation|historique|politique|tournee|web|shop|blog|jobs|faq|terms|cookie)"
+ },
+ {
+  "nom": "Wolubilis",
+  "cat": "Théâtre",
+  "rue": "Cours Paul-Henri Spaak 1, 1200",
+  "lat": 50.848185,
+  "lon": 4.438206,
+  "listes": [
+   "https://www.wolubilis.be/a-voir/",
+   "https://www.wolubilis.be/type/a-voir/spectacles/",
+   "https://www.wolubilis.be/type/a-voir/concerts/",
+   "https://www.wolubilis.be/type/a-voir/jeune-public/",
+   "https://www.wolubilis.be/type/a-voir/expositions/",
+   "https://www.wolubilis.be/type/a-voir/projections/"
+  ],
+  "motif": "/a-voir/[^/]+",
+  "alias": "Wolubilis"
+ },
+ {
+  "nom": "Atelier 210",
+  "cat": "Théâtre",
+  "rue": "Chaussée Saint-Pierre 210, 1040",
+  "lat": 50.837085,
+  "lon": 4.391593,
+  "listes": [
+   "https://www.atelier210.be/"
+  ],
+  "motif": "/saisons/saison-26-27/[^/]+",
+  "alias": "atelier ?210"
+ },
+ {
+  "nom": "Les Tanneurs",
+  "cat": "Théâtre",
+  "rue": "Rue des Tanneurs 75, 1000",
+  "lat": 50.839205,
+  "lon": 4.345913,
+  "listes": [
+   "https://lestanneurs.be/agenda/"
+  ],
+  "motif": "/spectacle/[^/]+",
+  "max": 60,
+  "alias": "Théâtre Les Tanneurs|Les Tanneurs"
+ },
+ {
+  "nom": "Théâtre de la Vie",
+  "cat": "Théâtre",
+  "rue": "Rue Traversière 45, 1210",
+  "lat": 50.854222,
+  "lon": 4.36952,
+  "listes": [
+   "https://theatredelavie.be/"
+  ],
+  "motif": "/agenda/saison-2026-2027/[^/]+",
+  "alias": "Théâtre de la Vie"
+ },
+ {
+  "nom": "Les Brigittines",
+  "cat": "Danse",
+  "rue": "Petite Rue des Brigittines 1, 1000",
+  "lat": 50.840671,
+  "lon": 4.348988,
+  "listes": [
+   "https://brigittines.be/fr/programme"
+  ],
+  "motif": "/fr/agenda/[^/]+(/[^/]+)*",
+  "alias": "Brigittines"
+ },
+ {
+  "nom": "Bronks",
+  "cat": "Famille",
+  "rue": "Rue du Marché aux Porcs 15, 1000",
+  "lat": 50.853108,
+  "lon": 4.346149,
+  "listes": [
+   "https://www.bronks.be/fr/agenda"
+  ],
+  "motif": "/fr/(event|evenement)/[^/]+",
+  "ecoles": true,
+  "alias": "\\bBRONKS\\b"
+ },
+ {
+  "nom": "La Vénerie",
+  "cat": "Théâtre",
+  "rue": "Rue Gratès 3, 1170",
+  "lat": 50.80901,
+  "lon": 4.402657,
+  "listes": [
+   "https://www.lavenerie.be/programme/",
+   "https://www.lavenerie.be"
+  ],
+  "motif": "/evenement/[^/]+",
+  "salles": {
+   "Delvaux": [
+    50.80901,
+    4.402657
+   ],
+   "[ÉE]curies|Place Gilson": [
+    50.797709,
+    4.416614
+   ]
+  },
+  "alias": "Écuries de la (?:Maison Haute|Vénerie)|Espace Delvaux"
+ },
+ {
+  "nom": "Théâtre de Poche",
+  "cat": "Théâtre",
+  "rue": "Chemin du Gymnase 1A, 1000",
+  "lat": 50.8113,
+  "lon": 4.3757,
+  "listes": [
+   "https://poche.be/spectacles"
+  ],
+  "motif": "/spectacles/[^/]+",
+  "alias": "Théâtre de Poche"
+ },
+ {
+  "nom": "Cirque Royal",
+  "cat": "Concert",
+  "rue": "Rue de l'Enseignement 81, 1000",
+  "lat": 50.849055,
+  "lon": 4.365699,
+  "listes": [
+   "https://www.cirque-royal-bruxelles.be",
+   "https://www.cirque-royal-bruxelles.be/agenda"
+  ],
+  "motif": "/evenement/[^/]+",
+  "max": 90,
+  "alias": "Cirque Royal"
+ },
+ {
+  "nom": "Sounds Jazz Club",
+  "cat": "Concert",
+  "rue": "Rue de la Tulipe 28, 1050",
+  "lat": 50.834291,
+  "lon": 4.366965,
+  "listes": [
+   "https://www.sounds.brussels/agenda/"
+  ],
+  "motif": "/jazz-concert/[^/]+",
+  "sauf": "member-of",
+  "rendu": "liste"
+ },
+ {
+  "nom": "The Music Village",
+  "cat": "Concert",
+  "rue": "Rue des Pierres 50, 1000",
+  "lat": 50.846941,
+  "lon": 4.351044,
+  "listes": [
+   "https://www.themusicvillage.com/fr/programme/concerts-a-venir"
+  ],
+  "motif": "/fr/concerts/[^/]+",
+  "titre": "h1"
+ },
+ {
+  "nom": "Théâtre des Martyrs",
+  "cat": "Théâtre",
+  "rue": "Place des Martyrs 22, 1000",
+  "lat": 50.852076,
+  "lon": 4.356204,
+  "listes": [
+   "https://theatre-martyrs.be"
+  ],
+  "motif": "/spectacles/[^/]+",
+  "alias": "Théâtre des Martyrs"
+ },
+ {
+  "nom": "Théâtre Océan Nord",
+  "cat": "Théâtre",
+  "rue": "Rue Vandeweyer 63, 1030",
+  "lat": 50.863465,
+  "lon": 4.369585,
+  "listes": [
+   "https://www.oceannord.org/"
+  ],
+  "motif": "/20\\d\\d/[^/]+"
+ },
+ {
+  "nom": "Rideau de Bruxelles",
+  "cat": "Théâtre",
+  "rue": "Rue Goffart 7A, 1050",
+  "lat": 50.835297,
+  "lon": 4.369753,
+  "listes": [
+   "https://lerideau.brussels/spectacles/saison/2026-2027"
+  ],
+  "motif": "/spectacles/[^/]+",
+  "salles": {
+   "atelier ?210": [
+    50.837085,
+    4.391593
+   ]
+  },
+  "alias": "Rideau de Bruxelles|\\bLe Rideau\\b"
+ },
+ {
+  "nom": "Charleroi danse / La Raffinerie",
+  "cat": "Danse",
+  "rue": "Rue de Manchester 21, 1080",
+  "lat": 50.848237,
+  "lon": 4.328798,
+  "listes": [
+   "https://charleroi-danse.be/fr/programme"
+  ],
+  "motif": "/fr/programme/[^/]+",
+  "alias": "Raffinerie"
+ },
+ {
+  "nom": "Centre culturel d'Uccle",
+  "cat": "Théâtre",
+  "rue": "Rue Rouge 47, 1180",
+  "lat": 50.801032,
+  "lon": 4.342372,
+  "listes": [
+   "https://www.ccu.be"
+  ],
+  "motif": "/projects/[^/]+",
+  "max": 80,
+  "alias": "Centre Culturel d.?Uccle|\\bCCU\\b"
+ },
+ {
+  "nom": "Les Riches-Claires",
+  "cat": "Théâtre",
+  "rue": "Rue des Riches Claires 24, 1000",
+  "lat": 50.846881,
+  "lon": 4.346368,
+  "listes": [
+   "https://lesrichesclaires.be"
+  ],
+  "motif": "/saison/[^/]+",
+  "alias": "Riches-Claires"
+ },
+ {
+  "nom": "Le 140",
+  "cat": "Théâtre",
+  "rue": "Avenue Eugène Plasky 140, 1030",
+  "lat": 50.851863,
+  "lon": 4.396203,
+  "listes": [
+   "https://www.le140.be"
+  ],
+  "motif": "/spectacles/[^/]+",
+  "alias": "Le 140|Théâtre 140"
+ },
+ {
+  "nom": "La Madeleine",
+  "cat": "Concert",
+  "rue": "Rue Duquesnoy 14, 1000",
+  "lat": 50.84496,
+  "lon": 4.354391,
+  "listes": [
+   "https://la-madeleine.be/"
+  ],
+  "motif": "/show/[^/]+",
+  "max": 90,
+  "alias": "Salle de la Madeleine|\\bLa Madeleine\\b"
+ },
+ {
+  "nom": "L'Os à Moelle",
+  "cat": "Humour",
+  "rue": "Avenue Emile Max 153, 1030",
+  "lat": 50.851319,
+  "lon": 4.398743,
+  "listes": [
+   "https://www.osamoelle.be"
+  ],
+  "motif": "/agenda/[^/]+",
+  "max": 80,
+  "alias": "Os à Moelle"
+ },
+ {
+  "nom": "Fuse",
+  "cat": "Soirée",
+  "rue": "Rue Blaes 208, 1000",
+  "lat": 50.835397,
+  "lon": 4.344687,
+  "listes": [
+   "https://www.fuse.be/events",
+   "https://www.fuse.be/"
+  ],
+  "motif": "/events/[^/]+"
+ },
+ {
+  "nom": "C12",
+  "cat": "Soirée",
+  "rue": "Rue du Marché aux Herbes 116, 1000",
+  "lat": 50.84603,
+  "lon": 4.355845,
+  "listes": [
+   "https://c12space.com/agenda",
+   "https://c12space.com"
+  ],
+  "motif": "/event/[^/]+"
+ },
+ {
+  "nom": "Théâtre de la Toison d'Or",
+  "cat": "Humour",
+  "rue": "Galerie de la Toison d'Or 396, 1050",
+  "lat": 50.8386,
+  "lon": 4.3614,
+  "listes": [
+   "https://www.ttotheatre.com"
+  ],
+  "motif": "/spectacle/[^/]+"
+ },
+ {
+  "nom": "La Bellone",
+  "cat": "Rencontre",
+  "rue": "Rue de Flandre 46, 1000",
+  "lat": 50.851352,
+  "lon": 4.346389,
+  "listes": [
+   "https://bellone.be/programmation-publique",
+   "https://bellone.be/"
+  ],
+  "motif": "/programmation-publique/[^/]+",
+  "alias": "La Bellone"
+ },
+ {
+  "nom": "Musées royaux des Beaux-Arts",
+  "cat": "Expo",
+  "rue": "Rue de la Régence 3, 1000",
+  "lat": 50.841672,
+  "lon": 4.358249,
+  "listes": [
+   "https://fine-arts-museum.be/fr/agenda/%Y/%m"
+  ],
+  "motif": "/fr/(agenda/\\d{4}/\\d\\d/\\d\\d/[^/]+|expositions/[^/]+)",
+  "mois": 2,
+  "max": 90
+ },
+ {
+  "nom": "Musée Art et Histoire",
+  "cat": "Expo",
+  "rue": "Parc du Cinquantenaire 10, 1000",
+  "lat": 50.8396,
+  "lon": 4.3919,
+  "listes": [
+   "https://www.artandhistory.museum/fr/agenda",
+   "https://www.artandhistory.museum/fr/expositions-temporaires"
+  ],
+  "motif": "/fr/activit[ey]/[^/]+"
+ },
+ {
+  "nom": "MIM, musée des instruments",
+  "cat": "Concert",
+  "rue": "Montagne de la Cour 2, 1000",
+  "lat": 50.842743,
+  "lon": 4.359038,
+  "listes": [
+   "https://www.mim.be/fr/agenda-1"
+  ],
+  "motif": "/fr/activit[ey]/[^/]+"
+ },
+ {
+  "nom": "Porte de Hal",
+  "cat": "Expo",
+  "rue": "Boulevard du Midi 150, 1000",
+  "lat": 50.8332,
+  "lon": 4.3449,
+  "listes": [
+   "https://www.hallegatemuseum.be/fr/agenda-0",
+   "https://www.hallegatemuseum.be/fr/expositions-temporaires-0"
+  ],
+  "motif": "/fr/activit[ey]/[^/]+"
+ },
+ {
+  "nom": "Train World",
+  "cat": "Expo",
+  "rue": "Place Princesse Elisabeth 5, 1030",
+  "lat": 50.877338,
+  "lon": 4.378759,
+  "listes": [
+   "https://trainworld.be/fr/agenda/",
+   "https://trainworld.be/fr/expos-train-world/"
+  ],
+  "motif": "/fr/(expo|activit[ée]|activiteit)/[^/]+"
+ },
+ {
+  "nom": "Design Museum Brussels",
+  "cat": "Expo",
+  "rue": "Place de Belgique 1, 1020",
+  "lat": 50.8963,
+  "lon": 4.3399,
+  "listes": [
+   "https://designmuseum.brussels/agenda/",
+   "https://designmuseum.brussels/expositions-actuellement/",
+   "https://designmuseum.brussels/expos-bientot/"
+  ],
+  "motif": "/[a-z0-9-]{8,}",
+  "plage": true,
+  "sauf": "^/(visiter|expositions|expos-|politiques|centre-de|agenda|ecoles|ressources|education|about|jobs|news|contact|newsletter|the-plastic|belgisch|adamuseum)"
+ },
+ {
+  "nom": "KANAL",
+  "cat": "Expo",
+  "rue": "Quai des Péniches 1, 1000",
+  "lat": 50.86,
+  "lon": 4.348,
+  "listes": [
+   "https://kanal.brussels/fr/agenda"
+  ],
+  "motif": "/fr/(agenda|production|event|exposition|programme)/[^/]+",
+  "rendu": "liste"
+ },
+ {
+  "nom": "Beursschouwburg",
+  "cat": "Concert",
+  "rue": "Rue Auguste Orts 20, 1000",
+  "lat": 50.848593,
+  "lon": 4.348405,
+  "listes": [
+   "https://beursschouwburg.be/en/"
+  ],
+  "motif": "/en/events/[^/]+(/[^/]+)?",
+  "alias": "Beursschouwburg"
+ },
+ {
+  "nom": "WIELS",
+  "cat": "Expo",
+  "rue": "Avenue Van Volxem 354, 1190",
+  "lat": 50.824384,
+  "lon": 4.325857,
+  "listes": [
+   "https://wiels.org/fr/%C3%A9v%C3%A9nements",
+   "https://wiels.org/en/events",
+   "https://wiels.org/en/exhibitions"
+  ],
+  "motif": "/(en|fr)/(events|exhibitions|%C3%A9v%C3%A9nements)/[^/]+",
+  "alias": "\\bWIELS\\b"
+ },
+ {
+  "nom": "La Montagne magique",
+  "cat": "Famille",
+  "rue": "Rue du Marais 57, 1000",
+  "lat": 50.851983,
+  "lon": 4.359829,
+  "listes": [
+   "https://lamontagnemagique.be/programme/",
+   "https://lamontagnemagique.be/programme-recherche/"
+  ],
+  "motif": "/[a-z0-9-]{4,}",
+  "ecoles": true,
+  "sauf": "^/(la-montagne|programme|les-scolaires|la-moma|infos|pages-dindex|comment|accueil|que-sest|la-fermeture|fete|vitrine|la-saison|programmation|contact|mentions|politique|newsletter|equipe|presse|partenaires|category|tag)",
+  "alias": "Montagne magique"
+ },
+ {
+  "nom": "La Balsamine",
+  "cat": "Théâtre",
+  "rue": "Avenue Félix Marchal 1, 1030",
+  "lat": 50.851955,
+  "lon": 4.389505,
+  "listes": [
+   "https://balsamine.be/programmation/",
+   "https://balsamine.be"
+  ],
+  "motif": "/balsa_post/[^/]+",
+  "alias": "Balsamine"
+ },
+ {
+  "nom": "Halles Saint-Géry",
+  "cat": "Expo",
+  "rue": "Place Saint-Géry 23, 1000",
+  "lat": 50.847671,
+  "lon": 4.346857,
+  "listes": [
+   "https://hallessaintgery.be/fr/evenements/",
+   "https://hallessaintgery.be/"
+  ],
+  "motif": "(/fr)?/event/[^/]+",
+  "sauf": "marche-saint-gery"
+ },
+ {
+  "nom": "Villa Empain",
+  "cat": "Expo",
+  "rue": "Avenue Franklin Roosevelt 67, 1050",
+  "lat": 50.807509,
+  "lon": 4.384368,
+  "listes": [
+   "https://villaempain.com/agenda/",
+   "https://villaempain.com/expositions/"
+  ],
+  "motif": "/(event|expo)/[^/]+"
+ },
+ {
+  "nom": "Bibliotheca Wittockiana",
+  "cat": "Expo",
+  "rue": "Rue du Bemel 23, 1150",
+  "lat": 50.832162,
+  "lon": 4.420235,
+  "listes": [
+   "https://wittockiana.org/fr/agenda/evenements",
+   "https://wittockiana.org/fr/agenda/expositions"
+  ],
+  "motif": "/fr/agenda/(evenements|expositions)/[^/]+"
+ },
+ {
+  "nom": "Argos",
+  "cat": "Expo",
+  "rue": "Rue du Chantier 13, 1000",
+  "lat": 50.856631,
+  "lon": 4.349633,
+  "listes": [
+   "https://visit.argosarts.org/programme",
+   "https://visit.argosarts.org/"
+  ],
+  "motif": "/event/[^/]+",
+  "sauf": "argos-tv|distribution|upcoming"
+ },
+ {
+  "nom": "Muntpunt",
+  "cat": "Rencontre",
+  "rue": "Rue de l'Ecuyer 2, 1000",
+  "lat": 50.849329,
+  "lon": 4.353037,
+  "listes": [
+   "https://muntpunt.be/activiteiten"
+  ],
+  "motif": "/activiteit/[^/]+(/[^/]+)?"
+ },
+ {
+  "nom": "Le Jacques Franck",
+  "cat": "Théâtre",
+  "rue": "Chaussée de Waterloo 94, 1060",
+  "lat": 50.829347,
+  "lon": 4.344638,
+  "listes": [
+   "https://lejacquesfranck.be/agenda",
+   "https://lejacquesfranck.be"
+  ],
+  "motif": "/event/[^/]+(/[^/]+)?",
+  "alias": "Jacques Franck"
+ },
+ {
+  "nom": "Centre culturel d'Auderghem",
+  "cat": "Théâtre",
+  "rue": "Boulevard du Souverain 183, 1160",
+  "lat": 50.817221,
+  "lon": 4.427303,
+  "listes": [
+   "https://ccauderghem.be/la-saison/",
+   "https://ccauderghem.be/"
+  ],
+  "motif": "/[a-z0-9-]{5,}",
+  "sauf": "^/(la-saison|location|nos-services|qui-sommes|contact|politique|la-saison-paris|equipe|partenaires|billetterie|tarifs|category|tag|en|nl)",
+  "alias": "Centre culturel d.Auderghem"
+ },
+ {
+  "nom": "Kings of Comedy Club",
+  "cat": "Humour",
+  "rue": "Rue Borrens 10, 1050",
+  "lat": 50.825762,
+  "lon": 4.376657,
+  "listes": [
+   "https://www.lekings.be/"
+  ],
+  "motif": "/event/[^/]+(/[^/]+)*",
+  "max": 80
+ },
+ {
+  "nom": "Théâtre Royal de Toone",
+  "cat": "Famille",
+  "rue": "Rue du Marché aux Herbes 66, 1000",
+  "lat": 50.847317,
+  "lon": 4.353442,
+  "listes": [
+   "https://www.toone.be/fr/"
+  ],
+  "motif": "/fr/$"
+ },
+ {
+  "nom": "Le Boson",
+  "cat": "Théâtre",
+  "rue": "Chaussée de Boondael 361, 1050",
+  "lat": 50.817761,
+  "lon": 4.386237,
+  "listes": [
+   "https://www.leboson.be/fr/plays/"
+  ],
+  "motif": "/fr/plays/\\d+[^/]*",
+  "alias": "\\bLe Boson\\b"
+ },
+ {
+  "nom": "LaMaison1080HetHuis",
+  "cat": "Famille",
+  "rue": "Rue Mommaerts 4, 1080",
+  "lat": 50.857872,
+  "lon": 4.338185,
+  "listes": [
+   "https://lamaison1080hethuis.be/fr/programme",
+   "https://lamaison1080hethuis.be/fr/calendrier"
+  ],
+  "motif": "/fr/programme/[^/]+(/[^/]+)*"
+ },
+ {
+  "nom": "Le Bruegel",
+  "cat": "Théâtre",
+  "rue": "Rue des Renards 1F, 1000",
+  "lat": 50.8359,
+  "lon": 4.3452,
+  "listes": [
+   "https://ccbruegel.be"
+  ],
+  "motif": "-",
+  "api": "tribe"
+ },
+ {
+  "nom": "W:Halll",
+  "cat": "Théâtre",
+  "rue": "Avenue Charles Thielemans 93, 1150",
+  "lat": 50.837264,
+  "lon": 4.427112,
+  "listes": [
+   "https://whalll.be"
+  ],
+  "motif": "-",
+  "api": "tribe",
+  "alias": "\\bW:?Halll"
+ },
+ {
+  "nom": "Escale du Nord",
+  "cat": "Théâtre",
+  "rue": "Rue du Chapelain 1, 1070",
+  "lat": 50.836971,
+  "lon": 4.306954,
+  "listes": [
+   "https://escaledunord.brussels"
+  ],
+  "motif": "-",
+  "api": "tribe"
+ },
+ {
+  "nom": "LaVallée",
+  "cat": "Soirée",
+  "rue": "Rue Adolphe Lavallée 39, 1080",
+  "lat": 50.85881,
+  "lon": 4.342305,
+  "listes": [
+   "https://lavallee.brussels"
+  ],
+  "motif": "-",
+  "api": "tribe",
+  "alias": "La ?Vallée"
+ },
+ {
+  "nom": "Ancienne Belgique",
+  "cat": "Concert",
+  "rue": "Boulevard Anspach 110, 1000",
+  "lat": 50.847255,
+  "lon": 4.348876,
+  "listes": [
+   "https://www.abconcerts.be/fr/agenda?page=%d"
+  ],
+  "motif": "/fr/agenda/[a-z0-9-]+/[A-Za-z0-9]{15,}",
+  "pages": 22,
+  "p0": 0,
+  "max": 230,
+  "alias": "Ancienne Belgique|\\bAB (?:Club|Flex|Theater|Box|Ballroom)\\b"
+ },
+ {
+  "nom": "Bozar",
+  "cat": "Concert",
+  "rue": "Rue Ravenstein 23, 1000",
+  "lat": 50.844221,
+  "lon": 4.359506,
+  "listes": [
+   "https://www.bozar.be/fr/agenda?from=%Y-%m-01&to=%Y-%m-31&page=%d"
+  ],
+  "motif": "/fr/calendrier/[a-z0-9][a-z0-9-]{3,}",
+  "pages": 12,
+  "p0": 0,
+  "mois": 4,
+  "max": 220,
+  "sauf": "jeuk-xx",
+  "alias": "\\bBozar\\b|Palais des Beaux-Arts"
+ },
+ {
+  "nom": "La Monnaie",
+  "cat": "Opéra",
+  "rue": "Place de la Monnaie 5, 1000",
+  "lat": 50.849896,
+  "lon": 4.353577,
+  "listes": [
+   "https://www.lamonnaiedemunt.be/fr/program"
+  ],
+  "motif": "/fr/program/\\d+-[a-z0-9-]{4,}",
+  "max": 110,
+  "alias": "\\bLa Monnaie\\b|De Munt"
+ },
+ {
+  "nom": "Halles de Schaerbeek",
+  "cat": "Théâtre",
+  "rue": "Rue Royale Sainte-Marie 22A, 1030",
+  "lat": 50.859988,
+  "lon": 4.369504,
+  "listes": [
+   "https://www.halles.be/fr/agenda?ym=%Y-%m"
+  ],
+  "motif": "/fr/ap/\\d+-[a-z0-9-]{4,}",
+  "mois": 4,
+  "alias": "Halles de Schaerbeek|Hallen van Schaarbeek"
+ },
+ {
+  "nom": "KVS",
+  "cat": "Théâtre",
+  "rue": "Rue de Laeken 146, 1000",
+  "lat": 50.855487,
+  "lon": 4.352101,
+  "listes": [
+   "https://www.kvs.be/fr/agenda?page=%d"
+  ],
+  "motif": "/fr/Evenement/[a-z0-9][a-z0-9-]{3,}",
+  "pages": 8,
+  "alias": "\\bKVS\\b"
+ },
+ {
+  "nom": "Kaaitheater",
+  "cat": "Théâtre",
+  "rue": "Square Sainctelette 20, 1000",
+  "lat": 50.858758,
+  "lon": 4.347707,
+  "listes": [
+   "https://kaaitheater.be/fr/agenda/%Y%m"
+  ],
+  "motif": "/fr/agenda/2[0-9]-[0-9]{2}/[a-z0-9][a-z0-9-]{3,}",
+  "mois": 4,
+  "alias": "Kaaitheater|Kaaistudio"
+ },
+ {
+  "nom": "Recyclart",
+  "cat": "Concert",
+  "rue": "Rue de Manchester 13, 1080",
+  "lat": 50.847573,
+  "lon": 4.328641,
+  "listes": [
+   "https://recyclart.be/fr/agenda"
+  ],
+  "motif": "/fr/agenda/[a-z0-9][a-z0-9-]{3,}",
+  "alias": "Recyclart"
+ },
+ {
+  "nom": "Théâtre Varia",
+  "cat": "Théâtre",
+  "rue": "Rue du Sceptre 78, 1050",
+  "lat": 50.834721,
+  "lon": 4.378715,
+  "listes": [
+   "https://varia.be/programme"
+  ],
+  "motif": "/programme/20[0-9]{2}-20[0-9]{2}/[a-z0-9][a-z0-9-]{3,}/[a-z0-9][a-z0-9-]{3,}",
+  "alias": "\\bVaria\\b"
+ },
+ {
+  "nom": "Théâtre Marni",
+  "cat": "Théâtre",
+  "rue": "Rue de Vergnies 25, 1050",
+  "lat": 50.828911,
+  "lon": 4.371451,
+  "listes": [
+   "https://www.theatremarni.com/spip.php?page=evenements&id_mot=%d"
+  ],
+  "motif": "/[A-Za-z0-9.-]+-\\d{3,5}",
+  "pages": 5,
+  "titre": "h1",
+  "sauf": "ACCES|Location|Ecoles",
+  "alias": "Théâtre Marni|\\bMarni\\b"
+ },
+ {
+  "nom": "Le Public",
+  "cat": "Théâtre",
+  "rue": "Rue Braemt 64, 1210",
+  "lat": 50.851191,
+  "lon": 4.376769,
+  "listes": [
+   "https://theatrelepublic.be/calendrier,2"
+  ],
+  "motif": "-",
+  "api": "jours",
+  "jours": 75
+ },
+ {
+  "nom": "KBR",
+  "cat": "Expo",
+  "rue": "Mont des Arts 28, 1000",
+  "lat": 50.843212,
+  "lon": 4.357474,
+  "listes": [
+   "https://www.kbr.be/fr/agenda/?ical=1"
+  ],
+  "motif": "-",
+  "api": "ical",
+  "alias": "\\bKBR\\b|Bibliothèque royale"
+ },
+ {
+  "nom": "Brussels Philharmonic",
+  "cat": "Concert",
+  "rue": "Place Eugène Flagey 18, 1050",
+  "lat": 50.827101,
+  "lon": 4.3728,
+  "listes": [
+   "https://www.brusselsphilharmonic.be/nl/concerten"
+  ],
+  "motif": "/nl/concerten/[^/]+",
+  "exige": "Flagey|Bozar|Brussel"
+ },
+ {
+  "nom": "Musée des Sciences naturelles",
+  "cat": "Expo",
+  "rue": "Rue Vautier 29, 1000",
+  "lat": 50.836508,
+  "lon": 4.376494,
+  "listes": [
+   "https://www.naturalsciences.be/fr/musee/expositions-activites"
+  ],
+  "motif": "/fr/musee/expositions-activites/(expositions|activites)/[^/]+",
+  "sauf": "galerie-|planete-vivante"
+ },
+ {
+  "nom": "Maison de l'histoire européenne",
+  "cat": "Expo",
+  "rue": "Rue Belliard 135, 1040",
+  "lat": 50.839383,
+  "lon": 4.378636,
+  "listes": [
+   "https://historia.europa.eu/fr/exhibitions-events/events",
+   "https://historia.europa.eu/fr/exhibitions-events/temporary-exhibitions"
+  ],
+  "motif": "/fr/exhibitions-events/(events|temporary-exhibitions)/[^/]+"
+ },
+ {
+  "nom": "BELvue",
+  "cat": "Expo",
+  "rue": "Place des Palais 7, 1000",
+  "lat": 50.84261,
+  "lon": 4.360689,
+  "listes": [
+   "https://www.belvue.be/fr/musee/activites",
+   "https://www.belvue.be/fr/musee/expos-temporaires"
+  ],
+  "motif": "/fr/mus[^/]*/(activites|expos-temporaires)/[^/]+"
+ },
+ {
+  "nom": "Brussels Museums",
+  "cat": "Expo",
+  "rue": "Galerie du Roi 15, 1000",
+  "lat": 50.8475,
+  "lon": 4.3553,
+  "listes": [
+   "https://www.brusselsmuseums.be/fr/agenda"
+  ],
+  "motif": "/fr/agenda/[a-z0-9-]+",
+  "json_liens": "https:\\\\?/\\\\?/www\\.brusselsmuseums\\.be\\\\?/fr\\\\?/agenda\\\\?/[a-z0-9-]+",
+  "multi": true,
+  "max": 520,
+  "ecarte": "(?i)scolaire|sur demande|groupes? uniquement"
+ }
+]

@@ -1,0 +1,299 @@
+# -*- coding: utf-8 -*-
+"""Lire des dates et des heures dans le texte d'une page, en français, néerlandais ou anglais.
+
+Chaque salle écrit les siennes à sa façon : « 13.05 > 12.06.2027 », « Thu. 03.12 · 20:30 »,
+« du 20 au 24 octobre 2026 », « 9 → 20 févr. », « MA 26 20:30 » sous un titre « JANVIER ».
+On ne retient que ce qui se lit sans ambiguïté ; une année absente est déduite du jour de la
+semaine quand il est donné, sinon c'est l'occurrence la plus proche.
+"""
+import datetime as dt
+import re
+import unicodedata
+
+MOIS = {}
+for i, noms in enumerate((
+        "janvier janv jan january januari", "fevrier fevr fev feb february februari", "mars mar march maart mrt",
+        "avril avr apr april", "mai may mei", "juin jun june juni", "juillet juil jul july juli",
+        "aout aug august augustus", "septembre sept sep september", "octobre oct october oktober okt",
+        "novembre nov november", "decembre dec december"), 1):
+    for n in noms.split():
+        MOIS[n] = i
+JOURS = {}
+for i, noms in enumerate((
+        "lundi lun lu monday mon maandag maa ma2", "mardi mar2 ma tuesday tue tues dinsdag din di2",
+        "mercredi mer me wednesday wed woensdag woe wo", "jeudi jeu je thursday thu thur thurs donderdag don do",
+        "vendredi ven ve friday fri vrijdag vri vr", "samedi sam sa saturday sat zaterdag zat za",
+        "dimanche dim di sunday sun zondag zon zo")):
+    for n in noms.split():
+        if not n.endswith("2"):
+            JOURS[n] = i
+_M = "|".join(sorted(MOIS, key=len, reverse=True))
+_J = "|".join(sorted(JOURS, key=len, reverse=True))
+S = r"[\s,.]*"                                    # entre deux morceaux d'une date : blancs, retours à la ligne, point
+W = r"(?:(?<![a-z])(?P<j%s>" + _J + r")(?![a-z])" + S + r")?"
+D = r"(?P<d%s>[0-3]?\d)(?:er|re|e|st|nd|rd|th|ste|de)?(?![\d:h])"
+MO = r"(?P<m%s>" + _M + r")(?![a-z])"
+MN = r"(?P<n%s>0?[1-9]|1[0-2])"
+Y = r"(?P<y%s>20[2-3]\d)(?!\d)"
+Yc = r"(?P<y%s>20[2-3]\d(?!\d)|[2-3]\d(?![\d:h./€]))"
+A = r"\s*(?:-|–|—|→|>|›|➔|➝|⟶|to|au|until|till|jusqu'au|tot(?: en met)?|t/m|et|&|en|and)\s*"
+
+
+def _n(p, k):
+    return p.replace("%s", k)
+
+
+def sans_accent(t):
+    """Même longueur que l'original : les positions restent valables."""
+    out = []
+    for c in t:
+        d = unicodedata.normalize("NFD", c)
+        b = d[0] if d and not unicodedata.combining(d[0]) else c
+        b = b.lower()
+        out.append(b if len(b) == 1 else c)
+    return "".join(out).replace("’", "'").replace("\u00a0", " ")
+
+
+_AV = r"(?<![\d./:-])"
+MOTIFS = [
+    # plages, mois en lettres : « du 20 au 24 octobre 2026 », « 13 dec 2026 — 07 mar 2027 », « jan 23 – 24, 2027 »
+    ("p", re.compile(_AV + _n(W, "1") + _n(D, "1") + S + "(?:" + _n(MO, "1") + S + ")?(?:" + _n(Y, "1") + ")?" + A + _n(W, "2") + _n(D, "2") + S + _n(MO, "2") + "(?:" + S + _n(Y, "2") + ")?")),
+    ("p", re.compile(r"(?<![a-z])" + _n(MO, "1") + S + _n(D, "1") + r"(?![./]\d)" + A + "(?:" + _n(MO, "2") + S + ")?" + _n(D, "2") + "(?:" + S + _n(Y, "2") + ")?")),
+    # plages en chiffres : « 13.05 > 12.06.2027 », « 12 – 30.10.2021 », « 19—20.01.2027 »
+    ("p", re.compile(_AV + _n(W, "1") + _n(D, "1") + r"(?:[./]" + _n(MN, "1") + r"(?:[./]" + _n(Yc, "1") + r")?)?\.?" + A + _n(W, "2") + _n(D, "2") + r"[./]" + _n(MN, "2") + r"(?:[./]" + _n(Yc, "2") + r")?(?![\d])")),
+    # dates seules
+    ("s", re.compile(r"(?<!\d)(?P<y1>20[2-3]\d)-(?P<n1>0[1-9]|1[0-2])-(?P<d1>[0-3]\d)(?!\d)")),
+    ("s", re.compile(_AV + _n(W, "1") + _n(D, "1") + S + _n(MO, "1") + "(?:" + S + _n(Y, "1") + ")?")),
+    ("s", re.compile(_n(W, "1") + r"(?<![a-z])" + _n(MO, "1") + S + _n(D, "1") + r"(?!\s?[./]\s?\d)" + "(?:" + S + _n(Y, "1") + ")?(?![a-z])")),
+    ("s", re.compile(_AV + _n(W, "1") + _n(D, "1") + r"(?P<sep>[./-])" + _n(MN, "1") + r"(?P=sep)" + _n(Yc, "1"))),
+    ("s", re.compile(_AV + r"(?<![a-z])(?P<j1>" + _J + r")(?![a-z])" + S + _n(D, "1") + r"[./]" + _n(MN, "1") + r"(?![\d.,/]*\d)")),
+    ("s", re.compile(r"(?<![\d./:,€-])(?P<d1>[1-9])/(?P<n1>0[1-9]|1[0-2])(?=\s*[:\n•–-]\s*\d{1,2}\s?[h:u])")),
+    ("s", re.compile(r"(?<![\d./:,€-])(?<!€ )(?P<d1>[0-3]\d)[./](?P<n1>0[1-9]|1[0-2])(?![\d.,/%:]*\d)(?!\s*(?:€|eur|km|m\b|%|ans))")),
+]
+HEURE = re.compile(r"(?<![\d.,:/€-])(?P<h>[01]?\d|2[0-3])\s?(?:(?P<s>[h:u])\s?(?P<m>[0-5]\d)?(?!\d)(?:\s?(?P<ap>am|pm|a\.m|p\.m))?|(?P<ap2>am|pm)(?![a-z]))(?![a-z]{2})")
+HEUREP = re.compile(r"(?<![\d.,:/€-])(?P<h>1?\d|2[0-3])\.(?P<m>[0-5]\d)\s?(?P<ap>am|pm)?(?![\d./])")
+PORTES = re.compile(r"(porte|door|deur|ouverture|accueil|onthaal|opening|bar des|billetterie|box ?office|caisse|foyer|restaurant|introduction|inleiding|avant[- ]propos|rencontre|liste d'attente|expo)[^\n\d]{0,24}$")
+JUSQUE = re.compile(r"(?:jusqu'?\s?(?:au|a)|until|till|through|t/m|tot(?: en met)?|thru|prolonge\w* (?:jusqu'au|au))\s*(?:le\s*)?(?:(?:" + _J + r")\.?\s*)?$")
+FINS = re.compile(r"^\s*(?:-|–|—|→|>|a|au|to|tot|until|jusqu'a)\s*$")
+
+
+def heures(z):
+    """Les heures d'un morceau de texte : [(position, minutes, est une ouverture de portes, est une fin)]."""
+    out, prec = [], None
+    for m in HEURE.finditer(z):
+        if m.group("s") == ":" and m.group("m") is None:
+            continue
+        h, mi = int(m.group("h")), int(m.group("m") or 0)
+        ap = (m.group("ap") or m.group("ap2") or "").replace(".", "")
+        if ap == "pm" and h < 12: h += 12
+        if ap == "am" and h == 12: h = 0
+        av = z[max(0, m.start() - 34):m.start()]
+        fin = prec is not None and bool(FINS.match(z[prec:m.start()]))
+        out.append((m.start(), h * 60 + mi, bool(PORTES.search(av)), fin))
+        prec = m.end()
+    return out
+
+
+def annee(j, m, d, auj, y=None):
+    """L'année d'une date qui n'en porte pas."""
+    if y:
+        y = int(y); y = y + 2000 if y < 100 else y
+        try: return dt.date(y, m, d)
+        except ValueError: return None
+    c = []
+    for a in (auj.year - 1, auj.year, auj.year + 1):
+        try: c.append(dt.date(a, m, d))
+        except ValueError: pass
+    if j is not None:
+        k = [x for x in c if x.weekday() == j]
+        if k: c = k
+        elif c: return None                       # le jour de la semaine ne colle à aucune année proche : on ne devine pas
+    c = [x for x in c if -75 <= (x - auj).days <= 330]
+    return min(c, key=lambda x: abs((x - auj).days - 30)) if c else None
+
+
+def _g(m, k):
+    try: return m.group(k)
+    except IndexError: return None
+
+
+def dates(texte, auj):
+    """[(début, fin de l'écriture, date de début, date de fin ou None)] dans l'ordre du texte."""
+    t = re.sub(r"(?<=[a-z])\.-(?=\d)", ". ", sans_accent(texte)); pris = [False] * len(t); out = []      # « sam.-06.02.2027 »
+    for genre, rx in MOTIFS:
+        for m in rx.finditer(t):
+            a, b = m.span()
+            if any(pris[a:b]): continue
+            def un(k, repli=None):
+                d = _g(m, "d" + k)
+                if d is None: return None
+                mo = MOIS.get(_g(m, "m" + k) or "") or (int(_g(m, "n" + k)) if _g(m, "n" + k) else None)
+                j = JOURS.get(_g(m, "j" + k) or "")
+                y = _g(m, "y" + k)
+                if repli: mo = mo or repli[0]; y = y or repli[1]
+                d = int(d)
+                if not mo or not 1 <= d <= 31: return None
+                return annee(j, mo, d, auj, y)
+            if genre == "p":
+                mo2 = MOIS.get(_g(m, "m2") or "") or (int(_g(m, "n2")) if _g(m, "n2") else None)
+                mo1 = MOIS.get(_g(m, "m1") or "") or (int(_g(m, "n1")) if _g(m, "n1") else None)
+                if mo2 is None: mo2 = mo1
+                y2 = _g(m, "y2")
+                f = un("2", (mo2, y2))
+                if not f: continue
+                y1 = _g(m, "y1"); dd = int(_g(m, "d1")); mo1 = mo1 or f.month
+                if y1: y1 = int(y1) + (2000 if int(y1) < 100 else 0)
+                else: y1 = f.year if (mo1, dd) <= (f.month, f.day) else f.year - 1
+                try: d = dt.date(y1, mo1, dd)
+                except ValueError: continue
+                if d > f or (f - d).days > 1500:     # « 24.12.2026 – 11.12.2021 » : une date vide que le site remplit seul
+                    for i in range(a, b): pris[i] = True
+                    continue
+                # « 12 et 13 mars » : deux dates, pas une plage
+                deux = re.search(r"(?:\bet\b|&|\ben\b|\band\b)", t[m.end("d1"):m.start("d2")])
+                if deux and (f - d).days > 1:
+                    out += [(a, b, d, None), (a, b, f, None)]
+                else: out.append((a, b, d, f))
+            else:
+                d = un("1")
+                if not d: continue
+                if JUSQUE.search(t[max(0, a - 34):a]): out.append((a, b, min(d, auj), d))
+                else: out.append((a, b, d, None))
+            for i in range(a, b): pris[i] = True
+    # « JANVIER » seul sur sa ligne, puis « MA 26 20:30 » : le mois vaut pour ce qui suit
+    for m in re.finditer(r"(?:^|\n)\s*(" + _M + r")\.?\s*(20[2-3]\d)?\s*(?=\n)", t):
+        if any(pris[m.start(1):m.end(1)]): continue
+        zone_fin = re.search(r"\n\s*(?:" + _M + r")\.?\s*(?:20[2-3]\d)?\s*\n", t[m.end():])
+        z1 = m.end() + (zone_fin.start() if zone_fin else 420); z1 = min(z1, m.end() + 900)
+        for k in re.finditer(r"(?:^|\n)\s*(" + _J + r")\.?[\s\n]*([0-3]?\d)(?![\d:h./€])", t[m.end():z1]):
+            a, b = m.end() + k.start(1), m.end() + k.end(2)
+            if any(pris[a:b]) or not 1 <= int(k.group(2)) <= 31: continue
+            d = annee(JOURS[k.group(1)], MOIS[m.group(1)], int(k.group(2)), auj, m.group(2))
+            if d:
+                out.append((a, b, d, None))
+                for i in range(a, b): pris[i] = True
+    out.sort(key=lambda x: (x[0], x[2]))
+    return out
+
+
+SCOL = re.compile(r"^\W*(?:(?:repr[ée]sentations?|s[ée]ances?|matin[ée]es?|en|pour les|voorstellingen?)\s+)?(?:scolaires?|schoolvoorstelling(?:en)?|schools?|[ée]coles?|en scolaire)\b", re.I)
+PUBL = re.compile(r"^\W*(?:(?:repr[ée]sentations?|s[ée]ances?)\s+)?(?:tou[st]\w* publics?|publiques?|grand public|en famille|familles?|vrije voorstelling(?:en)?|familievoorstelling(?:en)?|public performances?)\b", re.I)
+SCOLP = re.compile(r"(?:^|[^a-z])(?:scolaires?|schoolvoorstelling|school performance|schools? only)(?![a-z])")
+
+
+def zones_scolaires(t):
+    """Les passages réservés aux écoles : un spectacle à 10 h un mardi n'est pas ouvert au public."""
+    z, p, dans = [], 0, None
+    for l in t.split("\n"):
+        if len(l) < 40:
+            if SCOL.match(l) and not PUBL.match(l): dans = p if dans is None else dans
+            elif PUBL.match(l) and dans is not None: z.append((dans, p)); dans = None
+        p += len(l) + 1
+    if dans is not None: z.append((dans, min(p, dans + 500)))
+    return z
+
+
+REGLE = re.compile(r"(?P<h>[01]?\d|2[0-3])\s?[h:u]\s?(?P<m>[0-5]\d)?\s*(?:du\s+)?(?P<a>" + _J + r")\.?\s*(?:>|→|-|–|au|to|tot)\s*(?P<b>" + _J + r")(?![a-z])")
+REGLE2 = re.compile(r"(?:du\s+|van\s+|from\s+)?(?P<a>" + _J + r")\.?\s*(?:>|→|-|–|au|to|tot)\s*(?P<b>" + _J + r")\.?\s*(?:a|at|om|:|,)?\s*(?P<h>[01]?\d|2[0-3])\s?[h:u]\s?(?P<m>[0-5]\d)?(?!\d)")
+REL = re.compile(r"rel[aâ]ches?")
+
+
+def regles(t, plages, D):
+    """« 05.11 > 06.12 … 20:15 mar. > sam. … Relâche : les lundis, mar. 15.12 » : les soirées une à une."""
+    out = []
+    for k, (d0, d1, _, a) in enumerate(plages):
+        if (d1 - d0).days > 120: continue
+        fin = next((q[3] for q in plages[k + 1:] if q[3] > a), len(t)); z = t[a:min(fin, a + 700)]
+        m = REGLE.search(z) or REGLE2.search(z)
+        if not m: continue
+        j0, j1 = JOURS[m.group("a")], JOURS[m.group("b")]; mn = int(m.group("h")) * 60 + int(m.group("m") or 0)
+        if mn < 480: continue
+        jours = {(j0 + i) % 7 for i in range((j1 - j0) % 7 + 1)}; sans = set()
+        r = REL.search(z)
+        if r:
+            zr = z[r.end():r.end() + 160]
+            for q in re.finditer(r"les?\s+(" + _J + r")s?(?![a-z])", zr):
+                if not re.match(r"\s*\d", zr[q.end():]): jours.discard(JOURS[q.group(1)])
+            sans = {x[2] for x in D if a + r.end() <= x[0] < a + r.end() + 160 and x[3] is None}
+        d = d0
+        while d <= d1:
+            if d.weekday() in jours and d not in sans: out.append((d, mn, None, a, 0))
+            d += dt.timedelta(days=1)
+    return out
+
+
+def seances(texte, auj, nuit=False):
+    """Séances [(date, minutes ou None, minutes de fin ou None, position, 1 si seule l'heure des portes est donnée)]
+    et plages [(d0, d1, minutes ou None, position)]."""
+    t = sans_accent(texte); D = dates(texte, auj); S_, P = [], []
+    scol = zones_scolaires(t)
+    plaus = lambda h: (h[1] >= 480 or (nuit and h[1] < 300)) and h[1] % 5 == 0
+    for i, (a, b, d, f) in enumerate(D):
+        suiv = next((x[0] for x in D[i + 1:] if x[0] >= b), len(t))
+        z = t[b:min(suiv, b + 170)]
+        hs = [h for h in heures(z) if h[3] or plaus(h)]; mn = fin = None; po = 0
+        bons = [h for h in hs if not h[2] and not h[3]]
+        if bons and bons[0][0] < 130:
+            mn = bons[0][1]
+            k = hs.index(bons[0])
+            if k + 1 < len(hs) and hs[k + 1][3]: fin = hs[k + 1][1]
+        elif hs and hs[0][0] < 60 and not hs[0][3]:  # seule l'ouverture des portes est donnée
+            mn = hs[0][1]; po = 1
+        else:                                      # « 20:30 — 26 décembre » : l'heure précède la date, sur la même ligne
+            l0 = t.rfind("\n", 0, a) + 1
+            av = [h for h in heures(t[max(l0, a - 24):a]) if not h[2] and plaus(h)]
+            if av: mn = av[-1][1]
+        if f and f != d: P.append((d, f, mn, a)); continue
+        if any(x <= a < y for x, y in scol): continue
+        ligne = z[:70].split("\n\n")[0]
+        if mn is not None and SCOLP.search(ligne): continue
+        S_.append((d, mn, fin, a, po))
+        # plusieurs heures le même jour : « 10:00 | 14:00 »
+        if mn is not None and len(bons) > 1:
+            for h in bons[1:3]:
+                entre = z[bons[0][0]:h[0]]
+                if len(entre) < 16 and h[1] > mn + 60 and not re.search(r"[a-z]{4}", entre): S_.append((d, h[1], None, a, po))
+    S_ += regles(t, P, D)
+    return S_, P
+
+
+SEULE = re.compile(r"(?:^|\n)\W*(?:horaires?|heures?|time|uur|uren|aanvang|debut|start|when|quand|a partir de|show|concert)\s*:?\s*\n?\s*(?:a |de |from |van )?([01]?\d|2[0-3])\s?[h:u]\s?([0-5]\d)?(?!\d)")
+
+
+def heure_seule(texte):
+    """« 06.01.2027 … HORAIRE 14:00 à 14:30 » : une heure annoncée à part, quand la page n'en donne pas à côté de la date."""
+    t = sans_accent(texte)[:3500]; m = SEULE.search(t)
+    if m:
+        v = int(m.group(1)) * 60 + int(m.group(2) or 0)
+        if v >= 480: return v
+    v = {h[1] for h in heures(t[:1500]) if not h[2] and not h[3] and h[1] >= 480 and h[1] % 5 == 0}
+    return v.pop() if len(v) == 1 else None
+
+
+if __name__ == "__main__":
+    auj = dt.date(2026, 12, 23)
+    E = [("13.05 > 12.06.2027", "2027-05-13>2027-06-12"), ("Thu. 03.12 · 20:30\ntickets: 12€ · doors 19:30", "2026-12-03 20:30"),
+         ("12 – 30.10.2021", "2021-10-12>2021-10-30"), ("du 20 au 24 octobre 2026", "2026-10-20>2026-10-24"), ("9 → 20 févr.", "2027-02-09>2027-02-20"),
+         ("9 — 27 mars 2027", "2027-03-09>2027-03-27"), ("20 > 29 January 2027", "2027-01-20>2027-01-29"), ("19—20.01.2027", "2027-01-19>2027-01-20"),
+         ("Sunday\n13\nDec\n2026\n—\nSunday\n07\nMar\n2027", "2026-12-13>2027-03-07"), ("24 Fév\n-\n28 Fév", "2027-02-24>2027-02-28"), ("Jan 23 – 24, 2027", "2027-01-23>2027-01-24"),
+         ("Samedi 26 Décembre 2026 20:30", "2026-12-26 20:30"), ("ME\n13\nJANVIER\n-\n19:00", "2027-01-13 19:00"), ("01.04.2028 • 20:00\n• Ouverture des portes : 19:00", "2028-04-01 20:00"),
+         ("Thursday\n21\nJanuary\n2027\nRotonde\n13:00", "2027-01-21 13:00"), ("16 january 2027\n23:00 — 08:00", "2027-01-16 23:00-08:00"),
+         ("21 janvier 2027\nOuverture de portes : 19h45\nShow : 20h30", "2027-01-21 20:30"), ("MA\n26\nME\n27 JAN\n01:10\nJANVIER\nMA\n26\n20:30\nME\n27\n10:00\nME\n27\n19:30\nCCU", "2027-01-27|2027-01-26 20:30|2027-01-27 10:00|2027-01-27 19:30"),
+         ("24.12.2026 – 11.12.2021", ""), ("jusqu'au 31 janvier 2027", "2026-12-23>2027-01-31"), ("Doors\n18:30\nWhen\nTue. 19 Jan, 2027\nWhere\nRotonde\nDoors\n18:30", "2027-01-19 18:30p"),
+         ("3—6 février\nScolaires\n3/02:\n10h\n4/02:\n10h, 13h30\nTout public\n3/02:\n15h\n6/02:\n15h", "2027-02-03>2027-02-06|2027-02-03 15:00|2027-02-06 15:00"),
+         ("lun 11.01.2027 10:00 (scolaire)\nmar 12.01.2027 20:00", "2027-01-12 20:00"),
+         ("SATURDAY 30.01.2027: 19:30\nORIENTAL", "2027-01-30 19:30"),
+         ("Date\nsam.-06.02.2027\n19:30\n(ouverture des portes:\n18:30\n)", "2027-02-06 19:30"),
+         ("12.12 > 31.12.2026\n20:15 mar. > sam.\n15:00 mar. 22.12\n15:00 jeu. 24.12\nRelâche :\n• les lundis\n• mar. 15.12\n• ven. 25.12", "*"),
+         ("11.01.27 - 20:30", "2027-01-11 20:30"), ("sam 5.09\nà partir de 10h00", ""), ("Fri 22/1\nSun 24/1", "2027-01-22|2027-01-24"),
+         ("26.12.26", "2026-12-26"), ("dimanche 27 décembre 2026 à 15h", "2026-12-27 15:00"), ("Prix : 12.50 € ou 10.00", ""), ("Durée 1.10 h", ""),
+         ("le 12 et 14 mars 2027", "2027-03-12|2027-03-14"), ("December 31, 2026 | 9pm", "2026-12-31 21:00"), ("vr 15 januari 2027, 20u30", "2027-01-15 20:30"),
+         ("1er janvier 2027", "2027-01-01"), ("en 2026-2027", ""), ("mar. 12 janvier 2027 — 20h15", "2027-01-12 20:15"), ("T +32(0) 2 374 64 84", ""), ("2026-12-26T20:30:00", "2026-12-26 20:30")]
+    def ecrit(s, p):
+        f = lambda x: "%02d:%02d" % (x // 60, x % 60)
+        return "|".join(["%s>%s" % (a, b) + (" " + f(m) if m is not None else "") for a, b, m, _ in p] + [str(d) + (" " + f(m) if m is not None else "") + ("-" + f(e) if e is not None else "") + ("p" if o else "") for d, m, e, _, o in s])
+    ko = 0
+    for x, att in E:
+        r = ecrit(*seances(x, auj)); ok = r == att or att == "*"; ko += not ok
+        print("ok  " if ok else "FAUX", repr(x)[:60], "->", r, "" if ok else "(attendu %s)" % att)
+    print(ko, "faux")

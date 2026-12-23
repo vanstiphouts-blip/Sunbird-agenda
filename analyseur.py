@@ -1,353 +1,89 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Analyse le site d'un lieu culturel et dit s'il peut rejoindre le relevé.
+"""Analyse le site d'un lieu et dit si son agenda se lit : par où, et combien d'événements en sortent vraiment.
 
-    python3 analyseur.py https://www.bozar.be
-    python3 analyseur.py https://exemple.be/agenda --nom "Le Lieu" --categorie Concert
-    python3 analyseur.py https://exemple.be --ajouter          # l'inscrit dans salles.json
+    python3 analyseur.py https://www.exemple.be
+    python3 analyseur.py https://www.exemple.be --nom "Exemple" --categorie Concert --rue "Rue Haute 1" --cp 1000 --ajouter
 
-Il ne se contente pas de dire « ça a l'air lisible » : il **importe l'agrégateur** et lance
-un vrai moissonnage avec la configuration qu'il propose. Le verdict porte donc un nombre
-d'événements réellement extraits, pas une promesse.
-
-Quatre pistes, de la meilleure à la pire :
-
-    ical       une seule adresse rend tout l'agenda            — idéal
-    schema     un Event schema.org sur la fiche de chaque date — solide
-    attributs  les dates dans des attributs HTML               — tenable
-    rien       il faudrait un analyseur écrit à la main        — on s'abstient
-
-Un lieu qui refuse les accès automatisés (403, ou robots.txt qui l'interdit) est écarté
-sans discussion et sans contournement.
+Il cherche l'interface ouverte des sites WordPress, sinon les pages « agenda », « programme »… et, dans
+chacune, les familles de liens qui se répètent. Il lit une douzaine de fiches de chaque famille avec le
+même programme que le relevé quotidien et garde celle qui rend le plus d'événements datés à venir.
+Sorties : 0 moissonnable, 1 rien d'extrait, 2 le site refuse les lectures automatiques (on n'insiste pas).
 """
-
 import argparse
+import collections
+import datetime as dt
 import json
 import os
 import re
 import sys
-import time
-import urllib.error
 import urllib.parse
-import urllib.request
 
-ICI = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, ICI)
-import agregateur as AG          # noqa: E402  — on valide avec le moteur réel
+import recolte as R
+from adresse import cherche, situe
 
-# La racine vient en dernier : beaucoup de sites y redirigent vers une autre langue,
-# et on préfère la page française quand elle existe.
-CHEMINS = ["/fr/agenda", "/agenda", "/fr/programme", "/programme", "/fr/program",
-           "/program", "/fr/calendrier", "/calendrier", "/fr/evenements", "/evenements",
-           "/fr/spectacles", "/spectacles", "/fr/concerts", "/concerts", "/en/calendar",
-           "/en/agenda", "/en/events", "/nl/agenda", "/nl/programma", "/fr", "", "/"]
-
-PAGINATIONS = ["?page=%d", "&page=%d", "?p=%d", "/page/%d", "?start=%d", "?offset=%d"]
+PAGES = re.compile(r"(agenda|program|calend|kalender|spectacle|concert|event|evenement|saison|expo|activit|voorstelling|whats?-?on|a-voir|que-faire|bientot|upcoming)", re.I)
+VIDE = re.compile(r"(contact|privacy|vie-privee|cookie|mention|newsletter|presse|press|jobs?|equipe|team|login|compte|account|cart|panier|billetterie|tarif|acces|faq|archive|passe|legal|conditions|location|partenaire|soutien|don|wp-|feed|tag|author|category|categorie)", re.I)
 
 
-def racine_de(u):
-    p = urllib.parse.urlparse(u)
-    return "%s://%s" % (p.scheme or "https", p.netloc)
+def essaie(conf, auj, cache):
+    ev, note = R.recolte(conf, auj, cache)
+    return [e for e in ev if e.get("k") or e["d"][:10] >= auj.isoformat()], note
 
 
-def lire(u, n=900000):
-    """Passe par l'agrégateur : même agent utilisateur, même respect de robots.txt."""
-    return AG.lire(u, n)
-
-
-# ----------------------------------------------------------------- pistes
-
-def cherche_ical(url, html):
-    cands = [url.rstrip("/") + "/?ical=1", url.rstrip("/") + "/?outlook-ical=1"]
-    racine = racine_de(url)
-    for m in re.findall(r'href=["\']([^"\']*(?:ical|\.ics)[^"\']*)["\']', html, re.I)[:8]:
-        cands.append(m if m.startswith("http")
-                     else racine + (m if m.startswith("/") else "/" + m))
-    for c in dict.fromkeys(cands):
-        code, _, t = lire(c, 400000)
-        if code == 200 and "BEGIN:VCALENDAR" in t and t.count("BEGIN:VEVENT") >= 2:
-            return c, t.count("BEGIN:VEVENT")
-    return None, 0
-
-
-def sitemap_urls(racine):
-    out, vus = [], set()
-    depart = []
-    code, _, r = lire(racine + "/robots.txt", 60000)
-    if code == 200:
-        depart += re.findall(r'(?im)^\s*sitemap:\s*(\S+)', r)
-    depart += [racine + x for x in ("/sitemap.xml", "/sitemap_index.xml")]
-    for u in depart:
-        if u in vus:
-            continue
-        vus.add(u)
-        code, _, t = lire(u, 2500000)
-        if code != 200 or "<loc" not in t:
-            continue
-        loc = re.findall(r'<loc>\s*([^<\s]+)\s*</loc>', t)
-        if "<sitemapindex" in t:
-            interessants = [x for x in loc if re.search(
-                r'(event|agenda|program|concert|spectacle|activit|expo)', x, re.I)] or loc[:5]
-            for sm in interessants[:8]:
-                c2, _, t2 = lire(sm, 2500000)
-                if c2 == 200:
-                    out += re.findall(r'<loc>\s*([^<\s]+)\s*</loc>', t2)
-        else:
-            out += loc
-        if out:
-            break
-    return out
-
-
-def formes_de_liens(html, racine):
-    """Regroupe les liens internes par forme et rend les plus plausibles comme fiches."""
-    liens = []
-    for x in re.findall(r'href="([^"#?]{6,150})"', html):
-        if x.startswith(racine):
-            x = x[len(racine):]
-        if x.startswith("/"):
-            liens.append(x)
-    gab = {}
-    for x in liens:
-        k = re.sub(r'/\d+(?=/|$)', '/<n>', x)
-        k = re.sub(r'/[a-z0-9]{5,}-[a-z0-9-]{3,}', '/<slug>', k)
-        k = re.sub(r'/[A-Za-z0-9]{15,}', '/<id>', k)
-        gab.setdefault(k, []).append(x)
-    out = []
-    for k, v in gab.items():
-        if len(v) < 3 or "<" not in k:
-            continue
-        if re.search(r'/(assets|sites|themes|static|wp-|files|css|js|img|image|user|tag|'
-                     r'categor|search|node)', k):
-            continue
-        out.append((len(v), k.strip("/").count("/"), k, sorted(set(v))))
-    out.sort(key=lambda t: (-t[0], -t[1]))
-    return out[:5]
-
-
-def motif_de(gabarit):
-    m = re.escape(gabarit)
-    m = m.replace(re.escape("/<n>"), "/\\d+")
-    m = m.replace(re.escape("/<slug>"), "/[a-z0-9][a-z0-9-]{3,}")
-    m = m.replace(re.escape("/<id>"), "/[A-Za-z0-9]{15,}")
-    return m
-
-
-def pagination(url, motif, racine, liens_p1):
-    """Trouve la forme de pagination qui rend de nouveaux liens, et jusqu'où elle va."""
-    for gab in PAGINATIONS:
-        sep = gab
-        if "?" in url and gab.startswith("?"):
-            sep = "&" + gab[1:]
-        essai = url + (sep % 2)
-        code, vrai, h = lire(essai)
-        if code != 200 or not h:
-            continue
-        n2 = set(re.findall(r'href="(?:%s)?(%s)"' % (re.escape(racine), motif), h))
-        neufs = n2 - set(liens_p1)
-        if len(neufs) < 2:
-            continue
-        # jusqu'où ? on avance par pas de 4 jusqu'à une page sans rien de neuf
-        vus, pages = set(liens_p1) | n2, 2
-        for p in range(3, 41):
-            code3, _, h3 = lire(url + (sep % p))
-            if code3 != 200:
-                break
-            n3 = set(re.findall(r'href="(?:%s)?(%s)"' % (re.escape(racine), motif), h3))
-            if not (n3 - vus):
-                break
-            vus |= n3
-            pages = p
-            time.sleep(0.4)
-        return url + sep, pages + 1, len(vus)
-    return None, 1, len(liens_p1)
-
-
-def examine_fiche(u):
-    """Rend ('schema'|'attributs'|None, détail) pour une fiche d'événement."""
-    code, _, h = lire(u)
-    if code != 200 or not h:
-        return None, "fiche %s" % (code or "injoignable")
-    e = AG.evenement_depuis_ld(h)
-    if e:
-        return "schema", "%s \u2014 %s" % (e["nom"][:46], e["debut"])
-    cpt = {}
-    for a, v in re.findall(r'(data-[a-z-]*(?:date|start|time)[a-z-]*)="(20\d\d-[01]\d-[0-3]\d[^"]*)"', h):
-        cpt[a] = cpt.get(a, 0) + 1
-    if cpt:
-        attr = max(cpt.items(), key=lambda t: t[1])[0]
-        t = re.search(r"<h1[^>]*>(.*?)</h1>", h, re.S)
-        titre = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t.group(1))).strip() if t else ""
-        return "attributs", "%s \u00d7%d, titre « %s »" % (attr, cpt[attr], titre[:40])
-    return None, "ni schema.org ni attributs de date"
-
-
-# ----------------------------------------------------------------- programme
-
-def analyse(url, nom, categorie):
-    racine = racine_de(url)
-    rap = {"url": url, "racine": racine, "nom": nom, "categorie": categorie}
-
-    # 1. la page d'agenda. On essaie aussi l'autre forme du domaine : beaucoup de sites
-    # ne répondent que sur « www », d'autres que sans — et un « introuvable » dû à ça
-    # ferait passer un lieu moissonnable pour un mur.
-    hote = urllib.parse.urlparse(racine).netloc
-    autre = racine.replace("://www.", "://") if hote.startswith("www.") \
-        else racine.replace("://", "://www.")
-    racines = [racine] + ([autre] if autre != racine else [])
-    liste, html = None, ""
-    donnee = url if urllib.parse.urlparse(url).path.strip("/") else None
-    essais = ([url] if donnee else []) + [r + ch for ch in CHEMINS for r in racines]
-    for essai in essais:
-        code, vrai, h = lire(essai)
-        if code == 403:
-            rap["verdict"] = "refus"
-            rap["pourquoi"] = "le site répond 403 aux accès automatisés"
-            return rap
-        if code == -1:
-            rap["verdict"] = "refus"
-            rap["pourquoi"] = "robots.txt interdit cette adresse"
-            return rap
-        if code == 200 and len(h) > 3000:
-            liste, html = vrai, h
-            rap["racine"] = racine = re.sub(r'(https?://[^/]+).*', r'\1', vrai)
-            break
-    if not liste:
-        rap["verdict"] = "introuvable"
-        rap["pourquoi"] = "aucune page d'agenda n'a répondu"
-        return rap
-    rap["liste"] = liste
-
-    # 2. un flux complet ?
-    flux, n = cherche_ical(liste, html)
-    if flux:
-        rap.update({"methode": "ical", "flux": flux, "indice": "%d VEVENT" % n})
-        return rap
-
-    # 3. des fiches : d'abord par les liens de la page, sinon par le sitemap
-    racine_l = re.sub(r'(https?://[^/]+).*', r'\1', liste)
-    cands = formes_de_liens(html, racine_l)
-    essais = []
-    for _, _, gab, ex in cands:
-        essais.append((motif_de(gab), [racine_l + x for x in ex[:3]], gab, ex))
-    if not essais:
-        sm = sitemap_urls(racine_l)
-        rap["sitemap"] = len(sm)
-        par_forme = {}
-        for u in sm:
-            p = urllib.parse.urlparse(u).path
-            k = re.sub(r'/[a-z0-9][a-z0-9-]{4,}(?=/|$)', '/<slug>', p)
-            par_forme.setdefault(k, []).append(u)
-        for k, v in sorted(par_forme.items(), key=lambda t: -len(t[1]))[:4]:
-            if len(v) >= 4:
-                essais.append((motif_de(k), v[:3], k, [urllib.parse.urlparse(x).path for x in v]))
-
-    for motif, exemples, gab, tous in essais:
-        for u in exemples:
-            quoi, det = examine_fiche(u)
-            if not quoi:
-                continue
-            rap.update({"methode": quoi, "motif": motif, "gabarit": gab,
-                        "exemple": u, "indice": det})
-            liens_p1 = [x if x.startswith("/") else urllib.parse.urlparse(x).path for x in tous]
-            gabarit, pages, total = pagination(liste, motif, racine_l, liens_p1)
-            rap["listes"] = [gabarit or liste]
-            rap["pages"] = pages
-            rap["liens"] = total
-            if quoi == "attributs":
-                m = re.search(r'(data-[a-z-]+)', det)
-                rap["date_attribut"] = m.group(1) if m else "data-start-date"
-                code, _, h = lire(u)
-                rap["classe_exclue"] = "is-past" if "is-past" in h else None
-            return rap
-    rap["verdict"] = "rien"
-    rap["pourquoi"] = ("aucune fiche ne porte de données structurées ; il faudrait un "
-                       "analyseur écrit à la main pour ce site")
-    return rap
-
-
-def entree(rap):
-    e = {"nom": rap["nom"], "categorie": rap.get("categorie") or "",
-         "rue": rap.get("rue", ""), "ville": rap.get("ville", "Bruxelles"),
-         "lat": rap.get("lat"), "lon": rap.get("lon"), "methode": rap["methode"]}
-    if rap["methode"] == "ical":
-        e["flux"] = rap["flux"]
-        e["listes"] = [rap["liste"]]
-    else:
-        e["listes"] = rap["listes"]
-        e["pages"] = rap["pages"]
-        e["motif"] = rap["motif"]
-        e["max_fiches"] = min(160, max(40, rap.get("liens", 40) + 10))
-        if rap["methode"] == "attributs":
-            e["date_attribut"] = rap.get("date_attribut", "data-start-date")
-            if rap.get("classe_exclue"):
-                e["classe_exclue"] = rap["classe_exclue"]
-    return e
+def analyse(url, nom, cat, voir=print):
+    auj = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=1)).date(); base = dict(nom=nom, cat=cat, lat=50.85, lon=4.35)
+    c, vrai, h = R.lire(url)
+    if c == -1: return 2, "robots.txt interdit la lecture : on ne passe pas outre", None, ""
+    if c == -2: return 2, "le site oppose un défi anti-robot : on ne passe pas outre", None, ""
+    if c in (301, 302, 307, 308, 401, 403, 406, 429, 451): return 2, "le site refuse les lectures automatiques (%d)" % c, None, ""
+    if c != 200: return 1, "page injoignable (%s)" % c, None, ""
+    racine = "%s://%s" % urllib.parse.urlparse(vrai)[:2]; texte = R.texte(R.arbre(h))
+    c2, _, t = R.lire(racine + "/wp-json/tribe/events/v1/events?per_page=1")
+    if c2 == 200 and '"events"' in t[:20000]:
+        conf = dict(base, listes=[racine], motif="-", api="tribe"); ev, _ = essaie(conf, auj, {})
+        if len(ev) >= 3: return 0, "interface ouverte de WordPress", (conf, ev), texte
+    pages = [vrai]
+    for a in R.arbre(h).iter("a"):
+        y = urllib.parse.urljoin(vrai, a.get("href") or ""); q = urllib.parse.urlparse(y)
+        if y.startswith(racine) and PAGES.search(q.path) and not VIDE.search(q.path) and q.path.count("/") <= 3 and y.split("#")[0] not in pages: pages.append(y.split("#")[0])
+    best, cache = None, {}
+    for p in pages[:9]:
+        c, v, h = (200, vrai, h) if p == vrai else R.lire(p)
+        if c != 200: continue
+        fam = collections.defaultdict(set)
+        for a in R.arbre(h).iter("a"):
+            q = urllib.parse.urlparse(urllib.parse.urljoin(v, a.get("href") or ""))
+            if q.netloc.replace("www.", "") != urllib.parse.urlparse(vrai).netloc.replace("www.", "") or re.search(r"\.(pdf|jpe?g|png|svg|zip)$", q.path, re.I): continue
+            s = [x for x in urllib.parse.unquote(q.path).split("/") if x]
+            if not s or VIDE.search(q.path): continue
+            m = "/" + "/".join(r"\d+" if re.fullmatch(r"\d+", x) else re.escape(x).replace(r"\-", "-") for x in s[:-1]) + ("/" if len(s) > 1 else "") + (r"\d{4}-\d\d-\d\d" if re.fullmatch(r"\d{4}-\d\d-\d\d", s[-1]) else r"[^/]+")
+            fam[m].add(q.path)
+        for m, l in sorted(fam.items(), key=lambda x: -len(x[1]))[:4]:
+            if len(l) < 3 or (best and best[1]["motif"] == m and p in best[1]["listes"]): continue
+            conf = dict(base, listes=[p], motif=m, max=12); ev, note = essaie(conf, auj, cache); dates = {e["d"][:10] for e in ev}; titres = {e["n"] for e in ev}
+            voir("  %-52s %-34s %3d liens, %2d titres, %2d dates" % (p[-52:], m[:34], len(l), len(titres), len(dates)))
+            note_ = min(len(dates), len(titres)) + 0.2 * len(titres)
+            if len(titres) >= 3 and len(dates) >= 2 and (not best or note_ > best[0]): best = (note_, conf, ev)
+        if best and best[0] >= 10: break
+    if not best: return 1, "aucune famille de fiches datées à venir", None, texte
+    conf = {k: v for k, v in best[1].items() if k != "max"}
+    return 0, "liens %s sur %s" % (conf["motif"], conf["listes"][0]), (conf, best[2]), texte
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Analyse un site de lieu culturel.")
-    ap.add_argument("url")
-    ap.add_argument("--nom", help="nom affiché ; déduit du domaine à défaut")
-    ap.add_argument("--categorie", default="", help="Concert, Théâtre, Exposition…")
-    ap.add_argument("--rue", default="", help="adresse, pour le géocodage")
-    ap.add_argument("--ville", default="Bruxelles")
-    ap.add_argument("--ajouter", action="store_true",
-                    help="inscrire dans salles.json si l'essai est concluant")
-    a = ap.parse_args()
-
-    url = a.url if a.url.startswith("http") else "https://" + a.url
-    nom = a.nom or urllib.parse.urlparse(url).netloc.replace("www.", "").split(".")[0].title()
-
-    print("Analyse de %s" % url)
-    print("-" * 74)
-    rap = analyse(url, nom, a.categorie)
-    rap["rue"], rap["ville"] = a.rue, a.ville
-
-    if rap.get("verdict"):
-        print("VERDICT : %s" % rap["verdict"].upper())
-        print("   %s" % rap["pourquoi"])
-        if rap["verdict"] == "refus":
-            print("   On n'insiste pas et on ne contourne pas.")
-        return 2
-
-    print("page d'agenda  %s" % rap["liste"])
-    print("méthode        %s" % rap["methode"])
-    print("indice         %s" % rap.get("indice", ""))
-    if rap["methode"] != "ical":
-        print("motif          %s" % rap["motif"])
-        print("pagination     %s, %d page(s), %d liens"
-              % (rap["listes"][0], rap["pages"], rap.get("liens", 0)))
-
-    # L'essai réel : on moissonne avec la configuration proposée.
-    e = entree(rap)
-    if e["lat"] is None and e["rue"]:
-        e["lat"], e["lon"] = AG.geocode(e)
-    print("-" * 74)
-    print("Essai de moissonnage avec cette configuration…")
-    evs, soucis = AG.moissonne(e)
-    evs = AG.replie_series(evs)
-    print("   %d événement(s) extrait(s)%s"
-          % (len(evs), ("  [%s]" % "; ".join(soucis)) if soucis else ""))
-    for x in evs[:4]:
-        print("      %s  %s" % (x["debut"][:16], x["nom"][:52]))
-    print("-" * 74)
-    print(json.dumps(e, ensure_ascii=False, indent=1))
-
-    if not evs:
-        print("\nRien n'a été extrait : on n'inscrit pas une salle muette.")
-        return 1
+    ap = argparse.ArgumentParser(); ap.add_argument("url"); ap.add_argument("--nom", default=""); ap.add_argument("--categorie", default=""); ap.add_argument("--rue", default=""); ap.add_argument("--cp", default=""); ap.add_argument("--ville", default=""); ap.add_argument("--ajouter", action="store_true")
+    a = ap.parse_args(); url = a.url if "://" in a.url else "https://" + a.url; nom = a.nom or urllib.parse.urlparse(url).netloc.replace("www.", "").split(".")[0].capitalize()
+    code, dit, r, texte = analyse(url, nom, a.categorie or "Concert"); print("\n%s : %s" % (nom, dit))
+    if code: return code
+    conf, ev = r; print("%d événements à venir dans l'échantillon :" % len(ev))
+    for e in ev[:8]: print("   %s  %s%s" % (e["d"].replace("T", " ") if e.get("h", 1) else e["d"][:10] + " heure ?", e["n"][:70], "  (jusqu'au %s)" % e["f"][:10] if e.get("k") else ""))
+    g = cherche(a.rue + (", " + a.cp if a.cp else "")) if a.rue else cherche(texte[-3000:]) or cherche(texte)
+    if not g: print("Adresse introuvable : précisez --rue et --cp, sans quoi le lieu ne peut pas être placé."); return 1 if a.ajouter else 0
+    conf.update(lat=g[0], lon=g[1], rue=g[2]); print("Placé à %s (%.5f, %.5f)" % (g[2], g[0], g[1]))
     if a.ajouter:
-        chemin = os.path.join(ICI, "salles.json")
-        salles = json.load(open(chemin, encoding="utf-8"))
-        if any(s["nom"] == e["nom"] for s in salles):
-            print("\n« %s » est déjà dans salles.json : rien à faire." % e["nom"])
-            return 0
-        salles.append(e)
-        json.dump(salles, open(chemin, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-        print("\nInscrite dans salles.json. Elle entrera au relevé de demain matin.")
-    else:
-        print("\nRelancez avec --ajouter pour l'inscrire dans salles.json.")
+        p = os.path.join(R.ICI, "lieux.json"); L = json.load(open(p, encoding="utf-8")); L = [x for x in L if x["nom"] != nom] + [conf]
+        json.dump(L, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1); print("Inscrit dans lieux.json : il paraîtra au prochain relevé.")
     return 0
 
 

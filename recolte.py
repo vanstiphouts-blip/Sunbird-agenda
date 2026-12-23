@@ -1,0 +1,688 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Récolte de l'agenda culturel bruxellois, fiche par fiche.
+
+L'agrégateur ne lisait que les salles qui publient du schema.org, et le relevé au navigateur ne
+lisait que les pages de liste : ni l'heure, ni le vrai titre, ni la fin d'une exposition. Presque
+toutes les salles ont pourtant une page par événement, livrée en HTML, où tout est écrit. Celui-ci
+la lit : adresse de la liste -> adresses des fiches -> titre, séances avec leur heure, genre, prix.
+
+Ce qu'il s'interdit : visiter une adresse que robots.txt refuse, contourner un refus, un défi
+anti-robot ou une page de vérification, aller plus vite qu'une requête par seconde et par site,
+recopier descriptions et images. Il s'annonce avec un agent qui porte l'adresse du dépôt.
+
+    python3 recolte.py                       # toutes les salles -> recolte.json
+    python3 recolte.py --lieu "Fuse" --voir  # une seule, en montrant ce qui est lu
+"""
+import argparse
+import collections
+import concurrent.futures as cf
+import datetime as dt
+import gzip
+import html as _html
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import urllib.robotparser
+
+import lxml.html
+
+from adresse import cherche
+from dates import heure_seule, sans_accent, seances
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+UA = "sunbird-agenda/1.0 (agenda pour l'app Sunbird; https://github.com/vanstiphouts-blip/sunbird-agenda)"
+HORIZON = 120
+PAUSE = 1.0
+CACHE = os.path.join(ICI, "fiches_cache.json")
+
+SALLES = []                                        # (nom, motif, lat, lon) : où joue-t-on vraiment ?
+
+# ------------------------------------------------------------------ réseau
+_rob, _der, _verrou, _vh = {}, {}, threading.Lock(), {}
+
+
+def _brut(url, taille=4000000):
+    q = urllib.request.Request(url, headers={
+        "User-Agent": UA, "Accept-Language": "fr-BE,fr;q=0.9,nl;q=0.6,en;q=0.5", "Accept-Encoding": "gzip",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,application/json;q=0.9,*/*;q=0.8"})
+    with urllib.request.urlopen(q, timeout=30) as f:
+        b = f.read(taille)
+        if f.headers.get("Content-Encoding") == "gzip":
+            try: b = gzip.decompress(b)
+            except Exception: b = gzip.GzipFile(fileobj=io.BytesIO(b)).read()
+        return f.getcode(), f.geturl(), b.decode(f.headers.get_content_charset() or "utf-8", "replace")
+
+
+def permis(url):
+    p = urllib.parse.urlparse(url); r = p.scheme + "://" + p.netloc
+    if r not in _rob:
+        v = None
+        try:
+            v = urllib.robotparser.RobotFileParser(); v.parse(_brut(r + "/robots.txt", 400000)[2].splitlines())
+        except urllib.error.HTTPError as e: v = "non" if e.code in (401, 403) else None
+        except Exception: v = None
+        _rob[r] = v
+    v = _rob[r]
+    return True if v is None else False if v == "non" else v.can_fetch(UA, url)
+
+
+def lire(url):
+    """(code, adresse finale, page). -1 : robots.txt l'interdit. -2 : la page est un défi anti-robot."""
+    if not permis(url): return -1, url, ""
+    h = urllib.parse.urlparse(url).netloc
+    with _verrou: l = _vh.setdefault(h, threading.Lock())
+    with l:
+        a = time.time() - _der.get(h, 0)
+        if a < PAUSE: time.sleep(PAUSE - a)
+        try: r = _brut(url)
+        except urllib.error.HTTPError as e: r = (e.code, url, "")
+        except Exception: r = (0, url, "")
+        _der[h] = time.time()
+    if r[0] == 200 and (re.search(r"/(__bot|js-challenge|cdn-cgi)/", r[1]) or (len(r[2]) < 6000 and re.search(r"(?i)captcha|challenge|enable javascript and cookies", r[2]))):
+        return -2, r[1], ""                       # un défi anti-robot est un refus : on s'arrête là
+    return r
+
+
+def rendu(url):
+    """La même page, ouverte par un navigateur : certains sites ne la remplissent qu'à l'affichage."""
+    if not permis(url): return -1, url, ""
+    try:
+        r = subprocess.run(["node", os.path.join(ICI, "rendu.js"), url], capture_output=True, text=True, timeout=120)
+        j = json.loads(r.stdout)
+        return j["code"], j["url"], j["html"]
+    except Exception as e: return 0, url, ""
+
+
+# ------------------------------------------------------------------ lecture d'une page
+BLOCS = set("address article aside blockquote br button dd details div dl dt figcaption figure footer form h1 h2 h3 h4 h5 h6 header hr li main nav ol option p section summary table tbody td tfoot th thead time tr ul a span strong em b i label".split())
+JETER = "script style noscript svg template iframe nav form select option button".split()
+AUTRES = re.compile(r"^(à (voir|découvrir|lire) aussi|vous aimerez|voir aussi|autres? (spectacle|évén|even|concert|activit|film|date)|related|you (may|might) also|ook interessant|(les )?prochains (évén|spectacle|concert)|(les )?concerts à venir|other (upcoming|events|shows)|upcoming|discover (also|more)|suggestions|dans le même|aussi à l'affiche|également|more events|meer |plus d'évén|articles? (liés|similaires)|événements? (similaires|liés)|show all|toute la programmation|next events?|à venir\b|recently|newsletter|abonnez|suivez[- ]nous|restez informé|inscrivez)", re.I)
+
+
+def arbre(h):
+    h = re.sub(r"^\s*<\?xml[^>]*\?>", "", h)
+    try: d = lxml.html.fromstring(h)
+    except Exception: return None
+    for e in list(d.iter()):
+        if not isinstance(e.tag, str):            # commentaires, instructions
+            _ote(e)
+    return d
+
+
+def _ote(e):
+    p = e.getparent()
+    if p is None: return
+    if e.tail:
+        q = e.getprevious()
+        if q is not None: q.tail = (q.tail or "") + " " + e.tail
+        else: p.text = (p.text or "") + " " + e.tail
+    p.remove(e)
+
+
+def texte(e):
+    """Le texte d'un élément, une ligne par bloc : deux blocs voisins ne se collent jamais."""
+    out = []
+    def va(n):
+        if not isinstance(n.tag, str):
+            if n.tail: out.append(n.tail)
+            return
+        b = n.tag in BLOCS
+        if b: out.append("\n")
+        if n.tag == "time" and n.get("datetime") and re.match(r"20\d\d-\d\d-\d\d", n.get("datetime")) and not re.search(r"\d", n.text_content() or ""): out.append(n.get("datetime"))
+        if n.text: out.append(re.sub(r"\s+", " ", n.text))
+        for c in n: va(c)
+        if b: out.append("\n")
+        if n.tail: out.append(re.sub(r"\s+", " ", n.tail))
+    t0 = e.tail; e.tail = None
+    try: va(e)
+    finally: e.tail = t0
+    t = _html.unescape("".join(out)).replace("\xa0", " ").replace("\u202f", " ").replace("\u200b", "")
+    return "\n".join(x for x in (re.sub(r"\s+", " ", l).strip() for l in t.split("\n")) if x)
+
+
+def metas(d):
+    m = {}
+    for e in d.iter("meta"):
+        k = (e.get("property") or e.get("name") or "").lower()
+        if k and e.get("content"): m.setdefault(k, re.sub(r"\s+", " ", _html.unescape(e.get("content"))).strip())
+    t = d.find(".//title"); m["title"] = re.sub(r"\s+", " ", t.text_content()).strip() if t is not None else ""
+    return m
+
+
+def ld(d):
+    out = []
+    def plat(o):
+        if isinstance(o, list):
+            for x in o: plat(x)
+        elif isinstance(o, dict):
+            if "@graph" in o: plat(o["@graph"])
+            out.append(o)
+            if isinstance(o.get("subEvent"), (list, dict)): plat(o["subEvent"])
+    for s in d.iter("script"):
+        if "ld+json" not in (s.get("type") or ""): continue
+        b = s.text_content()
+        for x in (b, _html.unescape(b), re.sub(r"[\x00-\x1f]+", " ", b)):
+            try: plat(json.loads(x.strip().rstrip(";"))); break
+            except Exception: pass
+    return [o for o in out if "Event" in str(o.get("@type", "")) or "Festival" in str(o.get("@type", ""))]
+
+
+GENRES = [
+    ("Expo", r"expo(sition)?s?|exhibitions?|tentoonstelling(en)?"), ("Opéra", r"op[ée]ras?|art lyrique|lyrique"),
+    ("Danse", r"danse|dance|dans|bal|ballet|chor[ée]graphi\w*|hip[- ]hop dance"), ("Humour", r"humour|humoriste|stand[- ]?up|comedy|seul(e)?[- ]en[- ]sc[èe]ne|one[- ](?:wo)?man[- ]show|impro(visation)?|caf[ée][- ]th[ée][âa]tre"),
+    ("Famille", r"jeune public|jeunes publics|en famille|famille|kids|enfants?|family|familie(voorstelling)?|marionnettes?|contes?|b[ée]b[ée]s?|jeunesse"),
+    ("Cirque", r"cirque|circus|magie"), ("Cinéma", r"cin[ée](ma|s|club)?|films?|projection|screening|documentaire"),
+    ("Soirée", r"clubbing|club ?night|night(life)?|soir[ée]e|party|dj ?sets?|techno|house|f[êe]te"),
+    ("Rencontre", r"rencontres?|conf[ée]rences?|d[ée]bats?|talks?|lectures?|lezing|table ronde|colloque|litt[ée]rature|po[ée]sie|podcast|causerie"),
+    ("Visite", r"visites?( guid[ée]es?)?|guided tours?|rondleiding(en)?|balades?|walk"), ("Atelier", r"ateliers?|workshops?|stages?|cours|masterclass|initiation"),
+    ("Festival", r"festivals?"),
+    ("Concert", r"concerts?|musiques?|music|muziek|jazz|rock|pop|m[ée]tal|punk|hip[- ]?hop|rap|[ée]lectro(nique|nic)?|folk|soul|funk|blues|classique|classical|chanson|indie|reggae|world|r&b|r'n'b|live"),
+    ("Théâtre", r"com[ée]die(?: musicale)?|vaudeville|trag[ée]die|th[ée][âa]tre|theatre|theater|pi[èe]ce|toneel|performance|spectacles?|arts de la sc[èe]ne"),
+]
+GENRES = [(n, re.compile(r"^(?:%s)(?:[ /,&•|·+-]+(?:%s|.{0,18}))?$" % (r, r), re.I)) for n, r in GENRES]
+
+
+def genre(lignes, defaut):
+    """Une étiquette de genre tient seule sur sa ligne ; un mot dans une phrase ne compte pas."""
+    for l in lignes:
+        if len(l) > 44: continue
+        l = l.strip(" -–—•·|/#.").strip()
+        for n, rx in GENRES:
+            if rx.match(l):
+                if n == "Danse" and defaut in ("Concert", "Soirée") and re.match(r"(?i)dance|bal\b", l): return defaut   # « dance » chez un disquaire n'est pas un ballet
+                if n == "Théâtre" and defaut in ("Famille", "Danse", "Humour") and re.match(r"(?i)spectacles?|performances?", l): continue
+                return n
+    return defaut
+
+
+PRIX = re.compile(r"(?:€|eur(?:os?)?)\s?(\d{1,3}(?:[.,]\d{1,2})?)|(\d{1,3}(?:[.,]\d{1,2})?)\s?(?:€|eur(?:os?)?\b)", re.I)
+LIBRE = re.compile(r"^(?:(?:prix|tarif|price|entr[ée]e|acc[èe]s|entrance|entry|toegang|inkom|ticket|participation)s?\s*[:\-–]?\s*)?(?:gratuit(?:e|s)?|libre|free|gratis|entr[ée]e (?:libre|gratuite)|acc[èe]s libre|free (?:entrance|entry|admission)|(?:entrance|entry|admission) free|gratis toegang|100 ?% gratuit)(?:\s*(?:sur r[ée]servation|et ouvert à tou\w+|entrance|entry))?[.!]?$", re.I)
+
+
+FRAIS = re.compile(r"(?i)\b(frais|fees?|kosten|service|vestiaire|parking|boisson|drink|catalogue|consommation|livre|don|article 27|membre|member|subside|abonnement|pass\b|budget|cocktail)")
+
+
+def prix(lignes):
+    """0 si l'entrée est annoncée libre, sinon le plus petit tarif — hors tickets Article 27 (1,25 €)."""
+    v = []
+    for i, l in enumerate(lignes):
+        if LIBRE.match(l.strip()): return 0
+        if FRAIS.search((lignes[i - 1] if i and len(l) < 14 else "") + " " + l): continue
+        for a, b in PRIX.findall(l):
+            x = float((a or b).replace(",", "."))
+            if 2 <= x <= 250: v.append(x)
+    if not v: return None
+    m = min(v)
+    if m > 120: return None
+    return int(m) if m == int(m) else m
+
+
+PETITS = set("de des du d la le les l et ou à a au aux en un une sur dans par pour avec van het een en of the and of in on at to for der die das von".split())
+
+
+def casse(t):
+    """« LA CONFUSION DES SENTIMENTS » crie : on rend « La Confusion des Sentiments »."""
+    # une suite de mots en capitales au milieu d'un titre se traite comme un titre entier
+    m = re.match(r"^((?:[^\W\d_a-zà-ÿ]{2,}[\s'’:,!?.&-]*){3,})(.*[a-zà-ÿ].*)$", t)
+    if m and len(m.group(1)) > 12: return casse(m.group(1).rstrip()) + " " + m.group(2).lstrip()
+    lettres = [c for c in t if c.isalpha()]
+    if len(lettres) < 5 or sum(c.isupper() for c in lettres) < 0.85 * len(lettres) or re.search(r"\d", t) and len(lettres) < 9: return t
+    out, debut = [], True
+    for m in re.finditer(r"[^\W\d_]+|[\W\d_]+", t):
+        w = m.group(0)
+        if not w[0].isalpha(): out.append(w); debut = debut or bool(re.search(r"[:.!?(«/&+|–—]\s*$", w)); continue
+        l = w.lower()
+        out.append(l if l in PETITS and not debut else w if len(w) <= 3 and l not in PETITS and not re.search(r"[aeiouyàâéèêëîïôûù]", l) else l[0].upper() + l[1:]); debut = False
+    return "".join(out)
+
+
+def propre(t):
+    """Ce que les sites collent autour du titre : « Activité « … » », « en concert à Bruxelles », une date."""
+    t = re.sub(r"\s+", " ", _html.unescape(t)).strip()
+    t = re.sub(r"^(?:Activité|Événement|Concert|Spectacle)\s*«\s*(.+?)\s*»$", r"\1", t)
+    t = re.sub(r"\s*(?:[–—-]\s*)?\(?\d{4}-\d\d-\d\d \d\d:\d\d\)?$", "", t)
+    t = re.sub(r"\s*(?:\(?en concert\)? )?(?:à|@|in) (?:Bruxelles|Brussels?)$", "", t, flags=re.I)
+    t = re.sub(r"^\*?en scolaire\*?\s*", "", t, flags=re.I)
+    return casse(t.strip(" -–—|·•★*").strip())
+
+
+REBUT = re.compile(r"(?i)^(spectacles? pass[ée]s?|saison( \d.*)?|programm\w+|archives?|agenda|nightlife|calendrier|[ée]dito|newsletter|.*our new agenda is out.*|upcoming exhibitions.*|projets? .*(publique|peca|instruction).*|autres projets|accueil|home|expositions?|[ée]v[ée]nements?|la culture a de la classe|bon cadeau|carte cadeau|cadeau.*|abonnements?.*|location.*|offrez.*|tickets?|r[ée]server|test.*|page.*introuvable|404.*|distribution: .*)$")
+COMPLET = re.compile(r"^(complet|sold ?out|uitverkocht|[ée]puis[ée])\b", re.I)
+FERME = re.compile(r"^(exceptionally closed|closed\b|ferm[ée]\b|fermeture|gesloten|no concert|rel[âa]che\b|private event|soir[ée]e priv[ée]e|[ée]v[ée]nement priv[ée])", re.I)
+ANNULE = re.compile(r"^(annul[ée]e?s?|cancell?ed|geannuleerd|report[ée]e?s?|postponed|uitgesteld)\b", re.I)
+
+
+MOTS_DATE = re.compile(r"(?i)\b(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre|january|february|march|april|june|july|august|september|october|november|december|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|\w+day|jusqu\w*|until)\b")
+
+
+def ailleurs(t, conf):
+    """La salle nommée à côté de la date quand ce n'est pas celle qui programme : [lat, lon, nom], ou False hors Région."""
+    for nom, rx, la, lo in SALLES:
+        if nom == conf["nom"]: continue
+        if rx.search(t): return False if la is None else [la, lo, nom]
+    return None
+
+
+CATS = {}
+
+
+def court(n):
+    """« Contretype, Centre d'art photo / photo art center » -> « Contretype » : le nom sous lequel on connaît le lieu."""
+    n = re.sub(r"\s+", " ", n).strip(); al = next((x[0] for x in SALLES if x[2] is not None and x[1].search(n)), None)
+    if al: return al
+    n = re.sub(r"^(?:Le |La |Les |L['’])(?=Mus[ée]e|Fondation|Maison)", "", n); t = re.split(r" [-–—] |, | / | \(", n)[0].strip()
+    return t if len(t) >= 5 else n
+
+
+def lit_fiche(url, h, conf, auj):
+    """Tout ce qu'une fiche dit, sans rien décider de ce qui est commun à tout le site."""
+    d = arbre(h)
+    if d is None: return None
+    m = metas(d); L = ld(d); r = {"u": url, "og": m.get("og:title", ""), "ti": m["title"], "ld": []}
+    for o in L[:60]:
+        n = o.get("name"); n = n.get("@value") if isinstance(n, dict) else n[0] if isinstance(n, list) and n else n
+        if not n or not o.get("startDate"): continue
+        of = o.get("offers"); of = of[0] if isinstance(of, list) and of else of
+        px = of.get("price") or of.get("lowPrice") if isinstance(of, dict) else None
+        r["ld"].append([_html.unescape(str(n)).strip(), str(o["startDate"]), str(o.get("endDate") or ""), str(px) if px not in (None, "") else ""])
+    for t in JETER:
+        for e in list(d.iter(t)):
+            if t == "script" and "ld+json" in (e.get("type") or ""): continue
+            _ote(e)
+    for e in list(d.iter("script")): _ote(e)
+    corps = d.find(".//body"); corps = corps if corps is not None else d
+    h1 = [re.sub(r"\s+", " ", x.text_content()).strip() for x in corps.iter("h1")]; r["h1"] = [x for x in h1 if x][:3]
+    for t in ("header", "footer"):
+        for e in list(corps.iter(t)):
+            if t == "header" and e.find(".//h1") is not None: continue
+            _ote(e)
+    # une vignette vers une AUTRE fiche porte une autre date : elle part, avec sa carte
+    motif = re.compile(conf["motif"] + r"/?$"); moi = chemin(url)
+    for a in list(corps.iter("a")):
+        c = chemin(urllib.parse.urljoin(url, a.get("href") or ""))
+        if a.getparent() is None or not motif.match(c) or c.rstrip("/") == moi.rstrip("/"): continue
+        e = a
+        while e.getparent() is not None and e.getparent() is not corps:
+            p = e.getparent()
+            if p.find(".//h1") is not None or len(p.text_content()) > 500: break
+            e = p
+        if e.find(".//h1") is None: _ote(e)
+    r["tx"] = texte(corps)[:12000]
+    return r
+
+
+def chemin(u):
+    return urllib.parse.unquote(urllib.parse.urlparse(u).path or "/")
+
+
+def commun(textes, seuil):
+    """Les lignes longues présentes sur beaucoup de fiches du même site : le gabarit, pas le contenu."""
+    c = collections.Counter()
+    for t in textes:
+        for l in set(t.split("\n")):
+            if len(l) > 3: c[l] += 1
+    return {l for l, n in c.items() if n >= seuil}
+
+
+def segments(titres):
+    """« Villa - Théâtre des Martyrs » : le morceau qui revient partout est le nom du site."""
+    c = collections.Counter()
+    for t in titres:
+        for s in set(re.split(r"\s+[-–—|•/·]\s+|\s*[|•]\s*", t)): c[s.strip().lower()] += 1
+    n = max(1, len([t for t in titres if t]))
+    return {s for s, k in c.items() if s and k >= 3 and k >= 0.4 * n}
+
+
+def nettoie(t, seg):
+    p = [x for x in re.split(r"(\s+[-–—|•/·]\s+|\s*[|•]\s*)", t)]
+    out = ""
+    for i in range(0, len(p), 2):
+        if p[i].strip().lower() in seg: continue
+        out += (p[i - 1] if i and out else "") + p[i]
+    return out.strip(" -–—|•/·")
+
+
+DATE_SEULE = re.compile(r"^[\d\s./:h-]+$")
+
+
+def titre(f, segO, segT, freq, conf):
+    """og:title, h1 et <title> se recoupent ; on garde ce qui n'est ni le nom du site ni une date."""
+    og, ti = nettoie(f["og"], segO), nettoie(f["ti"], segT)
+    ok = lambda x: x and len(x) > 1 and not DATE_SEULE.match(x) and freq.get(x.lower(), 0) < 3
+    hs = [x for x in f["h1"] if ok(x)]
+    if f["ld"] and ok(f["ld"][0][0]): return f["ld"][0][0]
+    for h in hs:
+        for x in (og, ti):
+            if not ok(x): continue
+            a, b = sans_accent(h), sans_accent(x)
+            if a == b: return h
+            if a.startswith(b): return x
+            if b.startswith(a): return h if len(h) > 3 else x
+    pref = conf.get("titre")
+    if pref == "h1" and hs: return hs[0]
+    for x in ((og, ti) if hs or og or ti else ()):
+        if ok(x): return x
+    return hs[0] if hs else ""
+
+
+CONGES = [(dt.date(2026, 12, 21), dt.date(2027, 1, 3)), (dt.date(2027, 2, 8), dt.date(2027, 2, 14)), (dt.date(2027, 2, 22), dt.date(2027, 3, 7)), (dt.date(2027, 3, 29), dt.date(2027, 4, 11)), (dt.date(2027, 4, 26), dt.date(2027, 5, 9)), (dt.date(2027, 7, 1), dt.date(2027, 8, 31))]
+
+
+def scolaire(j, mn):
+    if mn is None or j.weekday() > 4 or any(a <= j <= b for a, b in CONGES): return False
+    return mn < 13 * 60 if j.weekday() == 2 else mn < 15 * 60 + 30
+
+
+def recolte(conf, auj, cache, voir=False):
+    """Une salle : ([événements], compte rendu)."""
+    note, t0 = [], time.time()
+    if conf.get("api"): return {"tribe": tribe, "jours": par_jour, "ical": ical}[conf["api"]](conf, auj, note)
+    rx = re.compile(conf["motif"] + r"/?$"); liens = collections.OrderedDict(); cartes = {}
+    adresses = []
+    for g in conf["listes"]:                       # « /agenda/%Y/%m » : ce mois-ci et les suivants
+        if "%m" in g:
+            for k in range(conf.get("mois", 1) + 1):
+                a_, m_ = divmod(auj.month - 1 + k, 12); adresses.append(g.replace("%Y", str(auj.year + a_)).replace("%m", "%02d" % (m_ + 1)))
+        else: adresses.append(g)
+    for g in adresses:
+        vides = 0
+        for p in range(conf.get("p0", 1), conf.get("p0", 1) + (conf.get("pages", 1) if "%d" in g else 1)):
+            u = g.replace("%d", str(p))
+            c, vrai, h = (rendu if conf.get("rendu") else lire)(u)
+            if c != 200: note.append("%s -> %s" % (u, {-1: "robots.txt l'interdit", -2: "défi anti-robot", 0: "injoignable"}.get(c, c))); break
+            d = arbre(h); neuf = 0
+            if d is None: break
+            hote = urllib.parse.urlparse(vrai).netloc.replace("www.", "")
+            if conf.get("json_liens"):              # la page porte la liste complète dans son champ de recherche
+                for y in dict.fromkeys(x.replace("\\/", "/") for x in re.findall(conf["json_liens"], h)):
+                    if y not in liens: liens[y] = 1; cartes.setdefault(y, ""); neuf += 1
+            for a in d.iter("a"):
+                try: y = urllib.parse.urljoin(vrai, (a.get("href") or "").strip())
+                except ValueError: continue
+                q = urllib.parse.urlparse(y)
+                if q.netloc.replace("www.", "") != hote or not rx.match(urllib.parse.unquote(q.path)) or (conf.get("sauf") and re.search(conf["sauf"], q.path)): continue
+                y = q._replace(fragment="", query=q.query if conf.get("requete") else "").geturl()
+                e, t = a, ""
+                for _ in range(6):                  # la carte autour du lien : son texte sert de recours
+                    t = texte(e)
+                    if len(t) > 50 or e.getparent() is None: break
+                    if len(e.getparent().text_content()) > 420: break
+                    e = e.getparent()
+                cartes.setdefault(y, "")
+                if len(t) > len(cartes[y]) and len(t) < 700: cartes[y] = t
+                if y not in liens: liens[y] = 1; neuf += 1
+            vides = 0 if neuf else vides + 1
+            if vides >= 2: break
+    if not liens: note.append("aucun lien de fiche"); return [], note
+    haut, bas = auj + dt.timedelta(days=HORIZON), auj; nuit = conf["cat"] == "Soirée"
+    # une carte qui porte une date passée ou trop lointaine dispense de lire la fiche
+    file_ = []
+    for u in liens:
+        s, p = seances(cartes[u], auj, nuit)
+        ds = [x[0] for x in s] + [x[1] for x in p]; db = [x[0] for x in s] + [x[0] for x in p]
+        if ds and (max(ds) < bas or min(db) > haut) and not conf.get("tout"): continue
+        file_.append(u)
+    lim = conf.get("max", 120); fiches = []
+    if len(file_) > lim: note.append("%d fiches, %d lues" % (len(file_), lim))
+    for u in file_[:lim]:
+        k = cache.get(u)
+        if k and k.get("v") == 3 and (auj - dt.date.fromisoformat(k["lu"])).days < k.get("frais", 1): fiches.append(k); continue
+        c, vrai, h = (rendu if conf.get("rendu") == "tout" else lire)(u)
+        if c != 200: continue
+        f = lit_fiche(vrai, h, conf, auj)
+        if f:
+            f["u"] = u; f["lu"] = auj.isoformat(); f["v"] = 3; fiches.append(f); cache[u] = f
+    if not fiches: note.append("aucune fiche lisible"); return [], note
+    gab = commun([f["tx"] for f in fiches], max(4, 0.5 * len(fiches))) if len(fiches) >= 6 else set()
+    segO, segT = segments([f["og"] for f in fiches]), segments([f["ti"] for f in fiches])
+    freq = collections.Counter(x.lower() for f in fiches for x in {nettoie(f["og"], segO), nettoie(f["ti"], segT), *f["h1"]} if x)
+    out = []
+    for f in fiches:
+        f["frais"] = 1
+        ti = titre(f, segO, segT, freq, conf); carte = cartes.get(f["u"], "")
+        if not ti:                                 # la page ne se nomme pas : la première vraie ligne de la carte
+            ti = next((l for l in carte.split("\n") if len(l) > 2 and not DATE_SEULE.match(l) and not seances(l, auj)[0] and not re.match(r"(?i)(new |just |sold|free|gratuit|ticket|réserv|info)", l)), "")
+        L_ = f["tx"].split("\n"); tn = sans_accent(ti)[:22]
+        i0 = next((i for i, l in enumerate(L_) if tn and sans_accent(l).startswith(tn)), None)
+        if i0 is None: i0 = next((i for i, l in enumerate(L_) if tn and tn in sans_accent(l)), 0)
+        i1 = next((i for i in range(i0 + 3, len(L_)) if AUTRES.match(L_[i])), len(L_))
+        deb = max(0, i0 - 12)
+        garde = [l for i, l in enumerate(L_[deb:i1]) if l not in gab or len(l) <= 3 or re.match(r"^[\d\s:.hu€,-]+$", l) or (abs(i - (i0 - deb)) < 14 and re.search(r"\d{1,2}\s?[h:u]\s?\d{0,2}", l))]
+        zone = "\n".join(garde); pos = max(0, zone.find(L_[i0]) if i0 < len(L_) else 0)
+        E = {}                                     # (date, minutes) -> fin
+        P, W, portes = [], {}, set()
+        if f["ld"]:
+            for n, a, b, px in f["ld"]:
+                m = re.match(r"(\d{4})-(\d\d)-(\d\d)", a)
+                if not m: continue
+                try: j0 = dt.date(*map(int, m.groups()))
+                except ValueError: continue
+                hm = re.search(r"(\d\d):(\d\d)", a[10:]); mn = int(hm.group(1)) * 60 + int(hm.group(2)) if hm else None
+                m2 = re.match(r"(\d{4})-(\d\d)-(\d\d)", b); fi = None
+                try: fi = dt.date(*map(int, m2.groups())) if m2 else None
+                except ValueError: pass
+                if mn == 0: mn = None
+                if fi and (fi - j0).days > 1: P.append((j0, fi, mn, 0))
+                else: E[(j0, mn)] = None
+        if not any(mn is not None for _, mn in E):  # rien de structuré, ou une date sans heure : on lit le texte
+            s, p = seances(zone, auj, nuit)
+            tete = lambda a: a < pos + 520
+            nues = [x for x in s if x[1] is None and tete(x[3])]
+            # « 05.09.2026 / 03.01.2027 » l'une sous l'autre, sans heure : une exposition court de l'une à l'autre
+            if len(nues) >= 2 and 5 < (nues[1][0] - nues[0][0]).days < 550 and nues[1][3] - nues[0][3] < 40 and not re.search(r"[a-zA-Z]{4}", re.sub(MOTS_DATE, "", zone[nues[0][3]:nues[1][3]])) and (conf["cat"] == "Expo" or (nues[1][0] - nues[0][0]).days > 45):
+                P.append((nues[0][0], nues[1][0], None, nues[0][3])); s = [x for x in s if x not in nues[:2]]
+            for j, mn, fi, a, po in s:
+                if mn is not None or tete(a):
+                    E.setdefault((j, mn), fi); W[(j, mn)] = a
+                    if po: portes.add((j, mn))
+            P += [x for x in p if tete(x[3]) or x[2] is not None]
+        if not E and not P:
+            s, p = seances(carte, auj, nuit); E.update({(j, mn): fi for j, mn, fi, a, po in s}); P += p
+        if E and not P and len({j for j, _ in E if j >= bas}) <= 3 and all(mn is None for _, mn in E):
+            q = heure_seule(zone)
+            if q is not None: E = {(j, q): None for j, _ in E}
+        # la même date avec et sans heure : celle qui a l'heure l'emporte
+        avec = {j for j, mn in E if mn is not None}
+        E = {k: v for k, v in E.items() if k[1] is not None or k[0] not in avec}
+        if conf.get("ecoles"): E = {k: v for k, v in E.items() if not scolaire(*k)}
+        fut = sorted((k for k in E if bas <= k[0] <= haut), key=lambda k: (k[0], k[1] or 0))
+        P = [p for p in P if p[1] >= bas and p[0] <= haut]
+        if conf.get("plage") and P: E, fut = {}, []
+        if P and fut:                              # des séances précises valent mieux que la plage qui les contient
+            P = [p for p in P if not any(p[0] <= k[0] <= p[1] for k in fut)]
+        tete_ = garde[max(0, i0 - deb - 9):i0 - deb + 14]
+        etats = lambda L: {k for l in L for k, r_ in (("x", COMPLET), ("a", ANNULE)) if r_.match(l)}
+        ec, ef = etats(carte.split("\n")), etats(tete_)
+        if "a" in (ef if len(ef) == 1 else set()) | (ec if len(ec) == 1 else set()): continue
+        g = genre([l for l in tete_ if l not in gab or conf.get("genre_gabarit")] + carte.split("\n")[:8], conf["cat"])
+        px = next((x[3] for x in f["ld"] if x[3]), None)
+        try: px = float(str(px).replace(",", ".")) if px else None
+        except ValueError: px = None
+        if px is None or px > 250: px = prix(garde[:120])
+        elif px == int(px): px = int(px)
+        ti = propre(ti)
+        if not ti or FERME.match(ti) or REBUT.match(ti): continue
+        a_ = [int(x) for x in re.findall(r"(?<![\d(])(20[12]\d)(?!\d)", ti)]
+        if a_ and max(a_) < auj.year - (1 if auj.month < 7 else 0): continue          # « Festival 2019 »
+        # une nuit à cheval sur deux dates est une seule soirée, pas une période
+        if g == "Soirée" or conf["cat"] == "Soirée":
+            for a, b, mn, _ in [p for p in P if (p[1] - p[0]).days == 1 and bas <= p[0] <= haut]: E[(a, mn)] = None; fut.append((a, mn))
+            P = [p for p in P if (p[1] - p[0]).days != 1]
+        base = {"n": ti[:150], "u": f["u"], "c": g}
+        if px is not None: base["p"] = px
+        if ef == {"x"} or ec == {"x"}: base["x"] = 1
+        if conf.get("exige") and not re.search(conf["exige"], zone[:4000]): continue
+        if conf.get("multi"):
+            if conf.get("ecarte") and re.search(conf["ecarte"], ti + "\n" + "\n".join(tete_)): continue
+            m = re.search(r"(?:^|\n)(?:Lieu|Où|Where|Endroit|Adresse du lieu)\s*:?\s*\n([^\n]{3,70})", f["tx"]); q = cherche(f["tx"][m.start():m.start() + 400] if m else f["tx"][:6000]) or cherche(f["tx"][:9000])
+            if not q: continue
+            nl = m.group(1) if m else ""
+            if not nl or re.search(r"\d{4}", nl): nl = conf.get("lieu_defaut") or conf["nom"]
+            nl = court(nl); base["l"] = [q[0], q[1], None]; base["_s"] = nl; base["_a"] = q[2]
+            if any(l.startswith("Expositions") for l in tete_): g = "Expo"
+            elif any(l.startswith("Cours, Stages") for l in tete_): g = "Atelier"
+            elif CATS.get(nl) not in (None, "Expo"): g = CATS[nl]
+            else: g = "Expo" if P and not fut else "Rencontre"
+            if re.search(r"(?i)visites? (guid|individ)|guided tour|highlights tour|rondleiding", ti): g = "Visite"
+            elif re.search(r"(?i)^meet the|talk\b|conférence|lecture|rencontre", ti): g = "Rencontre"
+            elif re.search(r"(?i)concert|quartet|orchest|ensemble|recital|récital|jazz", ti): g = "Concert"
+            base["c"] = g
+        for nom, ll in (conf.get("salles") or {}).items():
+            if re.search(nom, zone[:3000] + "\n" + carte, re.I): base["l"] = ll; break
+        n_ = 0
+        if "l" not in base and not conf.get("sur_place") and not conf.get("multi"):   # « Lieu : KVS BOL » en tête de fiche
+            m = re.search(r"(?i)(?:^|\n)(?:lieu|o[uù]|where|waar|locatie|location|salle|place)\s*:?\s*\n?([^\n]{3,60})", zone[:2500]); l = ailleurs(m.group(1), conf) if m else None
+            if l is False: continue
+            if l: base["l"] = l
+        # ouvert de 10 h à 18 h plusieurs jours : des heures d'ouverture, pas des représentations
+        jr = {j for j, mn in fut if E[(j, mn)] is not None and mn is not None and mn <= 13 * 60 and E[(j, mn)] - mn >= 240}
+        if len(jr) >= 3 and len(jr) >= 0.6 * len({j for j, _ in fut}):
+            P = [(min(jr), max(jr), min(mn for j, mn in fut if j in jr), 0)]; fut = []
+            if g == conf["cat"] or g == "Concert": g = base["c"] = "Expo"
+        for j, mn in fut[:conf.get("max_seances", 40)]:
+            e = dict(base); e["d"] = j.isoformat() + "T" + ("%02d:%02d" % (mn // 60, mn % 60) if mn is not None else "00:00")
+            if mn is None: e["h"] = 0
+            elif (j, mn) in portes: e["o"] = 1
+            if (j, mn) in W and not conf.get("sur_place") and not conf.get("multi"):
+                a = W[(j, mn)]; suiv = min([x for x in W.values() if x > a] or [a + 130]); l = ailleurs(zone[a:min(suiv, a + 130)], conf)
+                if l is False: continue
+                if l: e["l"] = l
+            fi = E[(j, mn)]
+            if fi is not None and mn is not None:
+                jf = j if fi > mn else j + dt.timedelta(days=1); e["f"] = jf.isoformat() + "T%02d:%02d" % (fi // 60 % 24, fi % 60)
+            out.append(e); n_ += 1
+        if not n_:
+            for a, b, mn, _ in P[:1]:
+                if (b - a).days > 550: continue
+                e = dict(base); e["d"] = a.isoformat() + "T" + ("%02d:%02d" % (mn // 60, mn % 60) if mn is not None else "00:00"); e["f"] = b.isoformat() + "T23:59"; e["k"] = 1
+                if mn is None: e["h"] = 0
+                out.append(e); n_ += 1
+        # une fiche dont tout est passé, ou lointaine, n'a pas besoin d'être relue demain
+        f["frais"] = 1 if n_ and min([k[0] for k in fut] or [auj]) <= auj + dt.timedelta(days=9) else 5
+        if voir: print("  ", (out[-1]["d"] if n_ else "   —            "), n_, "|", base["n"][:60], "|", g, "|", px, "|", f["u"][-60:], "" if n_ else "| " + " / ".join(garde[max(0, i0 - deb - 3):i0 - deb + 9])[:200])
+    vus, net = set(), []
+    for e in out:
+        k = (sans_accent(e["n"])[:40], e["d"])
+        if e["n"] and k not in vus: vus.add(k); net.append(e)
+    note.append("%d fiches, %d datées, %.0f s" % (len(fiches), len({e["u"] for e in net}), time.time() - t0))
+    return net, note
+
+
+def par_jour(conf, auj, note):
+    """Le Public : le calendrier donne, jour par jour, les pièces et leur heure."""
+    c, vrai, h = lire(conf["listes"][0])
+    if c != 200: note.append("calendrier -> %s" % c); return [], note
+    out, haut = [], auj + dt.timedelta(days=conf.get("jours", 60))
+    for q, j in dict.fromkeys(re.findall(r'href="([^"]*calendrier=(20\d\d-\d\d-\d\d))"', h)):
+        d = dt.date.fromisoformat(j)
+        if not auj <= d <= haut: continue
+        c, _, p = lire(urllib.parse.urljoin(vrai, _html.unescape(q)))
+        if c != 200: continue
+        L_ = texte(arbre(p)).split("\n"); i0 = next((i for i, l in enumerate(L_) if l.startswith("Programmation pour")), None)
+        if i0 is None: continue
+        t = None
+        for i in range(i0 + 1, min(len(L_), i0 + 60)):
+            l = L_[i]
+            if re.match(r"(?i)réalisé avec|théâtre le public", l): break
+            m = re.fullmatch(r"(\d{1,2})\s?[h:]\s?(\d\d)?", l)
+            if m and t:
+                u = re.search(r'href="([a-z0-9-]{4,})"[^>]*>\s*(?:<[^>]+>\s*)*' + re.escape(_html.escape(t, quote=False))[:30], p)
+                e = {"n": propre(t), "u": urllib.parse.urljoin(vrai, u.group(1)) if u else conf["listes"][0], "c": conf["cat"], "d": "%sT%02d:%02d" % (j, int(m.group(1)), int(m.group(2) or 0))}
+                out.append(e); t = None
+            elif t is None and l not in ("De", "Réserver", "et") and len(l) > 3 and L_[i + 1:i + 2] == ["De"]: t = l
+    note.append("%d séances jour par jour" % len(out)); return out, note
+
+
+def ical(conf, auj, note):
+    c, _, t = lire(conf["listes"][0])
+    if c != 200 or "BEGIN:VCALENDAR" not in t: note.append("iCal -> %s" % c); return [], note
+    out = []; sans = lambda x: _html.unescape(x.replace("\\,", ",").replace("\\;", ";").replace("\\n", "\n").replace("\\N", "\n")).strip()
+    for b in t.split("BEGIN:VEVENT")[1:]:
+        b = re.sub(r"\r?\n[ \t]", "", b.split("END:VEVENT")[0]); ch = {}
+        for l in b.splitlines():
+            if ":" in l: k, v = l.split(":", 1); ch.setdefault(k.split(";")[0].upper(), v.strip())
+        m = re.match(r"(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d))?", ch.get("DTSTART", "")); f = re.match(r"(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d))?", ch.get("DTEND", "")); ti = propre(sans(ch.get("SUMMARY", "")))
+        if not m or not ti: continue
+        d0 = dt.date(*map(int, m.groups()[:3])); d1 = dt.date(*map(int, f.groups()[:3])) if f else d0
+        if d1 < auj or d0 > auj + dt.timedelta(days=HORIZON): continue
+        cats = sans(ch.get("CATEGORIES", "")).split(",")
+        e = {"n": ti[:150], "u": ch.get("URL") or conf["listes"][0], "c": genre([x.strip() for x in cats] + ti.split(":")[:1] + ti.split(" ")[:1], conf["cat"]), "d": "%sT%s:%s" % (d0, m.group(4) or "00", m.group(5) or "00")}
+        if not m.group(4): e["h"] = 0
+        if (d1 - d0).days > 1: e["k"] = 1; e["f"] = d1.isoformat() + "T23:59"
+        elif f and f.group(4): e["f"] = "%sT%s:%s" % (d1, f.group(4), f.group(5))
+        out.append(e)
+    note.append("%d par iCal" % len(out)); return out, note
+
+
+def tribe(conf, auj, note):
+    """Les sites WordPress qui publient leur calendrier par l'interface ouverte « The Events Calendar »."""
+    out, p = [], 1
+    while p <= 6:
+        c, _, t = lire(conf["listes"][0].rstrip("/") + "/wp-json/tribe/events/v1/events?per_page=50&page=%d&start_date=%s&end_date=%s" % (p, auj.isoformat(), (auj + dt.timedelta(days=HORIZON)).isoformat()))
+        if c != 200:
+            if p == 1: note.append("interface -> %s" % c)
+            break
+        try: j = json.loads(t)
+        except ValueError: note.append("réponse illisible"); break
+        for e in j.get("events") or []:
+            ti = propre(re.sub(r"<[^>]+>", "", e.get("title") or "")); d = (e.get("start_date") or "")[:16].replace(" ", "T"); f = (e.get("end_date") or "")[:16].replace(" ", "T")
+            if not ti or len(d) < 16: continue
+            cats = [_html.unescape(x.get("name", "")) for x in e.get("categories") or []] + [_html.unescape(x.get("name", "")) for x in e.get("tags") or []]
+            x = {"n": ti[:150], "u": e.get("url") or conf["listes"][0], "c": genre(cats, conf["cat"]), "d": d}
+            if any(re.search(r"(?i)annul", s) for s in cats + [ti]): continue
+            jours = (dt.date.fromisoformat(f[:10]) - dt.date.fromisoformat(d[:10])).days if len(f) == 16 else 0
+            if e.get("all_day") or d.endswith("T00:00"): x["d"] = d[:10] + "T00:00"; x["h"] = 0
+            if jours > 1: x["k"] = 1; x["f"] = f[:10] + "T23:59"
+            elif len(f) == 16 and f > d and not e.get("all_day"): x["f"] = f
+            px = prix([_html.unescape(e.get("cost") or "")]);
+            if px is not None: x["p"] = px
+            v = e.get("venue") or {}
+            if isinstance(v, dict) and v.get("geo_lat") and v.get("geo_lng"): x["l"] = [round(float(v["geo_lat"]), 6), round(float(v["geo_lng"]), 6)]
+            out.append(x)
+        if p >= int(j.get("total_pages") or 1): break
+        p += 1
+    note.append("%d par l'interface" % len(out)); return out, note
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument("--lieu"); ap.add_argument("--voir", action="store_true"); ap.add_argument("--sortie", default=os.path.join(ICI, "recolte.json")); ap.add_argument("--fils", type=int, default=16)
+    a = ap.parse_args()
+    lieux = json.load(open(os.path.join(ICI, "lieux.json"), encoding="utf-8"))
+    SALLES[:] = [(l["nom"], re.compile(l["alias"], re.I), l["lat"], l["lon"]) for l in lieux if l.get("alias")] + \
+        [(n, re.compile(r, re.I), la, lo) for n, r, la, lo in json.load(open(os.path.join(ICI, "ailleurs.json"), encoding="utf-8"))]
+    CATS.update({l["nom"]: l["cat"] for l in lieux})
+    if a.lieu: lieux = [l for l in lieux if a.lieu.lower() in l["nom"].lower()]
+    auj = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=1)).date()
+    try: cache = json.load(open(CACHE, encoding="utf-8"))
+    except Exception: cache = {}
+    ev, bilan = [], []
+    def un(l):
+        try: return recolte(l, auj, cache, a.voir)
+        except Exception as e: return [], ["erreur : %r" % e]
+    with cf.ThreadPoolExecutor(a.fils) as ex:
+        for l, (E, n) in zip(lieux, ex.map(un, lieux)):
+            for e in E:
+                x = e.pop("l", None) or (l["lat"], l["lon"])
+                if len(x) > 2 and x[2]: e["b"] = x[2]  # joué ailleurs que chez l'organisateur
+                e.update(q=l["nom"], vu=auj.isoformat(), s=e.pop("_s", None) or l["nom"], lat=x[0], lon=x[1], a=e.pop("_a", None) or ("" if len(x) > 2 else l.get("rue", ""))); ev.append(e)
+            bilan.append({"salle": l["nom"], "n": len(E), "lus": len(E), "secondes": 0, "soucis": [] if E else n, "moteur": "fiches"})
+            print("%-34s %4d  %s" % (l["nom"][:34], len(E), " ; ".join(n))[:170], flush=True)
+    vieux = (auj - dt.timedelta(days=12)).isoformat()
+    json.dump({k: v for k, v in cache.items() if v.get("lu", "") >= vieux}, open(CACHE, "w", encoding="utf-8"), ensure_ascii=False)
+    ev.sort(key=lambda e: (e["d"], e["s"]))
+    json.dump({"releve": auj.isoformat(), "salles": bilan, "evenements": ev}, open(a.sortie, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    print("-" * 60); print("%d événements, %d salles sur %d" % (len(ev), sum(1 for b in bilan if b["n"]), len(bilan)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,116 @@
+[
+ [
+  "Flagey",
+  "\\bFlagey\\b|Studio 4\\b",
+  50.827101,
+  4.3728
+ ],
+ [
+  "Le BRASS",
+  "\\bBRASS\\b|Le Brass",
+  50.824925,
+  4.325967
+ ],
+ [
+  "Cinéma Galeries",
+  "Cin[ée]ma Galeries",
+  50.8477,
+  4.3552
+ ],
+ [
+  "Cinéma Palace",
+  "Cin[ée]ma Palace",
+  50.847776,
+  4.348705
+ ],
+ [
+  "Cinéma Aventure",
+  "Cin[ée]ma Aventure",
+  50.849,
+  4.3536
+ ],
+ [
+  "Cinematek",
+  "Cinematek",
+  50.844101,
+  4.360139
+ ],
+ [
+  "Zinnema",
+  "\\bZinnema\\b",
+  50.834284,
+  4.307102
+ ],
+ [
+  "Maison des Musiques",
+  "Maison des Musiques",
+  50.842492,
+  4.353988
+ ],
+ [
+  "Théâtre Molière",
+  "Théâtre Molière",
+  50.83804,
+  4.362835
+ ],
+ [
+  "MolenWest",
+  "MolenWest|Delacroix 1080",
+  50.8497,
+  4.3247
+ ],
+ [
+  "Pianofabriek",
+  "Pianofabriek",
+  50.828823,
+  4.342602
+ ],
+ [
+  "Conservatoire royal",
+  "Conservatoire royal|Koninklijk Conservatorium",
+  50.839395,
+  4.355753
+ ],
+ [
+  "GC De Markten",
+  "De Markten",
+  50.850454,
+  4.34676
+ ],
+ [
+  "Théâtre Saint-Michel",
+  "Théâtre Saint-Michel",
+  50.833855,
+  4.407114
+ ],
+ [
+  "Forest National",
+  "Forest National|Vorst Nationaal",
+  50.809991,
+  4.326012
+ ],
+ [
+  "Palais 12",
+  "Palais 12|Paleis 12|ING Arena",
+  50.9016,
+  4.3403
+ ],
+ [
+  "Espace Magh",
+  "Espace Magh",
+  50.843527,
+  4.348639
+ ],
+ [
+  "Beaux-Arts",
+  "Musées? royaux des Beaux-Arts|Musée Magritte",
+  50.841672,
+  4.358249
+ ],
+ [
+  "hors Région",
+  "Westrand|Strombeek|Leuven|Louvain|\\bSTUK\\b|\\bGent\\b|\\bGand\\b|Antwerpen|Anvers|deSingel|Vilvoorde|Mechelen|Malines|Dilbeek|\\bNamur\\b|\\bMons\\b|\\bWavre\\b|Nivelles|Ottignies|Tervuren|Braine|Waterloo Jazz|\\bLille\\b|\\bParis\\b(?! Théâtre)|Amsterdam|Luxembourg-Ville|Charleroi \\(|Verviers|Tournai|Brugge|Kortrijk|Turnhout|Hasselt",
+  null,
+  null
+ ]
+]
