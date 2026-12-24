@@ -537,7 +537,7 @@ def recolte(conf, auj, cache, voir=False):
             tard = {j for j, mn in E if mn is not None and mn >= 600}; E = {k: v for k, v in E.items() if not (k[1] is not None and k[1] < 530 and k[0] in tard)}
         oh = ""
         if conf.get("lecteur") == "bm":            # des rubriques bien à elles : la semaine, les jours de fermeture, les dates
-            oh = bmusees.horaires(f["tx"], auj); pe = bmusees.periode(f["tx"], auj); S_ = [x for x in bmusees.seances(bmusees.rubrique(f["tx"], "Dates?"), auj) if x[0] >= bas]
+            oh = bmusees.horaires(f["tx"], auj); pe = bmusees.periode(f["tx"], auj); pe = pe and (max(pe[0], pe[1] - dt.timedelta(days=540)), pe[1]); S_ = [x for x in bmusees.seances(bmusees.rubrique(f["tx"], "Dates?"), auj) if x[0] >= bas]
             if oh and pe: E, P = {}, [(pe[0], pe[1], bmusees.debut(oh), 0)]
             elif S_:
                 E, P, oh = {(d, a): z for d, a, z in S_}, [], ""
