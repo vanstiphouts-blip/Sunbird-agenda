@@ -95,6 +95,22 @@ def exceptions(t, S, auj):
     return r, f
 
 
+RANG = {"premier": 1, "1er": 1, "1 er": 1, "deuxième": 2, "troisième": 3, "quatrième": 4, "dernier": -1}
+JOURF = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+
+
+def du_mois(t, S):
+    """« Ouvert les premiers dimanches du mois 13:00 - 17:00 », « Ouvert jusqu'à 21:00 le premier et le troisième mercredi du mois » : des règles de semaine, « Su[1] 13:00-17:00 »."""
+    t = re.sub(r"\s+", " ", t); out = []; R = r"(premier|1 ?er|deuxième|troisième|quatrième|dernier)s?"; J = r"(%s)s?" % "|".join(JOURF); H = r"(\d{1,2})[:h](\d\d)?"
+    rang = lambda x: RANG[x.lower().rstrip("s")]
+    for m in re.finditer(r"(?i)(?:ouvert|accessible)[^.]{0,30}? %s %s (?:de chaque|du) mois,? (?:de )?%s ?(?:-|à) ?%s" % (R, J, H, H), t):
+        out.append("%s[%d] %s" % (B.OSM[JOURF.index(m[2].lower())], rang(m[1]), B._hm([(int(m[3]) * 60 + int(m[4] or 0), int(m[5]) * 60 + int(m[6] or 0))])))
+    for m in re.finditer(r"(?i)ouvert jusqu.à %s (?:le |les |chaque )?%s(?: et (?:le |les )?%s)? %s (?:de chaque|du) mois" % (H, R, R, J), t):
+        j = JOURF.index(m[5].lower()); p = (S or {}).get(j)
+        if p: out.append(",".join("%s[%d]" % (B.OSM[j], rang(x)) for x in (m[3], m[4]) if x) + " " + B._hm([(p[0][0], int(m[1]) * 60 + int(m[2] or 0))]))
+    return out
+
+
 def lit(h, auj):
     """Une page de musée -> ce que l'app en garde."""
     t = en_texte(h); i = t.find("Retour aux Musées"); t = t[i:] if i >= 0 else t
@@ -108,6 +124,7 @@ def lit(h, auj):
     if S and any(S.values()):
         oh = B.osm(S, [], [], auj).split("; ")
         if re.search(r"(?i)ouvert le premier week-?end de chaque mois", B.rubrique(t, "Horaires exceptionnels")): oh = [re.sub(r"^Sa,Su ", "Sa[1],Su[1] ", x) for x in oh]
+        oh += du_mois(B.rubrique(t, "Horaires exceptionnels"), S)
         if fer and "PH off" not in ex: oh.append("PH off")
         r["oh"] = "; ".join(dict.fromkeys(oh + [x for x in ex if x == "PH off"] + clos + [x for x in ex if x != "PH off"]))
         f.pop("rdv", None)
