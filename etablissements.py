@@ -24,14 +24,18 @@ import unicodedata
 import urllib.parse
 import urllib.request
 
+from cuisine import cuisines, depuis, plus, vege
+
 ICI = os.path.dirname(os.path.abspath(__file__))
 UA = "sunbird-agenda/1.0 (fiches de l'app Sunbird; https://github.com/vanstiphouts-blip/sunbird-agenda)"
 MIROIRS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
 QUOI = '[out:json][timeout:240];area["ISO3166-2"="BE-BRU"]->.a;(nwr(area.a)["amenity"~"^(bar|cafe|pub|restaurant|biergarten|ice_cream|nightclub|food_court|fast_food)$"];);out meta center;'
 DELAI = 3                                                 # jours sans retouche avant qu'un changement n'entre dans l'app
+CHAMPS = "nkhtawpcuxdqvs"
 TOUT = {"bar", "cafe", "pub", "restaurant", "biergarten", "ice_cream", "nightclub", "food_court", "fast_food"}
 KIND = {"bar": "Bar", "pub": "Bar", "biergarten": "Bar", "cafe": "Café", "restaurant": "Restaurant", "food_court": "Restaurant", "ice_cream": "Glacier", "fast_food": "Snack"}
 OUI = {"yes", "sidewalk", "pedestrian_zone", "terrace", "garden", "rooftop", "roof", "street", "patio", "courtyard", "balcony", "parklet", "street_side", "backyard", "only", "covered"}
+SORTES = {"patio", "garden", "backyard", "courtyard", "pedestrian_zone", "covered"}
 VER = {"yes": "y", "limited": "l", "no": "n", "designated": "y"}
 
 
@@ -41,11 +45,12 @@ def terrasse(t):
 
 
 def etat(t):
-    """Ce que l'app retient d'un lieu : nom, genre, horaire, terrasse, accès, site, téléphone, date de vérification."""
+    """Ce que l'app retient d'un lieu : nom, genre, horaire, terrasse, accès, site, téléphone, date de vérification ; cuisine, petits plus, année d'ouverture, heures de la cuisine, végétarien, sorte de terrasse."""
     web = next((t[k] for k in ("website", "contact:website", "url") if re.fullmatch(r"https?://[^\s\"'<>]{4,156}", t.get(k) or "")), "")
     tel = next((t[k] for k in ("phone", "contact:phone", "mobile") if re.fullmatch(r"[+\d ()./;-]{6,60}", t.get(k) or "")), "")
     vu = max([str(t[k])[:7] for k in ("check_date", "survey:date", "check_date:opening_hours") if str(t.get(k, ""))[:4].isdigit()] or [""])
-    return {"n": (t.get("name") or "")[:80], "k": KIND.get(t.get("amenity"), ""), "h": (t.get("opening_hours") or "")[:240], "t": terrasse(t), "a": VER.get(str(t.get("wheelchair") or "").lower(), ""), "w": web, "p": tel, "c": vu}
+    return {"n": (t.get("name") or "")[:80], "k": KIND.get(t.get("amenity"), ""), "h": (t.get("opening_hours") or "")[:240], "t": terrasse(t), "a": VER.get(str(t.get("wheelchair") or "").lower(), ""), "w": web, "p": tel, "c": vu,
+            "u": cuisines(t), "x": plus(t), "d": depuis(t), "q": (t.get("opening_hours:kitchen") or "")[:160], "v": vege(t), "s": str(t.get("outdoor_seating") or "").lower() if str(t.get("outdoor_seating") or "").lower() in SORTES else ""}
 
 
 def court(s):
@@ -97,7 +102,7 @@ def compare(d, socle, avant):
         return [q for q in o if loin(p, q[1]) < r]
     pris = {}                                             # nouvel objet → fiche connue qu'il remplace
     for i, (la, lo, *b) in V.items():
-        base = dict(zip("nkhtawpc", b)); e = actifs.get(i)
+        base = dict(zip(CHAMPS, b)); e = actifs.get(i)
         if e is None:                                     # l'objet a disparu : refait à neuf sous un autre numéro, ou lieu fermé ?
             c = [q for q in pres((la, lo), 60) if q[2] and q[2] == court(base["n"]) and q[0] not in V]
             if c: i2 = min(c, key=lambda q: loin((la, lo), q[1]))[0]; pris[i2] = i; e = actifs[i2]
@@ -109,7 +114,7 @@ def compare(d, socle, avant):
         if chaud(e):
             if i in avc: chg[i] = avc[i]                  # la version d'avant la retouche
             continue
-        n = etat(e["tags"]); x = {k: v for k, v in n.items() if v != base[k] and (v or k in "htawp")}
+        n = etat(e["tags"]); x = {k: v for k, v in n.items() if v != base[k] and (v or k not in "nkc")}
         if not n["n"]: x.pop("n", None)
         if e["tags"].get("amenity") == "nightclub": x.pop("k", None)
         if x: x["o"] = e["timestamp"][:10]; chg[i] = x

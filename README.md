@@ -23,6 +23,7 @@ Il n'existe pas, à Bruxelles, de source ouverte et gratuite des événements cu
 | [`analyseur.py`](analyseur.py) | dit si un nouveau site se lit, et l'inscrit (onglet **Actions → Analyser un lieu**) |
 | [`sante.py`](sante.py) | chaque lundi, compare chaque salle à son habitude et ouvre un ticket si l'une décroche |
 | [`etablissements.py`](etablissements.py) | chaque nuit, ce qui a changé dans les bars, cafés et restaurants depuis une version de l'app (horaires, terrasses, fermetures, ouvertures) : un socle dans [`socles/`](socles), ses changements dans [`fiches/`](fiches). Un changement n'entre qu'après trois jours sans retouche. © contributeurs OpenStreetMap, ODbL |
+| [`cuisine.py`](cuisine.py) | ce qu'on mange dans un lieu et les petits plus (wifi, halal, billard…), en codes courts que l'app nomme dans trois langues |
 
 Six façons de lire un lieu, au choix de `lieux.json` :
 
