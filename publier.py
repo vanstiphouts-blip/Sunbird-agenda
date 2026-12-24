@@ -37,6 +37,10 @@ def loin(a, b):
     return math.hypot((a["lat"] - b["lat"]) * 111200, (a["lon"] - b["lon"]) * 70300)
 
 
+MULTI = {"Brussels Museums"}
+FOIRE = re.compile(r"(?i)\b(winter ?fair|foire|kermesse|winterpret|winter wonderland|plaisirs d.hiver|(?:march[ée]|village) de no[eë]l|kerstmarkt|christmas market)\b")
+
+
 def fusionne(evs):
     """Deux annonces de la même séance au même endroit : on garde la plus complète, on complète l'autre."""
     evs.sort(key=lambda e: (e["d"][:10], e["s"])); out, jour, cour = [], [], None; perm = []
@@ -51,6 +55,8 @@ def fusionne(evs):
             j = next((x for x in jour if loin(x, e) < 200 and proche(x["n"], e["n"]) and (x["d"] == e["d"] or x.get("h") == 0 or e.get("h") == 0)), None)
             if j is None: jour.append(e); out.append(e); continue
         n += 1
+        propre = next((x["c"] for x in (j, e) if x.get("q") not in MULTI), None)          # la salle sait mieux qu'un agenda général si c'est un film ou un concert
+        if propre: j["c"] = e["c"] = propre
         if note(e) > note(j):
             for k in ("p", "x", "f", "o", "oh"):
                 if k in j and k not in e: e[k] = j[k]
@@ -82,6 +88,8 @@ def main():
             if jours <= 10:
                 ev += avant[b["salle"]]; gardees.append(b["salle"]); b["soucis"] = b.get("soucis", []) + ["gardé du relevé précédent (%d jours)" % jours]
     ev, doubles = fusionne(ev)
+    for e in ev:                                    # un marché d'hiver n'est ni un concert ni une exposition
+        if e.get("k") and e["c"] in ("Concert", "Théâtre", "Rencontre", "Expo") and FOIRE.search(e["n"]): e["c"] = "Festival"
     if len(v["evenements"]) >= 200 and len(ev) < 0.5 * len(v["evenements"]):
         print("::error::chute de %d à %d séances : on garde le relevé précédent" % (len(v["evenements"]), len(ev))); return 1
     if len(ev) < 100: print("::error::relevé trop maigre (%d)" % len(ev)); return 1
