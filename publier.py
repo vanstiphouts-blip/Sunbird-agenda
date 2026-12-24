@@ -70,8 +70,14 @@ def main():
     avant = {}
     for e in v["evenements"]:
         if e.get("q") and (e["f"] if e.get("k") else e["d"])[:10] >= auj: avant.setdefault(e["q"], []).append(e)
+    if r.get("partiel"):                            # on n'a relu que quelques lieux : les autres restent tels quels
+        vus = {b["salle"] for b in bilan}
+        for q, l in avant.items():
+            if q not in vus: ev += l
+        bilan = [b for b in v.get("salles", []) if b["salle"] not in vus] + bilan
+    panne = lambda b: any(re.search(r"injoignable|muet|-> (?:0|202|403|429|5\d\d)\b", x) for x in b.get("soucis", []))
     for b in bilan:                                 # « q » : la source ; c'est elle qui se tait, pas la salle
-        if b["n"] == 0 and len(avant.get(b["salle"], [])) >= 5:
+        if b["n"] == 0 and b["salle"] in avant and "gardé" not in " ".join(b.get("soucis", [])) and (len(avant[b["salle"]]) >= 5 or panne(b)) and not (r.get("partiel") and b["salle"] not in vus):
             jours = (dt.date.fromisoformat(auj) - dt.date.fromisoformat(min(e.get("vu", auj) for e in avant[b["salle"]]))).days
             if jours <= 10:
                 ev += avant[b["salle"]]; gardees.append(b["salle"]); b["soucis"] = b.get("soucis", []) + ["gardé du relevé précédent (%d jours)" % jours]

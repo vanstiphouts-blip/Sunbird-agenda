@@ -744,13 +744,17 @@ def festival(conf, auj, note):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--lieu"); ap.add_argument("--voir", action="store_true"); ap.add_argument("--sortie", default=os.path.join(ICI, "recolte.json")); ap.add_argument("--fils", type=int, default=16)
+    ap = argparse.ArgumentParser(); ap.add_argument("--lieu", help="un ou plusieurs noms, séparés par des |"); ap.add_argument("--manquants", action="store_true", help="seulement les lieux absents de l'agenda publié : un relevé complet par jour suffit aux sites"); ap.add_argument("--voir", action="store_true"); ap.add_argument("--sortie", default=os.path.join(ICI, "recolte.json")); ap.add_argument("--fils", type=int, default=16)
     a = ap.parse_args()
     lieux = json.load(open(os.path.join(ICI, "lieux.json"), encoding="utf-8"))
     SALLES[:] = [(l["nom"], re.compile(l["alias"], re.I), l["lat"], l["lon"]) for l in lieux if l.get("alias")] + \
         [(n, re.compile(r, re.I), la, lo) for n, r, la, lo in json.load(open(os.path.join(ICI, "ailleurs.json"), encoding="utf-8"))]
     CATS.update({l["nom"]: l["cat"] for l in lieux})
-    if a.lieu: lieux = [l for l in lieux if a.lieu.lower() in l["nom"].lower()]
+    if a.lieu: lieux = [l for l in lieux if any(x.strip().lower() in l["nom"].lower() for x in a.lieu.split("|"))]
+    if a.manquants:
+        try: la = {e.get("q") for e in json.load(open(os.path.join(ICI, "agenda.json"), encoding="utf-8"))["evenements"]}
+        except Exception: la = set()
+        lieux = [l for l in lieux if l["nom"] not in la]; print("%d lieux à lire : %s" % (len(lieux), ", ".join(l["nom"] for l in lieux)), flush=True)
     auj = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=1)).date()
     try: cache = json.load(open(CACHE, encoding="utf-8"))
     except Exception: cache = {}
@@ -776,7 +780,7 @@ def main():
     vieux = (auj - dt.timedelta(days=12)).isoformat()
     json.dump({k: v for k, v in cache.items() if v.get("lu", "") >= vieux}, open(CACHE, "w", encoding="utf-8"), ensure_ascii=False)
     ev.sort(key=lambda e: (e["d"], e["s"]))
-    json.dump({"releve": auj.isoformat(), "salles": bilan, "evenements": ev}, open(a.sortie, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    json.dump({"releve": auj.isoformat(), "partiel": bool(a.lieu or a.manquants), "salles": bilan, "evenements": ev}, open(a.sortie, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print("-" * 60); print("%d événements, %d salles sur %d" % (len(ev), sum(1 for b in bilan if b["n"]), len(bilan)))
     return 0
 

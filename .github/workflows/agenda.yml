@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: "17 3 * * *"      # 03:17 UTC, soit 04:17 en hiver et 05:17 en été
   workflow_dispatch:
+    inputs:
+      complet:
+        description: "Relire toutes les salles (sinon, seulement celles qui manquent à l'agenda)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -42,7 +47,8 @@ jobs:
       - name: Vérifier la lecture des dates
         run: python3 dates.py | tail -1 && python3 dates.py | (! grep -q ^FAUX)
       - name: Relever
-        run: python3 recolte.py
+        # un relevé complet par nuit suffit : lancé à la main, on ne dérange que les sites pas encore lus
+        run: python3 recolte.py ${{ github.event_name == 'workflow_dispatch' && !inputs.complet && '--manquants' || '' }}
       - name: Publier
         run: |
           python3 publier.py
