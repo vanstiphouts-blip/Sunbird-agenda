@@ -49,12 +49,17 @@ jobs:
       - name: Relever
         # un relevé complet par nuit suffit : lancé à la main, on ne dérange que les sites pas encore lus
         run: python3 recolte.py ${{ github.event_name == 'workflow_dispatch' && !inputs.complet && '--manquants' || '' }}
+      # Les horaires et les jours de fermeture de 125 musées, chez leur association : une page par musée, tous les trois jours.
+      - name: Horaires des musées
+        continue-on-error: true
+        timeout-minutes: 12
+        run: python3 musees.py
       - name: Publier
         run: |
           python3 publier.py
           git config user.name  "releve-agenda"
           git config user.email "releve-agenda@users.noreply.github.com"
-          git add agenda.json
+          git add agenda.json musees.json
           git diff --cached --quiet && echo "rien de neuf" && exit 0
           git commit -m "Relevé du $(date -u +%Y-%m-%d)"
           git pull --rebase --quiet && git push

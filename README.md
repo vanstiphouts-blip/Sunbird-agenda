@@ -17,6 +17,8 @@ Il n'existe pas, à Bruxelles, de source ouverte et gratuite des événements cu
 | [`lieux.json`](lieux.json) | les lieux : adresse, page de liste, forme des liens vers les fiches |
 | [`recolte.py`](recolte.py) | liste → fiches → séances, avec heure, genre, prix, état (complet, annulé) |
 | [`dates.py`](dates.py) | lit les dates en français, néerlandais et anglais ; `python3 dates.py` lance ses essais |
+| [`bmusees.py`](bmusees.py) | lit les fiches de brusselsmuseums.be : la semaine, les jours de fermeture et les séances, chacun pour ce qu'il est |
+| [`musees.py`](musees.py) | les horaires de 125 musées, tels que leur association les publie → [`musees.json`](musees.json) |
 | [`adresse.py`](adresse.py) | situe une adresse sans interroger personne (points d'adresse UrbIS embarqués) |
 | [`publier.py`](publier.py) | fond les doublons, garde dix jours une salle qui se tait, refuse un relevé cassé |
 | [`rendu.js`](rendu.js) | ouvre dans un navigateur les rares listes qui ne se remplissent qu'à l'affichage |
