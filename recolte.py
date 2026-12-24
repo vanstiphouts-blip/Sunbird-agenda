@@ -585,7 +585,9 @@ def recolte(conf, auj, cache, voir=False):
             elif CATS.get(nl) not in (None, "Expo"): g = CATS[nl]
             else: g = "Expo" if P and not fut else "Rencontre"
             if re.search(r"(?i)visites? (guid|individ)|\btours?\b (?:en|du|de|in|of)|guided tour|highlights tour|rondleiding", ti): g = "Visite"
-            elif oh: g = "Atelier" if g == "Atelier" else "Expo"      # une semaine d'ouverture : on y entre quand on veut
+            elif oh:                                 # une semaine d'ouverture : on y entre quand on veut
+                lab = {l for l in f["tx"].split("\n")[:22]}; fete = "Évènements" in lab and "Expositions" not in lab and P and (P[0][1] - P[0][0]).days <= 60
+                g = "Atelier" if g == "Atelier" else "Festival" if fete and not re.search(r"(?i)visite|wandeling|promenade|nocturne|walk", ti) else "Expo"
             elif re.search(r"(?i)^meet the|talk\b|conférence|lecture|\brencontres?\b", ti): g = "Rencontre"
             elif re.search(r"(?i)concert|quartet|orchest|ensemble|recital|récital|jazz", ti): g = "Concert"
             base["c"] = g
