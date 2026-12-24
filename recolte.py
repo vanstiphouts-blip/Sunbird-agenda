@@ -275,9 +275,20 @@ def propre(t):
 
 
 REBUT = re.compile(r"(?i)^(spectacles? pass[ée]s?|saison( \d.*)?|programm\w+|archives?|agenda|nightlife|calendrier|[ée]dito|newsletter|.*our new agenda is out.*|upcoming exhibitions.*|projets? .*(publique|peca|instruction).*|autres projets|accueil|home|expositions?|[ée]v[ée]nements?|la culture a de la classe|bon cadeau|carte cadeau|cadeau.*|abonnements?.*|location.*|offrez.*|tickets?|r[ée]server|test.*|page.*introuvable|404.*|distribution: .*)$")
-COMPLET = re.compile(r"^(complet|sold ?out|uitverkocht|[ée]puis[ée])\b", re.I)
+COMPLET = re.compile(r"^(complet|sold ?out|uitverkocht|volzet|[ée]puis[ée])\b", re.I)
 FERME = re.compile(r"^(exceptionally closed|closed\b|ferm[ée]\b|fermeture|gesloten|no concert|rel[âa]che\b|private event|soir[ée]e priv[ée]e|[ée]v[ée]nement priv[ée])", re.I)
-ANNULE = re.compile(r"^(annul[ée]e?s?|cancell?ed|geannuleerd|report[ée]e?s?|postponed|uitgesteld)\b", re.I)
+ANNULE = re.compile(r"^(annul[ée]e?s?|cancell?ed|geannuleerd|afgelast|report[ée]e?s?|postponed|uitgesteld)\b", re.I)
+MOT_X, MOT_A = r"(?:complet|sold[ -]?out|uitverkocht|volzet)", r"(?:annul[ée]e?s?|cancell?ed|geannuleerd|afgelast|report[ée]e?s?|postponed|uitgesteld)"
+ETAT_AVANT, ETAT_APRES = [re.compile(x, re.I) for x in (r"^\W*(?:(%s)|(%s))\s*[|:!)\]–—-]+\s*(?=\S)" % (MOT_X, MOT_A), r"\s*[|:(\[–—-]+\s*(?:(%s)|(%s))\W*$" % (MOT_X, MOT_A))]
+
+
+def etat_titre(t):
+    """« VOLZET | De Leeslampjes », « MorMor | cancelled » : le titre sans l'étiquette, et l'état (« x » complet, « a » annulé)."""
+    e = ""
+    for r in (ETAT_AVANT, ETAT_APRES):
+        m = r.search(t)
+        if m and len(t) - (m.end() - m.start()) >= 2: e = "a" if m.group(2) or e == "a" else "x"; t = (t[:m.start()] + t[m.end():]).strip()
+    return t, e
 
 
 MOTS_DATE = re.compile(r"(?i)\b(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre|january|february|march|april|june|july|august|september|october|november|december|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|\w+day|jusqu\w*|until)\b")
@@ -772,6 +783,9 @@ def main():
     if True:
         for l, (E, n) in zip(lieux, res):
             for e in E:
+                e["n"], et = etat_titre(e["n"])        # l'état écrit dans le titre, quelle que soit la façon dont la salle a été lue
+                if et == "a": continue
+                if et: e["x"] = 1
                 x = e.pop("l", None) or (l["lat"], l["lon"])
                 if len(x) > 2 and x[2]: e["b"] = x[2]  # joué ailleurs que chez l'organisateur
                 e.update(q=l["nom"], vu=auj.isoformat(), s=e.pop("_s", None) or l["nom"], lat=x[0], lon=x[1], a=e.pop("_a", None) or ("" if len(x) > 2 else l.get("rue", ""))); ev.append(e)
