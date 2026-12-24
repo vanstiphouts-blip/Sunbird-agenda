@@ -67,8 +67,10 @@ def releve():
             try:
                 r = urllib.request.Request(m, urllib.parse.urlencode({"data": QUOI}).encode(), {"User-Agent": UA})
                 d = json.loads(urllib.request.urlopen(r, timeout=270).read())
+                base = d["osm3s"]["timestamp_osm_base"]; age = (datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.fromisoformat(base.replace("Z", "+00:00"))).total_seconds() / 3600
+                if age > 36: print(m.split("/")[2], "miroir en retard :", base); time.sleep(5); continue      # un miroir public peut servir une copie vieille de plusieurs mois
                 if len(d.get("elements", [])) > 3000 and "remark" not in d:
-                    print(m.split("/")[2], len(d["elements"]), "objets,", d["osm3s"]["timestamp_osm_base"]); return d
+                    print(m.split("/")[2], len(d["elements"]), "objets,", base); return d
                 print(m.split("/")[2], "réponse incomplète :", len(d.get("elements", [])), str(d.get("remark"))[:90])
             except Exception as x:
                 print(m.split("/")[2], type(x).__name__, str(x)[:90])
