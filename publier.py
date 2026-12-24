@@ -52,11 +52,11 @@ def fusionne(evs):
             if j is None: jour.append(e); out.append(e); continue
         n += 1
         if note(e) > note(j):
-            for k in ("p", "x", "f", "o"):
+            for k in ("p", "x", "f", "o", "oh"):
                 if k in j and k not in e: e[k] = j[k]
             j.clear(); j.update(e)
         else:
-            for k in ("p", "x", "f"):
+            for k in ("p", "x", "f", "oh"):
                 if k in e and k not in j: j[k] = e[k]
     return out, n
 

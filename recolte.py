@@ -15,6 +15,7 @@ recopier descriptions et images. Il s'annonce avec un agent qui porte l'adresse 
     python3 recolte.py --lieu "Fuse" --voir  # une seule, en montrant ce qui est lu
 """
 import argparse
+import bmusees
 import collections
 import concurrent.futures as cf
 import datetime as dt
@@ -534,6 +535,14 @@ def recolte(conf, auj, cache, voir=False):
         E = {k: v for k, v in E.items() if k[1] is not None or k[0] not in avec}
         if conf["cat"] != "Soirée":
             tard = {j for j, mn in E if mn is not None and mn >= 600}; E = {k: v for k, v in E.items() if not (k[1] is not None and k[1] < 530 and k[0] in tard)}
+        oh = ""
+        if conf.get("lecteur") == "bm":            # des rubriques bien à elles : la semaine, les jours de fermeture, les dates
+            oh = bmusees.horaires(f["tx"], auj); pe = bmusees.periode(f["tx"], auj); S_ = [x for x in bmusees.seances(bmusees.rubrique(f["tx"], "Dates?"), auj) if x[0] >= bas]
+            if oh and pe: E, P = {}, [(pe[0], pe[1], bmusees.debut(oh), 0)]
+            elif S_:
+                E, P, oh = {(d, a): z for d, a, z in S_}, [], ""
+                jr = [x for x in S_ if x[1] is not None and x[2] is not None and x[2] - x[1] >= 240]      # ouvert de 9 h à 17 h plusieurs jours : des jours d'ouverture, pas des séances
+                if len(jr) >= 3 and len(jr) >= 0.6 * len(S_): oh = bmusees.osm({}, [], S_[:40], auj); E, P = {}, [(pe[0] if pe else S_[0][0], S_[-1][0], jr[0][1], 0)]
         if conf.get("ecoles"): E = {k: v for k, v in E.items() if not scolaire(*k)}
         fut = sorted((k for k in E if bas <= k[0] <= haut), key=lambda k: (k[0], k[1] or 0))
         P = [p for p in P if p[1] >= bas and p[0] <= haut]
@@ -560,6 +569,7 @@ def recolte(conf, auj, cache, voir=False):
             for a, b, mn, _ in [p for p in P if (p[1] - p[0]).days == 1 and bas <= p[0] <= haut]: E[(a, mn)] = None; fut.append((a, mn))
             P = [p for p in P if (p[1] - p[0]).days != 1]
         base = {"n": ti[:150], "u": f["u"], "c": g}
+        if oh: base["oh"] = oh
         if px is not None: base["p"] = px
         if ef == {"x"} or ec == {"x"}: base["x"] = 1
         if conf.get("exige") and not re.search(conf["exige"], zone[:4000]): continue
@@ -574,8 +584,9 @@ def recolte(conf, auj, cache, voir=False):
             elif any(l.startswith("Cours, Stages") for l in tete_): g = "Atelier"
             elif CATS.get(nl) not in (None, "Expo"): g = CATS[nl]
             else: g = "Expo" if P and not fut else "Rencontre"
-            if re.search(r"(?i)visites? (guid|individ)|guided tour|highlights tour|rondleiding", ti): g = "Visite"
-            elif re.search(r"(?i)^meet the|talk\b|conférence|lecture|rencontre", ti): g = "Rencontre"
+            if re.search(r"(?i)visites? (guid|individ)|\btours?\b (?:en|du|de|in|of)|guided tour|highlights tour|rondleiding", ti): g = "Visite"
+            elif oh: g = "Atelier" if g == "Atelier" else "Expo"      # une semaine d'ouverture : on y entre quand on veut
+            elif re.search(r"(?i)^meet the|talk\b|conférence|lecture|\brencontres?\b", ti): g = "Rencontre"
             elif re.search(r"(?i)concert|quartet|orchest|ensemble|recital|récital|jazz", ti): g = "Concert"
             base["c"] = g
         for nom, ll in (conf.get("salles") or {}).items():

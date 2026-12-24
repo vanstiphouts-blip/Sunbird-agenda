@@ -925,6 +925,7 @@
   "motif": "/fr/agenda/[a-z0-9-]+",
   "json_liens": "https:\\\\?/\\\\?/www\\.brusselsmuseums\\.be\\\\?/fr\\\\?/agenda\\\\?/[a-z0-9-]+",
   "multi": true,
+  "lecteur": "bm",
   "max": 520,
   "ecarte": "(?i)scolaire|sur demande|groupes? uniquement"
  },
