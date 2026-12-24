@@ -206,36 +206,46 @@ def zones_scolaires(t):
     return z
 
 
+JOURS_R = dict(JOURS, mar=1, din=1, maa=0); _J, _JS = "|".join(sorted(JOURS_R, key=len, reverse=True)), _J; _JR = _J      # dans « 20:15 mar. > sam. », mar est un mardi
 REGLE = re.compile(r"(?P<h>[01]?\d|2[0-3])\s?[h:u]\s?(?P<m>[0-5]\d)?\s*(?:du\s+)?(?P<a>" + _J + r")\.?\s*(?:>|→|-|–|au|to|tot)\s*(?P<b>" + _J + r")(?![a-z])")
 REGLE2 = re.compile(r"(?:du\s+|van\s+|from\s+)?(?P<a>" + _J + r")\.?\s*(?:>|→|-|–|au|to|tot)\s*(?P<b>" + _J + r")\.?\s*(?:a|at|om|:|,)?\s*(?P<h>[01]?\d|2[0-3])\s?[h:u]\s?(?P<m>[0-5]\d)?(?!\d)")
+_J = _JS
 REL = re.compile(r"rel[aâ]ches?")
 
 
-def regles(t, plages, D):
-    """« 05.11 > 06.12 … 20:15 mar. > sam. … Relâche : les lundis, mar. 15.12 » : les soirées une à une."""
-    out = []
+REGLE3 = re.compile(r"(?<![\d.:])(?P<h>[01]?\d|2[0-3])\s?[h:u]\s?(?P<m>[0-5]\d)?\s*(?:le\s+|les\s+)?(?P<a>" + _JR + r")s?\.?(?=\s*(?:\n|$|[,;]|rel))")      # « 15:00 dim. »
+
+
+def regles(t, plages, D, large=False):
+    """« 05.11 > 06.12 … 20:15 mar. > sam. … 15:00 dim. … Relâche : les lundis, mar. 15.12 » : les soirées une à une.
+    large : une salle de spectacle dont la page n'annonce qu'une période ; la règle peut être écrite loin en dessous."""
+    out = []; seule = large and len({(q[0], q[1]) for q in plages}) == 1
     for k, (d0, d1, _, a) in enumerate(plages):
-        if (d1 - d0).days > 120: continue
-        fin = next((q[3] for q in plages[k + 1:] if q[3] > a), len(t)); z = t[a:min(fin, a + 700)]
-        m = REGLE.search(z) or REGLE2.search(z)
-        if not m: continue
-        j0, j1 = JOURS[m.group("a")], JOURS[m.group("b")]; mn = int(m.group("h")) * 60 + int(m.group("m") or 0)
-        if mn < 480: continue
-        jours = {(j0 + i) % 7 for i in range((j1 - j0) % 7 + 1)}; sans = set()
-        r = REL.search(z)
+        if (d1 - d0).days > 120 or seule and k: continue
+        fin = next((q[3] for q in plages[k + 1:] if q[3] > a), len(t)); z = t[a:a + 6000] if seule else t[a:min(fin, a + 700)]
+        M = list(REGLE.finditer(z)) or list(REGLE2.finditer(z))
+        if not M: continue
+        z = z[max(0, M[0].start() - 40):M[0].start() + 700] if seule else z; dec = a + (max(0, M[0].start() - 40) if seule else 0)
+        R_ = []
+        for m in M[:3] if seule else M[:1]:
+            j0, j1 = JOURS_R[m.group("a")], JOURS_R[m.group("b")]; R_.append(({(j0 + i) % 7 for i in range((j1 - j0) % 7 + 1)}, int(m.group("h")) * 60 + int(m.group("m") or 0)))
+        for m in REGLE3.finditer(z): R_.append(({JOURS_R[m.group("a")]}, int(m.group("h")) * 60 + int(m.group("m") or 0)))
+        hors, sans = set(), set(); r = REL.search(z)
         if r:
             zr = z[r.end():r.end() + 160]
             for q in re.finditer(r"les?\s+(" + _J + r")s?(?![a-z])", zr):
-                if not re.match(r"\s*\d", zr[q.end():]): jours.discard(JOURS[q.group(1)])
-            sans = {x[2] for x in D if a + r.end() <= x[0] < a + r.end() + 160 and x[3] is None}
+                if not re.match(r"\s*\d", zr[q.end():]): hors.add(JOURS[q.group(1)])
+            sans = {x[2] for x in D if dec + r.end() <= x[0] < dec + r.end() + 160 and x[3] is None}
         d = d0
         while d <= d1:
-            if d.weekday() in jours and d not in sans: out.append((d, mn, None, a, 0))
+            if d.weekday() not in hors and d not in sans and not ((d.month, d.day) in ((12, 24), (12, 31)) and any(x[2] == d and x[3] is None for x in D)):      # le soir de Noël, la matinée annoncée remplace la soirée
+                for jours, mn in R_:
+                    if mn >= 480 and d.weekday() in jours: out.append((d, mn, None, a, 0))
             d += dt.timedelta(days=1)
     return out
 
 
-def seances(texte, auj, nuit=False):
+def seances(texte, auj, nuit=False, large=False):
     """Séances [(date, minutes ou None, minutes de fin ou None, position, 1 si seule l'heure des portes est donnée)]
     et plages [(d0, d1, minutes ou None, position)]."""
     t = sans_accent(texte); D = dates(texte, auj); S_, P = [], []
@@ -266,7 +276,7 @@ def seances(texte, auj, nuit=False):
             for h in bons[1:3]:
                 entre = z[bons[0][0]:h[0]]
                 if len(entre) < 16 and h[1] > mn + 60 and not re.search(r"[a-z]{4}", entre): S_.append((d, h[1], None, a, po))
-    S_ += regles(t, P, D)
+    S_ += regles(t, P, D, large)
     return S_, P
 
 
@@ -306,7 +316,8 @@ if __name__ == "__main__":
          ("du 3 au 20 mars 2027, sauf le 12 mars", "2027-03-03>2027-03-20"), ("25/12/2026 : gesloten\nvr 15 januari 2027, 20u30", "2027-01-15 20:30"), ("Closed on 25 December and 1 January", ""),
          ("Du 12 mars au 3 avril 2027, fermé le lundi", "2027-03-12>2027-04-03"), ("Fermé le lundi\nsamedi 16 janvier 2027 à 20h", "2027-01-16 20:00"), ("Le 1er mai 2027 : fermé.", ""),
          ("Mardi 19 janvier 2027\n20h\n20 € / 15€", "2027-01-19 20:00"), ("10 février 2027 00:00 > 14 février 2027 00:00", "2027-02-10>2027-02-14"),
-         ("Séances scolaires le lun 8 février à 10h et 13h30, et le mer 10 février à 10h", "")]
+         ("Séances scolaires le lun 8 février à 10h et 13h30, et le mer 10 février à 10h", ""),
+         ("21.01 > 24.01.2027\n20:15 mar. > sam.\n15:00 dim.\nRelâche les lundis", "2027-01-21>2027-01-24 20:15|2027-01-21 20:15|2027-01-22 20:15|2027-01-23 20:15|2027-01-24 15:00")]
     def ecrit(s, p):
         f = lambda x: "%02d:%02d" % (x // 60, x % 60)
         return "|".join(["%s>%s" % (a, b) + (" " + f(m) if m is not None else "") for a, b, m, _ in p] + [str(d) + (" " + f(m) if m is not None else "") + ("-" + f(e) if e is not None else "") + ("p" if o else "") for d, m, e, _, o in s])

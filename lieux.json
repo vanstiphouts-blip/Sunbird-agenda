@@ -1289,5 +1289,214 @@
    "https://theatreperuchet.be/programme/"
   ],
   "motif": "/(?!programme|contact|nl|fr|en|musee|museum|theatre|reserv|tarif|info|histoire|about|home)[^/]+"
+ },
+ {
+  "nom": "Plaisirs d'Hiver",
+  "cat": "Festival",
+  "rue": "Place Sainte-Catherine, 1000",
+  "lat": 50.8507,
+  "lon": 4.3478,
+  "listes": [
+   "https://www.plaisirsdhiver.be/fr"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "Plaisirs d'Hiver"
+ },
+ {
+  "nom": "Bright Brussels Festival",
+  "cat": "Festival",
+  "rue": "Bruxelles-centre, 1000",
+  "lat": 50.8467,
+  "lon": 4.3525,
+  "listes": [
+   "https://www.bright.brussels/fr"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "Bright Brussels Festival"
+ },
+ {
+  "nom": "Foire du Livre de Bruxelles",
+  "cat": "Festival",
+  "rue": "Avenue du Port 86C, 1000",
+  "lat": 50.864,
+  "lon": 4.348,
+  "listes": [
+   "https://www.flb.be"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "Foire du Livre de Bruxelles"
+ },
+ {
+  "nom": "BIFFF, festival du film fantastique",
+  "cat": "Festival",
+  "rue": "Place de Belgique 1, 1020",
+  "lat": 50.899,
+  "lon": 4.3373,
+  "listes": [
+   "https://www.bifff.net/fr/"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "BIFFF, festival du film fantastique"
+ },
+ {
+  "nom": "Brussels Short Film Festival",
+  "cat": "Festival",
+  "rue": "Place Sainte-Croix, 1050",
+  "lat": 50.827101,
+  "lon": 4.3728,
+  "listes": [
+   "https://bsff.be"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "Brussels Short Film Festival"
+ },
+ {
+  "nom": "Brussels Motor Show, le Salon de l'Auto",
+  "cat": "Festival",
+  "rue": "Place de Belgique 1, 1020",
+  "lat": 50.899,
+  "lon": 4.3373,
+  "listes": [
+   "https://www.autosalon.be/fr"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "Brussels Motor Show, le Salon de l'Auto"
+ },
+ {
+  "nom": "Anima, festival du film d'animation",
+  "cat": "Festival",
+  "rue": "Place Sainte-Croix, 1050",
+  "lat": 50.827101,
+  "lon": 4.3728,
+  "listes": [
+   "https://www.animafestival.be/fr"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "Anima, festival du film d'animation"
+ },
+ {
+  "nom": "Batibouw",
+  "cat": "Festival",
+  "rue": "Place de Belgique 1, 1020",
+  "lat": 50.899,
+  "lon": 4.3373,
+  "listes": [
+   "https://www.batibouw.com/fr"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "Batibouw"
+ },
+ {
+  "nom": "Festival Millenium, le documentaire",
+  "cat": "Festival",
+  "rue": "Bruxelles-centre, 1000",
+  "lat": 50.8467,
+  "lon": 4.3525,
+  "listes": [
+   "https://www.festivalmillenium.org"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "Festival Millenium, le documentaire"
+ },
+ {
+  "nom": "Made in Asia",
+  "cat": "Festival",
+  "rue": "Place de Belgique 1, 1020",
+  "lat": 50.899,
+  "lon": 4.3373,
+  "listes": [
+   "https://www.madeinasia.be/fr"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "Made in Asia"
+ },
+ {
+  "nom": "Art Brussels",
+  "cat": "Festival",
+  "rue": "Place de Belgique 1, 1020",
+  "lat": 50.899,
+  "lon": 4.3373,
+  "listes": [
+   "https://www.artbrussels.com"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "Art Brussels"
+ },
+ {
+  "nom": "BRAFA Art Fair",
+  "cat": "Festival",
+  "rue": "Place de Belgique 1, 1020",
+  "lat": 50.899,
+  "lon": 4.3373,
+  "listes": [
+   "https://www.brafa.art/fr"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "BRAFA Art Fair",
+  "periode": "(\\d\\d) - \\w* ?[-–—] ?(\\d\\d) (janvier|january) \\w* ?(20\\d\\d)"
+ },
+ {
+  "nom": "Kunstenfestivaldesarts",
+  "cat": "Festival",
+  "rue": "Bruxelles-centre, 1000",
+  "lat": 50.8467,
+  "lon": 4.3525,
+  "listes": [
+   "https://kfda.be/fr"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "Kunstenfestivaldesarts"
+ },
+ {
+  "nom": "Brussels Jazz Weekend",
+  "cat": "Festival",
+  "rue": "Grand-Place, 1000",
+  "lat": 50.8467,
+  "lon": 4.3525,
+  "listes": [
+   "https://lottobrusselsjazzweekend.be/"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "Brussels Jazz Weekend"
+ },
+ {
+  "nom": "Brosella",
+  "cat": "Festival",
+  "rue": "Parc d'Osseghem, 1020",
+  "lat": 50.8942,
+  "lon": 4.3364,
+  "listes": [
+   "https://www.brosella.be"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "Brosella"
+ },
+ {
+  "nom": "FrancoFaune",
+  "cat": "Festival",
+  "rue": "Bruxelles-centre, 1000",
+  "lat": 50.8467,
+  "lon": 4.3525,
+  "listes": [
+   "https://francofaune.be"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "FrancoFaune"
  }
 ]

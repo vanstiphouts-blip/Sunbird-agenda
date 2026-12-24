@@ -37,6 +37,7 @@ import lxml.html
 
 from adresse import cherche, situe
 from dates import heure_seule, sans_accent, seances
+from dates import MOIS as MOIS_
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 UA = "sunbird-agenda/1.0 (agenda pour l'app Sunbird; https://github.com/vanstiphouts-blip/sunbird-agenda)"
@@ -205,10 +206,15 @@ GENRES = [(n, re.compile(r"^(?:%s)(?:[ /,&•|·+-]+(?:%s|.{0,18}))?$" % (r, r),
 def genre(lignes, defaut):
     """Une étiquette de genre tient seule sur sa ligne ; un mot dans une phrase ne compte pas."""
     for l in lignes:
+        loin = 0
+        if isinstance(l, tuple): loin, l = l       # (distance au titre, ligne)
         if len(l) > 44: continue
         l = l.strip(" -–—•·|/#.").strip()
+        if re.match(r"(?i)dans\s+[a-zà-ÿ]", l): continue       # « Dans la salle » : du français, pas de la danse en néerlandais
+        if re.match(r"(?i)(chor[ée]graph\w*|musiques?|music|muziek)\b.*(interpr|compos|combat|origin|arrang|cr[ée]ation|sc[ée]no|costum|lumi|mise en|concept|texte|:)", l): continue      # un générique
         for n, rx in GENRES:
             if rx.match(l):
+                if loin > 4 and n in ("Rencontre", "Atelier", "Soirée", "Visite") and defaut in ("Théâtre", "Danse", "Opéra", "Famille", "Humour"): continue      # « Rencontre » après le spectacle
                 if n == "Danse" and defaut in ("Concert", "Soirée") and re.match(r"(?i)dance|bal\b", l): return defaut   # « dance » chez un disquaire n'est pas un ballet
                 if n == "Théâtre" and defaut in ("Famille", "Danse", "Humour") and re.match(r"(?i)spectacles?|performances?", l): continue
                 return n
@@ -400,7 +406,7 @@ def scolaire(j, mn):
 def recolte(conf, auj, cache, voir=False):
     """Une salle : ([événements], compte rendu)."""
     note, t0 = [], time.time()
-    if conf.get("api"): return {"tribe": tribe, "jours": par_jour, "ical": ical, "hebdo": hebdo}[conf["api"]](conf, auj, note)
+    if conf.get("api"): return {"tribe": tribe, "jours": par_jour, "ical": ical, "hebdo": hebdo, "festival": festival}[conf["api"]](conf, auj, note)
     rx = re.compile(conf["motif"] + r"/?$"); liens = collections.OrderedDict(); cartes = {}
     adresses = []
     for g in conf["listes"]:                       # « /agenda/%Y/%m » : ce mois-ci et les suivants
@@ -458,6 +464,8 @@ def recolte(conf, auj, cache, voir=False):
             f["u"] = u; f["lu"] = auj.isoformat(); f["v"] = 3; fiches.append(f); cache[u] = f
     if not fiches: note.append("aucune fiche lisible"); return [], note
     gab = commun([f["tx"] for f in fiches], max(4, 0.5 * len(fiches))) if len(fiches) >= 6 else set()
+    phrases = collections.Counter(l for f in fiches for l in set(f["tx"].split("\n")) if len(l) > 25 and re.search(r"\d", l) and len([w for w in re.findall(r"[A-Za-zÀ-ÿ]{3,}", l) if not MOTS_DATE.fullmatch(w)]) >= 4)
+    gab |= {l for l, n in phrases.items() if n >= 4}
     segO, segT = segments([f["og"] for f in fiches]), segments([f["ti"] for f in fiches])
     freq = collections.Counter(x.lower() for f in fiches for x in {nettoie(f["og"], segO), nettoie(f["ti"], segT), *f["h1"]} if x)
     out = []
@@ -494,7 +502,7 @@ def recolte(conf, auj, cache, voir=False):
             for k in range((b - a).days + 1): E[(a + dt.timedelta(days=k), mn)] = None
         elif serie: P = [(*serie, 0)]
         if not serie and not any(mn is not None for _, mn in E):  # rien de structuré, ou une date sans heure : on lit le texte
-            s, p = seances(zone, auj, nuit)
+            s, p = seances(zone, auj, nuit, conf["cat"] in ("Théâtre", "Danse", "Humour", "Opéra", "Famille"))
             tete = lambda a: a < pos + 520
             nues = [x for x in s if x[1] is None and tete(x[3])]
             # « 05.09.2026 / 03.01.2027 » l'une sous l'autre, sans heure : une exposition court de l'une à l'autre
@@ -525,7 +533,8 @@ def recolte(conf, auj, cache, voir=False):
         etats = lambda L: {k for l in L for k, r_ in (("x", COMPLET), ("a", ANNULE)) if r_.match(l)}
         ec, ef = etats(carte.split("\n")), etats(tete_)
         if "a" in (ef if len(ef) == 1 else set()) | (ec if len(ec) == 1 else set()): continue
-        g = genre([l for l in tete_ if l not in gab or conf.get("genre_gabarit")] + carte.split("\n")[:8], conf["cat"])
+        t0_ = min(9, i0 - deb)                      # l'étiquette la plus proche du titre l'emporte
+        g = genre(sorted(((abs(k - t0_), l) for k, l in enumerate(tete_) if k != t0_ and (l not in gab or conf.get("genre_gabarit"))), key=lambda x: x[0]) + carte.split("\n")[:8], conf["cat"])
         px = next((x[3] for x in f["ld"] if x[3]), None)
         try: px = float(str(px).replace(",", ".")) if px else None
         except ValueError: px = None
@@ -702,6 +711,36 @@ def hebdo(conf, auj, note):
         for j, h_ in conf["regle"]:
             if d.weekday() == j: out.append({"n": conf["titre_hebdo"], "u": conf["listes"][0], "c": conf["cat"], "d": "%sT%s" % (d.isoformat(), h_)})
     note.append("%d dates d'après la règle affichée" % len(out)); return out, note
+
+
+_MF = "|".join(sorted(MOIS_, key=len, reverse=True))
+PERIODES = [      # l'année est obligatoire : « du 20 février au 1er mars » traîne souvent depuis l'édition précédente
+    re.compile(r"(?<!\d)(?P<d1>[0-3]?\d)(?:er|st|nd|rd|th)?\s*(?P<m1>" + _MF + r")?\.?\s*(?P<y1>20[2-3]\d)?\s*(?:-|–|—|→|>|&|,|/|au|et|to|tot|until|t/m)\s*(?:(?:[a-z]+\s+)?[0-3]?\d\s*(?:-|–|&|,|et|en|and)\s*)*(?:[a-z]+\s+)?(?P<d2>[0-3]?\d)(?:er|st|nd|rd|th)?\s+(?P<m2>" + _MF + r")\.?,?\s+(?P<y2>20[2-3]\d)(?!\d)"),
+    re.compile(r"(?<![a-z])(?P<m1>" + _MF + r")\.?\s+(?P<d1>[0-3]?\d)(?P<y1>)\s*(?:-|–|—|→|to|until)\s*(?:(?P<m2>" + _MF + r")\.?\s+)?(?P<d2>[0-3]?\d),?\s+(?P<y2>20[2-3]\d)(?!\d)")]
+
+
+def festival(conf, auj, note):
+    """Un grand rendez-vous de la ville tient souvent en une page : son nom, ses dates. On n'annonce que ce que la page écrit, année comprise."""
+    for u in conf["listes"]:
+        c, vrai, h = lire(u)
+        if c != 200: note.append("%s -> %s" % (u, c)); continue
+        m = metas(arbre(h)); t = sans_accent(re.sub(r"\s+", " ", " ; ".join([texte(arbre(re.sub(r"(?s)<(script|style).*?</\1>", "", h))), m.get("og:title", ""), m.get("og:description", ""), m.get("description", "")]))); P = []
+        for k in re.finditer(r"(?<![\d.])([0-3]?\d)\s*(?:-|–|—)\s*([0-3]?\d)[./]([01]?\d)[./](?:20)?([2-3]\d)(?!\d)", t):      # « 15—18.04.27 »
+            try: a, b = dt.date(2000 + int(k[4]), int(k[3]), int(k[1])), dt.date(2000 + int(k[4]), int(k[3]), int(k[2]))
+            except ValueError: continue
+            if 0 < (b - a).days <= conf.get("long", 45) and b >= auj: P.append((k.start(), a, b))
+        for rx in ([re.compile(conf["periode"])] if conf.get("periode") else []) + PERIODES:
+            for k in rx.finditer(t):
+                if conf.get("periode") and rx is not PERIODES[0] and rx is not PERIODES[1]: k = re.match(PERIODES[0], "%s - %s %s %s" % (k[1], k[2], k[3], k[4])) or k
+                m2 = MOIS_[k.group("m2") or k.group("m1")]; m1 = MOIS_[k.group("m1")] if k.group("m1") else m2; y2 = int(k.group("y2")); y1 = int(k.group("y1") or (y2 if m1 <= m2 else y2 - 1))
+                try: a, b = dt.date(y1, m1, int(k.group("d1"))), dt.date(y2, m2, int(k.group("d2")))
+                except ValueError: continue
+                if 0 < (b - a).days <= conf.get("long", 45) and b >= auj: P.append((k.start(), a, b))
+        if not P: note.append("aucune période à venir"); continue
+        n = collections.Counter((a, b) for _, a, b in P); a, b = max(n, key=lambda q: (n[q], -min(x[0] for x in P if x[1:] == q)))      # la plus répétée, sinon la première
+        if a > auj + dt.timedelta(days=HORIZON): note.append("du %s au %s : trop loin encore" % (a, b)); return [], note
+        return [{"n": conf["titre_hebdo"], "u": conf["listes"][0], "c": conf["cat"], "d": a.isoformat() + "T00:00", "f": b.isoformat() + "T23:59", "k": 1, "h": 0}], note
+    return [], note
 
 
 def main():
