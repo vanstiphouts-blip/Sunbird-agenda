@@ -23,7 +23,16 @@ Il n'existe pas, à Bruxelles, de source ouverte et gratuite des événements cu
 | [`analyseur.py`](analyseur.py) | dit si un nouveau site se lit, et l'inscrit (onglet **Actions → Analyser un lieu**) |
 | [`sante.py`](sante.py) | chaque lundi, compare chaque salle à son habitude et ouvre un ticket si l'une décroche |
 
-Quatre façons de lire un lieu : ses fiches (la règle), l'interface ouverte « The Events Calendar » de WordPress (`api: tribe`), un flux iCal (`api: ical`), un calendrier jour par jour (`api: jours`).
+Six façons de lire un lieu, au choix de `lieux.json` :
+
+- ses fiches, une page par événement : la règle (`listes`, `motif`) ;
+- `api: tribe`, l'interface ouverte « The Events Calendar » de WordPress ; avec `multi: true`, une compagnie qui tourne : chaque date à son adresse, et seulement en Région ;
+- `api: ical`, un flux iCal ;
+- `api: jours`, un calendrier jour par jour ;
+- `api: hebdo`, une règle écrite sur la page (« Concerts le samedi et le dimanche à 17 h ») ; elle ne vaut que tant que la page la dit (`exige`) ;
+- `api: festival`, un grand rendez-vous dont la page donne les dates ; l'année doit y être écrite, sinon on n'annonce rien.
+
+`python3 analyseur.py https://…` dit si un site se lit et propose la fiche ; `python3 recolte.py --lieu Botanique --voir` relève un seul lieu ; `python3 verif.py 80` tire quatre-vingts séances au hasard et relit leur page officielle.
 
 ## Ce qu'il s'interdit
 
