@@ -149,6 +149,8 @@ def main():
         r = compare(d, socle, avant); partis = len(r["fin"]) + len(r["attente"]) - len(avant.get("fin") or {}) - len(avant.get("attente") or {})
         if partis > 60: print(partis, "disparitions d'un coup : refusé, à regarder de près"); rate = True; continue
         import liens; print(liens.corrige(r["chg"], socle), "liens retirés ou ramenés à l'accueil"); r["chg"] = dict(sorted(r["chg"].items()))
+        v = os.path.join(ICI, "version.json")                       # { "v": "13.1", "u": "https://…" } : la dernière version de l'app, pour ceux qui ne savent pas qu'elle existe
+        if os.path.exists(v): r["app"] = json.load(open(v, encoding="utf-8"))
         json.dump(r, open(f, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
         print("socle", socle["le"], "relevé", r["le"], ":", len(r["chg"]), "fiches changées,", len(r["fin"]), "disparues,", len(r["neuf"]), "nouvelles,", len(r["attente"]), "en attente ;", round(os.path.getsize(f) / 1000, 1), "Ko")
     sys.exit(1 if rate else 0)
