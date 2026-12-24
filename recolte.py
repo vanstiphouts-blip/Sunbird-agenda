@@ -75,6 +75,11 @@ def permis(url):
     return True if v is None else False if v == "non" else v.can_fetch(UA, url)
 
 
+def ascii_(u):
+    """« /activité/zen » : une adresse ne voyage qu'en ASCII ; sans cela la page n'était jamais ouverte."""
+    return urllib.parse.quote(u, safe="%/:=&?~#+!$,;'@()*[]")
+
+
 def lire(url):
     """(code, adresse finale, page). -1 : robots.txt l'interdit. -2 : la page est un défi anti-robot."""
     if not permis(url): return -1, url, ""
@@ -411,7 +416,7 @@ def recolte(conf, auj, cache, voir=False):
                 except ValueError: continue
                 q = urllib.parse.urlparse(y)
                 if q.netloc.replace("www.", "") != hote or not rx.match(urllib.parse.unquote(q.path)) or (conf.get("sauf") and re.search(conf["sauf"], q.path)): continue
-                y = q._replace(fragment="", query=q.query if conf.get("requete") else "").geturl()
+                y = ascii_(q._replace(fragment="", query=q.query if conf.get("requete") else "").geturl())
                 e, t = a, ""
                 for _ in range(6):                  # la carte autour du lien : son texte sert de recours
                     t = texte(e)
@@ -479,7 +484,7 @@ def recolte(conf, auj, cache, voir=False):
             tete = lambda a: a < pos + 520
             nues = [x for x in s if x[1] is None and tete(x[3])]
             # « 05.09.2026 / 03.01.2027 » l'une sous l'autre, sans heure : une exposition court de l'une à l'autre
-            if len(nues) >= 2 and 5 < (nues[1][0] - nues[0][0]).days < 550 and nues[1][3] - nues[0][3] < 40 and not re.search(r"[a-zA-Z]{4}", re.sub(MOTS_DATE, "", zone[nues[0][3]:nues[1][3]])) and (conf["cat"] == "Expo" or (nues[1][0] - nues[0][0]).days > 45):
+            if (len(nues) == 2 or len(nues) > 2 and nues[2][3] - nues[1][3] > 60) and 5 < (nues[1][0] - nues[0][0]).days < 550 and nues[1][3] - nues[0][3] < 40 and not re.search(r"[a-zA-Z]{4}", re.sub(MOTS_DATE, "", zone[nues[0][3]:nues[1][3]])) and (conf["cat"] == "Expo" or (nues[1][0] - nues[0][0]).days > 45):
                 P.append((nues[0][0], nues[1][0], None, nues[0][3])); s = [x for x in s if x not in nues[:2]]
             for j, mn, fi, a, po in s:
                 if mn is not None or tete(a):
@@ -488,7 +493,7 @@ def recolte(conf, auj, cache, voir=False):
             P += [x for x in p if tete(x[3]) or x[2] is not None]
         if not E and not P:
             s, p = seances(carte, auj, nuit); E.update({(j, mn): fi for j, mn, fi, a, po in s}); P += p
-        if E and not P and len({j for j, _ in E if j >= bas}) <= 3 and all(mn is None for _, mn in E):
+        if E and not P and len({j for j, _ in E if j >= bas}) <= 14 and all(mn is None for _, mn in E):
             q = heure_seule(zone)
             if q is not None: E = {(j, q): None for j, _ in E}
         # la même date avec et sans heure : celle qui a l'heure l'emporte

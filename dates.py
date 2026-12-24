@@ -77,6 +77,18 @@ JUSQUE = re.compile(r"(?:jusqu'?\s?(?:au|a)|until|till|through|t/m|tot(?: en met
 FINS = re.compile(r"^\s*(?:-|–|—|→|>|a|au|to|tot|until|jusqu'a)\s*$")
 
 
+# « Fermé le 25 décembre et le 1er janvier », « sauf le 12 mars », « Le 1er mai : fermé » : ces dates-là disent quand il n'y a rien
+_DATEMOTS = r"(?:[ \t,;:&+/'-]|\b(?:le|les|l|la|du|au|aux|de|des|d|et|en|ou|and|the|on|op|van|tot|t/m|to|from|a|at|om|jours?|feries?|public|holidays?|feestdag(?:en)?|exceptionnel(?:le)?(?:ment)?|aussi|egalement|inclus|compris|y)\b|(?<![a-z])(?:" + _J + r")s?(?![a-z])|(?<![a-z])(?:" + _M + r")(?![a-z])|\b20[2-3]\d\b|\b[0-3]?\d[./][01]?\d(?:[./]\d{2,4})?\b|\b\d{1,2}(?:er|e|st|nd|rd|th)?\b(?:\s?[h:u]\s?(?:\d{2})?)?|\b\d{1,2}[h:u]\d{0,2}\b)"
+FERMES = re.compile(r"(?<![a-z])(?:ferme(?:s|e|es|ture|tures)?|gesloten|closed|sauf|excepte|except|hormis|a l'exception|behalve|uitgezonderd|no (?:show|performance)s?|geen voorstelling(?:en)?|pas de (?:representation|seance|visite|concert|spectacle)s?)(?![a-z])" + _DATEMOTS + r"+")
+FERMEA = re.compile(r"(?:(?<=\n)|(?<=[.;] )|^)" + _DATEMOTS + r"{3,}(?:ferme(?:s|e|es|ture)?|gesloten|closed)(?=\s*(?:$|[.;)\n]))")
+
+
+def sans_fermetures(t):
+    """Efface les jours de fermeture sans déplacer le reste du texte."""
+    for rx in (FERMES, FERMEA): t = rx.sub(lambda m: re.sub(r"\d", " ", m.group(0)), t)
+    return t
+
+
 def heures(z):
     """Les heures d'un morceau de texte : [(position, minutes, est une ouverture de portes, est une fin)]."""
     out, prec = [], None
@@ -119,7 +131,7 @@ def _g(m, k):
 
 def dates(texte, auj):
     """[(début, fin de l'écriture, date de début, date de fin ou None)] dans l'ordre du texte."""
-    t = re.sub(r"(?<=[a-z])\.-(?=\d)", ". ", sans_accent(texte)); pris = [False] * len(t); out = []      # « sam.-06.02.2027 »
+    t = sans_fermetures(re.sub(r"(?<=[a-z])\.-(?=\d)", ". ", sans_accent(texte))); pris = [False] * len(t); out = []      # « sam.-06.02.2027 »
     for genre, rx in MOTIFS:
         for m in rx.finditer(t):
             a, b = m.span()
@@ -288,7 +300,10 @@ if __name__ == "__main__":
          ("11.01.27 - 20:30", "2027-01-11 20:30"), ("sam 5.09\nà partir de 10h00", ""), ("Fri 22/1\nSun 24/1", "2027-01-22|2027-01-24"),
          ("26.12.26", "2026-12-26"), ("dimanche 27 décembre 2026 à 15h", "2026-12-27 15:00"), ("Prix : 12.50 € ou 10.00", ""), ("Durée 1.10 h", ""),
          ("le 12 et 14 mars 2027", "2027-03-12|2027-03-14"), ("December 31, 2026 | 9pm", "2026-12-31 21:00"), ("vr 15 januari 2027, 20u30", "2027-01-15 20:30"),
-         ("1er janvier 2027", "2027-01-01"), ("en 2026-2027", ""), ("mar. 12 janvier 2027 — 20h15", "2027-01-12 20:15"), ("T +32(0) 2 374 64 84", ""), ("2026-12-26T20:30:00", "2026-12-26 20:30")]
+         ("1er janvier 2027", "2027-01-01"), ("en 2026-2027", ""), ("mar. 12 janvier 2027 — 20h15", "2027-01-12 20:15"), ("T +32(0) 2 374 64 84", ""), ("2026-12-26T20:30:00", "2026-12-26 20:30"),
+         ("Fermé le 25 décembre et le 1er janvier. Fermeture à 16h les 24 et 31 décembre.", ""), ("Le dimanche 3 janvier, l'entrée est gratuite. Fermé le lundi 4 janvier.", "2027-01-03"),
+         ("du 3 au 20 mars 2027, sauf le 12 mars", "2027-03-03>2027-03-20"), ("25/12/2026 : gesloten\nvr 15 januari 2027, 20u30", "2027-01-15 20:30"), ("Closed on 25 December and 1 January", ""),
+         ("Du 12 mars au 3 avril 2027, fermé le lundi", "2027-03-12>2027-04-03"), ("Fermé le lundi\nsamedi 16 janvier 2027 à 20h", "2027-01-16 20:00"), ("Le 1er mai 2027 : fermé.", "")]
     def ecrit(s, p):
         f = lambda x: "%02d:%02d" % (x // 60, x % 60)
         return "|".join(["%s>%s" % (a, b) + (" " + f(m) if m is not None else "") for a, b, m, _ in p] + [str(d) + (" " + f(m) if m is not None else "") + ("-" + f(e) if e is not None else "") + ("p" if o else "") for d, m, e, _, o in s])

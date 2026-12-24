@@ -447,7 +447,7 @@
    "https://trainworld.be/fr/agenda/",
    "https://trainworld.be/fr/expos-train-world/"
   ],
-  "motif": "/fr/(expo|activit[ée]|activiteit)/[^/]+"
+  "motif": "/fr/(expo|activit(é|%C3%A9|%c3%a9|e|eit))/[^/?]+"
  },
  {
   "nom": "Design Museum Brussels",
@@ -898,7 +898,7 @@
    "https://historia.europa.eu/fr/exhibitions-events/events",
    "https://historia.europa.eu/fr/exhibitions-events/temporary-exhibitions"
   ],
-  "motif": "/fr/exhibitions-events/(events|temporary-exhibitions)/[^/]+"
+  "motif": "/fr/(exhibitions-events|expositions-et-evenements)/(events|evenements|temporary-exhibitions|expositions-temporaires)/[^/?]+"
  },
  {
   "nom": "BELvue",
@@ -910,7 +910,8 @@
    "https://www.belvue.be/fr/musee/activites",
    "https://www.belvue.be/fr/musee/expos-temporaires"
   ],
-  "motif": "/fr/mus[^/]*/(activites|expos-temporaires)/[^/]+"
+  "motif": "/fr/(activities|mus[^/]*/(activites|expos-temporaires)|exhibitions?)/[^/?]+",
+  "sauf": "scolaire"
  },
  {
   "nom": "Brussels Museums",
