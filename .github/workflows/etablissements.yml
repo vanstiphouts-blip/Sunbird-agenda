@@ -1,0 +1,34 @@
+name: Fiches des bars et restaurants
+
+# Une seule question par nuit à OpenStreetMap, à une heure creuse : qu'est-ce qui a changé depuis la dernière version de l'app ?
+on:
+  schedule:
+    - cron: "43 2 * * *"      # 02:43 UTC, avant le relevé de l'agenda
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: agenda
+  cancel-in-progress: false
+
+jobs:
+  comparer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Comparer
+        run: python3 etablissements.py
+      - name: Publier
+        run: |
+          git config user.name  "releve-agenda"
+          git config user.email "releve-agenda@users.noreply.github.com"
+          git add etablissements.json
+          git diff --cached --quiet && echo "rien de neuf" && exit 0
+          git commit -m "Fiches du $(date -u +%Y-%m-%d)"
+          git pull --rebase --quiet && git push

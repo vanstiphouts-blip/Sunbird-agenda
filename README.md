@@ -22,6 +22,7 @@ Il n'existe pas, à Bruxelles, de source ouverte et gratuite des événements cu
 | [`rendu.js`](rendu.js) | ouvre dans un navigateur les rares listes qui ne se remplissent qu'à l'affichage |
 | [`analyseur.py`](analyseur.py) | dit si un nouveau site se lit, et l'inscrit (onglet **Actions → Analyser un lieu**) |
 | [`sante.py`](sante.py) | chaque lundi, compare chaque salle à son habitude et ouvre un ticket si l'une décroche |
+| [`etablissements.py`](etablissements.py) | chaque nuit, ce qui a changé dans les bars, cafés et restaurants (horaires, terrasses, fermetures, ouvertures) → [`etablissements.json`](etablissements.json), © contributeurs OpenStreetMap, ODbL |
 
 Six façons de lire un lieu, au choix de `lieux.json` :
 
