@@ -35,7 +35,7 @@ import urllib.robotparser
 
 import lxml.html
 
-from adresse import cherche
+from adresse import cherche, situe
 from dates import heure_seule, sans_accent, seances
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -121,6 +121,12 @@ def arbre(h):
         if not isinstance(e.tag, str):            # commentaires, instructions
             _ote(e)
     return d
+
+
+def socle(d, u):
+    """<base href> : le point d'où partent les liens relatifs d'une page. L'ignorer fabrique des adresses qui n'existent pas."""
+    b = d.find(".//base")
+    return urllib.parse.urljoin(u, b.get("href") or "") if b is not None else u
 
 
 def _ote(e):
@@ -257,6 +263,8 @@ def propre(t):
     t = re.sub(r"\s*(?:[–—-]\s*)?\(?\d{4}-\d\d-\d\d \d\d:\d\d\)?$", "", t)
     t = re.sub(r"\s*(?:\(?en concert\)? )?(?:à|@|in) (?:Bruxelles|Brussels?)$", "", t, flags=re.I)
     t = re.sub(r"^\*?en scolaire\*?\s*", "", t, flags=re.I)
+    t = re.sub(r"\s*\(\d{1,2}(?:er)?\s+(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre)(?:\s+20\d\d)?\)", "", t, flags=re.I)      # « Ciné-concert (27 décembre 2026) - … »
+    t = re.sub(r"^shows?\s*:\s*", "", t, flags=re.I)
     return casse(t.strip(" -–—|·•★*").strip())
 
 
@@ -312,9 +320,9 @@ def lit_fiche(url, h, conf, auj):
             if t == "header" and e.find(".//h1") is not None: continue
             _ote(e)
     # une vignette vers une AUTRE fiche porte une autre date : elle part, avec sa carte
-    motif = re.compile(conf["motif"] + r"/?$"); moi = chemin(url)
+    motif = re.compile(conf["motif"] + r"/?$"); moi = chemin(url); pied = socle(d, url)
     for a in list(corps.iter("a")):
-        c = chemin(urllib.parse.urljoin(url, a.get("href") or ""))
+        c = chemin(urllib.parse.urljoin(pied, a.get("href") or ""))
         if a.getparent() is None or not motif.match(c) or c.rstrip("/") == moi.rstrip("/"): continue
         e = a
         while e.getparent() is not None and e.getparent() is not corps:
@@ -365,7 +373,8 @@ def titre(f, segO, segT, freq, conf):
     og, ti = nettoie(f["og"], segO), nettoie(f["ti"], segT)
     ok = lambda x: x and len(x) > 1 and not DATE_SEULE.match(x) and freq.get(x.lower(), 0) < 3
     hs = [x for x in f["h1"] if ok(x)]
-    if f["ld"] and ok(f["ld"][0][0]): return f["ld"][0][0]
+    n0 = nettoie(f["ld"][0][0], segO | segT) if f["ld"] else ""
+    if ok(n0): return n0
     for h in hs:
         for x in (og, ti):
             if not ok(x): continue
@@ -391,7 +400,7 @@ def scolaire(j, mn):
 def recolte(conf, auj, cache, voir=False):
     """Une salle : ([événements], compte rendu)."""
     note, t0 = [], time.time()
-    if conf.get("api"): return {"tribe": tribe, "jours": par_jour, "ical": ical}[conf["api"]](conf, auj, note)
+    if conf.get("api"): return {"tribe": tribe, "jours": par_jour, "ical": ical, "hebdo": hebdo}[conf["api"]](conf, auj, note)
     rx = re.compile(conf["motif"] + r"/?$"); liens = collections.OrderedDict(); cartes = {}
     adresses = []
     for g in conf["listes"]:                       # « /agenda/%Y/%m » : ce mois-ci et les suivants
@@ -407,12 +416,12 @@ def recolte(conf, auj, cache, voir=False):
             if c != 200: note.append("%s -> %s" % (u, {-1: "robots.txt l'interdit", -2: "défi anti-robot", 0: "injoignable"}.get(c, c))); break
             d = arbre(h); neuf = 0
             if d is None: break
-            hote = urllib.parse.urlparse(vrai).netloc.replace("www.", "")
+            hote = urllib.parse.urlparse(vrai).netloc.replace("www.", ""); pied = socle(d, vrai)
             if conf.get("json_liens"):              # la page porte la liste complète dans son champ de recherche
                 for y in dict.fromkeys(x.replace("\\/", "/") for x in re.findall(conf["json_liens"], h)):
                     if y not in liens: liens[y] = 1; cartes.setdefault(y, ""); neuf += 1
             for a in d.iter("a"):
-                try: y = urllib.parse.urljoin(vrai, (a.get("href") or "").strip())
+                try: y = urllib.parse.urljoin(pied, (a.get("href") or "").strip())
                 except ValueError: continue
                 q = urllib.parse.urlparse(y)
                 if q.netloc.replace("www.", "") != hote or not rx.match(urllib.parse.unquote(q.path)) or (conf.get("sauf") and re.search(conf["sauf"], q.path)): continue
@@ -479,7 +488,12 @@ def recolte(conf, auj, cache, voir=False):
                 if mn == 0: mn = None
                 if fi and (fi - j0).days > 1: P.append((j0, fi, mn, 0))
                 else: E[(j0, mn)] = None
-        if not any(mn is not None for _, mn in E):  # rien de structuré, ou une date sans heure : on lit le texte
+        serie = next(((a, b, mn) for a, b, mn, _ in P if mn is not None), None) if f["ld"] else None
+        if serie and (serie[1] - serie[0]).days <= 3:       # trois soirs de suite ; au-delà, on ne sait pas quels jours sont relâche : la période suffit
+            a, b, mn = serie; P = []
+            for k in range((b - a).days + 1): E[(a + dt.timedelta(days=k), mn)] = None
+        elif serie: P = [(*serie, 0)]
+        if not serie and not any(mn is not None for _, mn in E):  # rien de structuré, ou une date sans heure : on lit le texte
             s, p = seances(zone, auj, nuit)
             tete = lambda a: a < pos + 520
             nues = [x for x in s if x[1] is None and tete(x[3])]
@@ -499,6 +513,8 @@ def recolte(conf, auj, cache, voir=False):
         # la même date avec et sans heure : celle qui a l'heure l'emporte
         avec = {j for j, mn in E if mn is not None}
         E = {k: v for k, v in E.items() if k[1] is not None or k[0] not in avec}
+        if conf["cat"] != "Soirée":
+            tard = {j for j, mn in E if mn is not None and mn >= 600}; E = {k: v for k, v in E.items() if not (k[1] is not None and k[1] < 530 and k[0] in tard)}
         if conf.get("ecoles"): E = {k: v for k, v in E.items() if not scolaire(*k)}
         fut = sorted((k for k in E if bas <= k[0] <= haut), key=lambda k: (k[0], k[1] or 0))
         P = [p for p in P if p[1] >= bas and p[0] <= haut]
@@ -516,7 +532,7 @@ def recolte(conf, auj, cache, voir=False):
         if px is None or px > 250: px = prix(garde[:120])
         elif px == int(px): px = int(px)
         ti = propre(ti)
-        if not ti or FERME.match(ti) or REBUT.match(ti): continue
+        if not ti or FERME.match(ti) or REBUT.match(ti) or re.search(r"(?i)[(\[–—-]\s*(?:\w+\s+)?(?:annul[ée]e?s?|report[ée]e?s?|cancell?ed|geannuleerd)\b", ti): continue
         a_ = [int(x) for x in re.findall(r"(?<![\d(])(20[12]\d)(?!\d)", ti)]
         if a_ and max(a_) < auj.year - (1 if auj.month < 7 else 0): continue          # « Festival 2019 »
         # une nuit à cheval sur deux dates est une seule soirée, pas une période
@@ -579,6 +595,12 @@ def recolte(conf, auj, cache, voir=False):
     for e in out:
         k = (sans_accent(e["n"])[:40], e["d"])
         if e["n"] and k not in vus: vus.add(k); net.append(e)
+    # « Expat Cinema : La bola negra » et « La bola negra », même salle, même heure : une seule séance
+    heure = collections.defaultdict(list)
+    for e in net:
+        if e.get("h") != 0: heure[e["d"]].append(e)
+    double = {id(x) for l in heure.values() for x in l for y in l if x is not y and len(y["n"]) > 5 and len(x["n"]) > len(y["n"]) and x.get("l") == y.get("l") and re.search(r"[:–—-]\s*" + re.escape(sans_accent(y["n"])) + "$", sans_accent(x["n"]))}
+    net = [e for e in net if id(e) not in double]
     note.append("%d fiches, %d datées, %.0f s" % (len(fiches), len({e["u"] for e in net}), time.time() - t0))
     return net, note
 
@@ -652,11 +674,34 @@ def tribe(conf, auj, note):
             px = prix([_html.unescape(e.get("cost") or "")]);
             if px is not None: x["p"] = px
             v = e.get("venue") or {}
-            if isinstance(v, dict) and v.get("geo_lat") and v.get("geo_lng"): x["l"] = [round(float(v["geo_lat"]), 6), round(float(v["geo_lng"]), 6)]
+            if conf.get("multi"):                  # une compagnie qui tourne : l'adresse de chaque date, et seulement en Région
+                v = v if isinstance(v, dict) else {}; cp = str(v.get("zip") or "").strip(); ad = _html.unescape(str(v.get("address") or "")).strip()
+                if not re.fullmatch(r"1[0-2]\d0", cp) or not ad: continue
+                m = re.match(r"(\d+\w?)\s*,?\s+(\D.*)$", ad); ad = "%s %s" % (m.group(2), m.group(1)) if m else ad      # « 153 avenue Emile Max »
+                q = situe(re.sub(r"[\s,]+(\d+)\s*\w?$", "", ad), (re.search(r"(\d+)\s*\w?$", ad) or [0, "1"])[1], cp)
+                if not q: continue
+                nl = _html.unescape(str(v.get("venue") or conf["nom"])).strip(); x["l"] = [q[0], q[1], None]; x["_s"] = court(nl[0].upper() + nl[1:]); x["_a"] = "%s, %s" % (ad[0].upper() + ad[1:], cp)
+                if conf["nom"].lower() not in x["n"].lower(): x["n"] = "%s, %s" % (conf["nom"], x["n"])      # « Les Planches », seul, ne dit pas ce qu'on va voir
+            elif isinstance(v, dict) and v.get("geo_lat") and v.get("geo_lng"): x["l"] = [round(float(v["geo_lat"]), 6), round(float(v["geo_lng"]), 6)]
             out.append(x)
         if p >= int(j.get("total_pages") or 1): break
         p += 1
     note.append("%d par l'interface" % len(out)); return out, note
+
+
+def hebdo(conf, auj, note):
+    """« Concerts le samedi et le dimanche à 17 h » : une règle écrite sur la page officielle, valable tant que la page la dit."""
+    c, _, h = lire(conf["listes"][0])
+    if c != 200: note.append("%s -> %s" % (conf["listes"][0], c)); return [], note
+    t = re.sub(r"\s+", " ", texte(arbre(re.sub(r"(?s)<(script|style).*?</\1>", "", h))))
+    if not re.search(conf["exige"], t, re.I): note.append("la règle n'est plus écrite sur la page"); return [], note
+    out = []
+    for k in range(conf.get("jours", 45)):
+        d = auj + dt.timedelta(days=k)
+        if (d.month, d.day) in ((12, 24), (12, 25), (12, 31), (1, 1)): continue
+        for j, h_ in conf["regle"]:
+            if d.weekday() == j: out.append({"n": conf["titre_hebdo"], "u": conf["listes"][0], "c": conf["cat"], "d": "%sT%s" % (d.isoformat(), h_)})
+    note.append("%d dates d'après la règle affichée" % len(out)); return out, note
 
 
 def main():

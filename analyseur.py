@@ -44,16 +44,18 @@ def analyse(url, nom, cat, voir=print):
         conf = dict(base, listes=[racine], motif="-", api="tribe"); ev, _ = essaie(conf, auj, {})
         if len(ev) >= 3: return 0, "interface ouverte de WordPress", (conf, ev), texte
     pages = [vrai]
-    for a in R.arbre(h).iter("a"):
-        y = urllib.parse.urljoin(vrai, a.get("href") or ""); q = urllib.parse.urlparse(y)
+    d0 = R.arbre(h); pied = R.socle(d0, vrai)
+    for a in d0.iter("a"):
+        y = urllib.parse.urljoin(pied, a.get("href") or ""); q = urllib.parse.urlparse(y)
         if y.startswith(racine) and PAGES.search(q.path) and not VIDE.search(q.path) and q.path.count("/") <= 3 and y.split("#")[0] not in pages: pages.append(y.split("#")[0])
     best, cache = None, {}
     for p in pages[:9]:
         c, v, h = (200, vrai, h) if p == vrai else R.lire(p)
         if c != 200: continue
         fam = collections.defaultdict(set)
-        for a in R.arbre(h).iter("a"):
-            q = urllib.parse.urlparse(urllib.parse.urljoin(v, a.get("href") or ""))
+        dp = R.arbre(h); pied = R.socle(dp, v)
+        for a in dp.iter("a"):
+            q = urllib.parse.urlparse(urllib.parse.urljoin(pied, a.get("href") or ""))
             if q.netloc.replace("www.", "") != urllib.parse.urlparse(vrai).netloc.replace("www.", "") or re.search(r"\.(pdf|jpe?g|png|svg|zip)$", q.path, re.I): continue
             s = [x for x in urllib.parse.unquote(q.path).split("/") if x]
             if not s or VIDE.search(q.path): continue

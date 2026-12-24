@@ -1092,5 +1092,202 @@
   ],
   "motif": "/fr/events/event/[^/]+",
   "alias": "Maison Autrique"
+ },
+ {
+  "nom": "Jazz Station",
+  "cat": "Concert",
+  "rue": "Chaussée de Louvain 193, 1210",
+  "lat": 50.850505,
+  "lon": 4.38034,
+  "listes": [
+   "https://club.jazzstation.be/notre-programme/agenda/"
+  ],
+  "motif": "/evenement/[^/]+"
+ },
+ {
+  "nom": "Art Base",
+  "cat": "Concert",
+  "rue": "Rue des Sables 29, 1000",
+  "lat": 50.850898,
+  "lon": 4.359763,
+  "listes": [
+   "https://www.art-base.be"
+  ],
+  "motif": "-",
+  "api": "tribe"
+ },
+ {
+  "nom": "Conservatoire royal de Bruxelles",
+  "cat": "Concert",
+  "rue": "Rue de la Régence 30, 1000",
+  "lat": 50.839394,
+  "lon": 4.355747,
+  "listes": [
+   "https://www.conservatoire.be/evenements/"
+  ],
+  "motif": "/evenements/[^/]+"
+ },
+ {
+  "nom": "La Maison qui chante",
+  "cat": "Famille",
+  "rue": "Rue du Viaduc 122, 1050",
+  "lat": 50.83481,
+  "lon": 4.373238,
+  "listes": [
+   "https://www.lamaisonquichante.be/saison-2026-2027"
+  ],
+  "motif": "/(?!saison-|contact|la-maison|presse|en-pratique|archives)[^/]+"
+ },
+ {
+  "nom": "Le Jardin de ma Sœur",
+  "cat": "Théâtre",
+  "rue": "Rue du Grand Hospice 54, 1000",
+  "lat": 50.853525,
+  "lon": 4.347365,
+  "listes": [
+   "https://www.lejardindemasoeur.be/jardinevents"
+  ],
+  "motif": "/jardinevents/\\d+/\\d+/\\d+/[^/]+"
+ },
+ {
+  "nom": "La Tricoterie",
+  "cat": "Rencontre",
+  "rue": "Rue Théodore Verhaegen 158, 1060",
+  "lat": 50.830284,
+  "lon": 4.336758,
+  "listes": [
+   "https://www.tricoterie.be/fr/agenda/l-agenda-culturel/?lang=fr",
+   "https://www.tricoterie.be/fr/agenda/l-agenda-culturel/?lang=fr&archives=%Y-%m-01"
+  ],
+  "motif": "/fr/agenda/l-agenda-culturel/(?:[^/]+/)*[^/]+",
+  "sauf": "nos-pass|page-du-site",
+  "requete": true
+ },
+ {
+  "nom": "Les Ateliers Claus",
+  "cat": "Concert",
+  "rue": "Rue Crickx 15, 1060",
+  "lat": 50.827768,
+  "lon": 4.338945,
+  "listes": [
+   "https://www.lesateliersclaus.com/salon",
+   "https://www.lesateliersclaus.com/dome"
+  ],
+  "motif": "/event/[^/]+"
+ },
+ {
+  "nom": "Maison de la Création",
+  "cat": "Rencontre",
+  "rue": "Place Emile Bockstael 1, 1020",
+  "lat": 50.876619,
+  "lon": 4.347864,
+  "listes": [
+   "https://www.maisondelacreation.org/fr/evenements"
+  ],
+  "motif": "/fr/programmation/evenements/[^/]+",
+  "salles": {
+   "MC NOH": [
+    50.894094,
+    4.384871,
+    "MC NOH"
+   ],
+   "MC Gare": [
+    50.877689,
+    4.354842,
+    "MC Gare"
+   ],
+   "MC Cit[ée] Mod[èe]le": [
+    50.894859,
+    4.324134,
+    "MC Cité Modèle"
+   ]
+  }
+ },
+ {
+  "nom": "What The Fun",
+  "cat": "Humour",
+  "rue": "Avenue Emile Max 153, 1030",
+  "lat": 50.85132,
+  "lon": 4.398744,
+  "listes": [
+   "https://www.whatthefun.be"
+  ],
+  "motif": "-",
+  "api": "tribe",
+  "multi": true
+ },
+ {
+  "nom": "L'Archiduc",
+  "cat": "Concert",
+  "rue": "Rue Antoine Dansaert 6, 1000",
+  "lat": 50.849012,
+  "lon": 4.347523,
+  "listes": [
+   "https://archiduc.com/fr/"
+  ],
+  "motif": "-",
+  "api": "hebdo",
+  "exige": "chaque samedi et chaque dimanche à 17 ?h",
+  "regle": [
+   [
+    5,
+    "17:00"
+   ],
+   [
+    6,
+    "17:00"
+   ]
+  ],
+  "titre_hebdo": "Concert de jazz à L'Archiduc"
+ },
+ {
+  "nom": "Comedy Ket",
+  "cat": "Humour",
+  "rue": "Rue Haute 204, 1000",
+  "lat": 50.837425,
+  "lon": 4.349232,
+  "listes": [
+   "https://www.comedyket.be"
+  ],
+  "motif": "-",
+  "api": "tribe"
+ },
+ {
+  "nom": "Cinéma Palace",
+  "cat": "Cinéma",
+  "rue": "Boulevard Anspach 85, 1000",
+  "lat": 50.847771,
+  "lon": 4.348702,
+  "listes": [
+   "https://www.cinema-palace.be/"
+  ],
+  "motif": "/(?:[a-z]{2}/)?activities/[^/]+",
+  "sauf": "scolaire|school"
+ },
+ {
+  "nom": "Cinéma Galeries",
+  "cat": "Cinéma",
+  "rue": "Galerie de la Reine 26, 1000",
+  "lat": 50.84744,
+  "lon": 4.354609,
+  "listes": [
+   "https://galeries.be/fr/category/programmation/a-laffiche?events",
+   "https://galeries.be/fr/category/a-venir/?events",
+   "https://galeries.be/fr/category/evenements/",
+   "https://galeries.be/fr/category/expo/"
+  ],
+  "motif": "/fr/(?!category|comments|boutique|feed|club-kid)[^/]+",
+  "sauf": "scolaire|school"
+ },
+ {
+  "nom": "Théâtre du Peruchet",
+  "cat": "Famille",
+  "rue": "Avenue de la Forêt 50, 1000",
+  "lat": 50.801893,
+  "lon": 4.392587,
+  "listes": [
+   "https://theatreperuchet.be/programme/"
+  ],
+  "motif": "/(?!programme|contact|nl|fr|en|musee|museum|theatre|reserv|tarif|info|histoire|about|home)[^/]+"
  }
 ]

@@ -70,7 +70,7 @@ MOTIFS = [
     ("s", re.compile(r"(?<![\d./:,€-])(?P<d1>[1-9])/(?P<n1>0[1-9]|1[0-2])(?=\s*[:\n•–-]\s*\d{1,2}\s?[h:u])")),
     ("s", re.compile(r"(?<![\d./:,€-])(?<!€ )(?P<d1>[0-3]\d)[./](?P<n1>0[1-9]|1[0-2])(?![\d.,/%:]*\d)(?!\s*(?:€|eur|km|m\b|%|ans))")),
 ]
-HEURE = re.compile(r"(?<![\d.,:/€-])(?P<h>[01]?\d|2[0-3])\s?(?:(?P<s>[h:u])\s?(?P<m>[0-5]\d)?(?!\d)(?:\s?(?P<ap>am|pm|a\.m|p\.m))?|(?P<ap2>am|pm)(?![a-z]))(?![a-z]{2})")
+HEURE = re.compile(r"(?<![\d.,:/€-])(?P<h>[01]?\d|2[0-3])\s?(?:(?P<s>[h:u])(?:[ \t]?(?P<m>[0-5]\d)(?!\s?(?:€|eur\b|min)))?(?!\d)(?:\s?(?P<ap>am|pm|a\.m|p\.m))?|(?P<ap2>am|pm)(?![a-z]))(?![a-z]{2})")
 HEUREP = re.compile(r"(?<![\d.,:/€-])(?P<h>1?\d|2[0-3])\.(?P<m>[0-5]\d)\s?(?P<ap>am|pm)?(?![\d./])")
 PORTES = re.compile(r"(porte|door|deur|ouverture|accueil|onthaal|opening|bar des|billetterie|box ?office|caisse|foyer|restaurant|introduction|inleiding|avant[- ]propos|rencontre|liste d'attente|expo)[^\n\d]{0,24}$")
 JUSQUE = re.compile(r"(?:jusqu'?\s?(?:au|a)|until|till|through|t/m|tot(?: en met)?|thru|prolonge\w* (?:jusqu'au|au))\s*(?:le\s*)?(?:(?:" + _J + r")\.?\s*)?$")
@@ -131,7 +131,7 @@ def _g(m, k):
 
 def dates(texte, auj):
     """[(début, fin de l'écriture, date de début, date de fin ou None)] dans l'ordre du texte."""
-    t = sans_fermetures(re.sub(r"(?<=[a-z])\.-(?=\d)", ". ", sans_accent(texte))); pris = [False] * len(t); out = []      # « sam.-06.02.2027 »
+    t = sans_fermetures(re.sub(r"(?<=20[2-3]\d) 00:00(?=\s*(?:>|-|–|→|au|to|tot|\n|$))", "      ", re.sub(r"(?<=[a-z])\.-(?=\d)", ". ", sans_accent(texte)))); pris = [False] * len(t); out = []      # « sam.-06.02.2027 »
     for genre, rx in MOTIFS:
         for m in rx.finditer(t):
             a, b = m.span()
@@ -202,6 +202,7 @@ def zones_scolaires(t):
             elif PUBL.match(l) and dans is not None: z.append((dans, p)); dans = None
         p += len(l) + 1
     if dans is not None: z.append((dans, min(p, dans + 500)))
+    for m in re.finditer(r"(?i)\b(?:repr[ée]sentations?|s[ée]ances?|matin[ée]es?|voorstellingen)\s+(?:scolaires?|en scolaire|pour (?:les )?[ée]coles)\b[^\n.;]{0,160}", t): z.append(m.span())      # « Séances scolaires le lun 8 février à 10h et 13h30 », dans une phrase
     return z
 
 
@@ -303,7 +304,9 @@ if __name__ == "__main__":
          ("1er janvier 2027", "2027-01-01"), ("en 2026-2027", ""), ("mar. 12 janvier 2027 — 20h15", "2027-01-12 20:15"), ("T +32(0) 2 374 64 84", ""), ("2026-12-26T20:30:00", "2026-12-26 20:30"),
          ("Fermé le 25 décembre et le 1er janvier. Fermeture à 16h les 24 et 31 décembre.", ""), ("Le dimanche 3 janvier, l'entrée est gratuite. Fermé le lundi 4 janvier.", "2027-01-03"),
          ("du 3 au 20 mars 2027, sauf le 12 mars", "2027-03-03>2027-03-20"), ("25/12/2026 : gesloten\nvr 15 januari 2027, 20u30", "2027-01-15 20:30"), ("Closed on 25 December and 1 January", ""),
-         ("Du 12 mars au 3 avril 2027, fermé le lundi", "2027-03-12>2027-04-03"), ("Fermé le lundi\nsamedi 16 janvier 2027 à 20h", "2027-01-16 20:00"), ("Le 1er mai 2027 : fermé.", "")]
+         ("Du 12 mars au 3 avril 2027, fermé le lundi", "2027-03-12>2027-04-03"), ("Fermé le lundi\nsamedi 16 janvier 2027 à 20h", "2027-01-16 20:00"), ("Le 1er mai 2027 : fermé.", ""),
+         ("Mardi 19 janvier 2027\n20h\n20 € / 15€", "2027-01-19 20:00"), ("10 février 2027 00:00 > 14 février 2027 00:00", "2027-02-10>2027-02-14"),
+         ("Séances scolaires le lun 8 février à 10h et 13h30, et le mer 10 février à 10h", "")]
     def ecrit(s, p):
         f = lambda x: "%02d:%02d" % (x // 60, x % 60)
         return "|".join(["%s>%s" % (a, b) + (" " + f(m) if m is not None else "") for a, b, m, _ in p] + [str(d) + (" " + f(m) if m is not None else "") + ("-" + f(e) if e is not None else "") + ("p" if o else "") for d, m, e, _, o in s])
