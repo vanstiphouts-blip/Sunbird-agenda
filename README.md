@@ -36,6 +36,10 @@ Six façons de lire un lieu, au choix de `lieux.json` :
 
 `python3 analyseur.py https://…` dit si un site se lit et propose la fiche ; `python3 recolte.py --lieu Botanique --voir` relève un seul lieu ; `python3 verif.py 80` tire quatre-vingts séances au hasard et relit leur page officielle.
 
+## Les liens des bars et des restaurants
+
+Un domaine qui expire est vite racheté, souvent par un casino en ligne. `liens.py` regarde chaque nuit une cinquantaine de sites (tous en un mois) ; un lien n'est retiré qu'après deux mauvaises réponses à deux nuits différentes, et `etablissements.py` le dit alors à l'app. `python3 liens.py n123` juge une fiche sans rien écrire.
+
 ## Ce qu'il s'interdit
 
 - Il lit `robots.txt` et renonce à toute adresse qui y est refusée. Un refus (403) ou un défi anti-robot n'est jamais contourné : Flagey, Forest National et l'Espace Magh ne sont donc pas ici.

@@ -148,6 +148,7 @@ def main():
         if len(d["elements"]) < socle["n"] * .95: print("relevé trop court (", len(d["elements"]), "pour", socle["n"], ") : refusé"); rate = True; continue
         r = compare(d, socle, avant); partis = len(r["fin"]) + len(r["attente"]) - len(avant.get("fin") or {}) - len(avant.get("attente") or {})
         if partis > 60: print(partis, "disparitions d'un coup : refusé, à regarder de près"); rate = True; continue
+        import liens; print(liens.corrige(r["chg"], socle), "liens retirés ou ramenés à l'accueil"); r["chg"] = dict(sorted(r["chg"].items()))
         json.dump(r, open(f, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
         print("socle", socle["le"], "relevé", r["le"], ":", len(r["chg"]), "fiches changées,", len(r["fin"]), "disparues,", len(r["neuf"]), "nouvelles,", len(r["attente"]), "en attente ;", round(os.path.getsize(f) / 1000, 1), "Ko")
     sys.exit(1 if rate else 0)
