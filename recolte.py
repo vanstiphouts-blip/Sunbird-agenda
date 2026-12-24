@@ -668,8 +668,15 @@ def main():
     def un(l):
         try: return recolte(l, auj, cache, a.voir)
         except Exception as e: return [], ["erreur : %r" % e]
-    with cf.ThreadPoolExecutor(a.fils) as ex:
-        for l, (E, n) in zip(lieux, ex.map(un, lieux)):
+    with cf.ThreadPoolExecutor(a.fils) as ex: res = list(ex.map(un, lieux))
+    for tour in range(2):                         # un site muet à cet instant (maintenance de nuit) a droit à deux autres essais, plus tard
+        muets = [i for i, (E, n) in enumerate(res) if not E and any("injoignable" in x for x in n)]
+        if not muets or a.lieu: break
+        print("nouvel essai dans %d s : %s" % (240 * (tour + 1), ", ".join(lieux[i]["nom"] for i in muets)), flush=True); time.sleep(240 * (tour + 1))
+        with cf.ThreadPoolExecutor(a.fils) as ex:
+            for i, r in zip(muets, ex.map(un, [lieux[i] for i in muets])): res[i] = r if r[0] else res[i]
+    if True:
+        for l, (E, n) in zip(lieux, res):
             for e in E:
                 x = e.pop("l", None) or (l["lat"], l["lon"])
                 if len(x) > 2 and x[2]: e["b"] = x[2]  # joué ailleurs que chez l'organisateur
