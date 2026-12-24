@@ -926,5 +926,170 @@
   "multi": true,
   "max": 520,
   "ecarte": "(?i)scolaire|sur demande|groupes? uniquement"
+ },
+ {
+  "nom": "ING Arena (Palais 12)",
+  "cat": "Concert",
+  "rue": "Avenue de Miramar 1, 1020",
+  "lat": 50.9017,
+  "lon": 4.3404,
+  "listes": [
+   "https://ing.arena.brussels/"
+  ],
+  "motif": "/show/[^/]+",
+  "max": 60,
+  "alias": "Palais ?12|ING Arena"
+ },
+ {
+  "nom": "Muziekpublique",
+  "cat": "Concert",
+  "rue": "Square du Bastion 3, 1050",
+  "lat": 50.83804,
+  "lon": 4.362835,
+  "listes": [
+   "https://muziekpublique.be",
+   "https://muziekpublique.be/concerts/"
+  ],
+  "motif": "/concerts/\\d{8}[^/]+",
+  "salles": {
+   "Marni": [
+    50.828911,
+    4.371451
+   ],
+   "\\bVK\\b": [
+    50.856708,
+    4.33855
+   ]
+  },
+  "titre": "h2",
+  "alias": "Muziekpublique|Théâtre Molière"
+ },
+ {
+  "nom": "ISELP",
+  "cat": "Expo",
+  "rue": "Boulevard de Waterloo 31, 1000",
+  "lat": 50.837914,
+  "lon": 4.357952,
+  "listes": [
+   "https://iselp.be/programme/evenements/",
+   "https://iselp.be/programme/expositions/",
+   "https://iselp.be/programme"
+  ],
+  "motif": "/evenement/[^/]+",
+  "alias": "\\bISELP\\b"
+ },
+ {
+  "nom": "Le BRASS",
+  "cat": "Concert",
+  "rue": "Avenue Van Volxem 364, 1190",
+  "lat": 50.824925,
+  "lon": 4.325967,
+  "listes": [
+   "https://www.lebrass.be/agenda/",
+   "https://www.lebrass.be/"
+  ],
+  "motif": "/event/[^/]+",
+  "alias": "\\bBRASS\\b"
+ },
+ {
+  "nom": "Cinéma Nova",
+  "cat": "Cinéma",
+  "rue": "Rue d'Arenberg 3, 1000",
+  "lat": 50.848313,
+  "lon": 4.35606,
+  "listes": [
+   "https://www.nova-cinema.org"
+  ],
+  "motif": "/prog/\\d+/\\d+/[^/]+(/[^/]+)*",
+  "max": 90,
+  "alias": "Cinéma Nova"
+ },
+ {
+  "nom": "Planétarium",
+  "cat": "Famille",
+  "rue": "Avenue de Bouchout 10, 1020",
+  "lat": 50.893195,
+  "lon": 4.33724,
+  "listes": [
+   "https://planetarium.be/fr/actualites-et-evenements",
+   "https://planetarium.be/fr"
+  ],
+  "motif": "/fr/actualites-et-evenements/[^/]+",
+  "alias": "Planétarium"
+ },
+ {
+  "nom": "Passa Porta",
+  "cat": "Rencontre",
+  "rue": "Rue Antoine Dansaert 46, 1000",
+  "lat": 50.849589,
+  "lon": 4.346758,
+  "listes": [
+   "https://www.passaporta.be/fr/calendrier",
+   "https://www.passaporta.be/fr/"
+  ],
+  "motif": "/fr/calendrier/[^/]+",
+  "alias": "Passa Porta"
+ },
+ {
+  "nom": "Culture à Ixelles",
+  "cat": "Théâtre",
+  "rue": "Rue Mercelis 13, 1050",
+  "lat": 50.832504,
+  "lon": 4.365633,
+  "listes": [
+   "https://culture.ixelles.be/fr/events/"
+  ],
+  "motif": "/fr/events/[^/]+",
+  "salles": {
+   "Musée d.Ixelles": [
+    50.831711,
+    4.372625
+   ],
+   "Flagey": [
+    50.827101,
+    4.3728
+   ]
+  },
+  "max": 90,
+  "alias": "Théâtre Mercelis|Petit Mercelis"
+ },
+ {
+  "nom": "Tour & Taxis",
+  "cat": "Expo",
+  "rue": "Avenue du Port 86C, 1000",
+  "lat": 50.864205,
+  "lon": 4.348798,
+  "listes": [
+   "https://tour-taxis.com/events/"
+  ],
+  "motif": "/events/[^/]+",
+  "alias": "Tour (?:&|et) Taxis"
+ },
+ {
+  "nom": "Maison Poème",
+  "cat": "Rencontre",
+  "rue": "Rue d'Ecosse 30, 1060",
+  "lat": 50.832503,
+  "lon": 4.352443,
+  "listes": [
+   "https://maisonpoeme.be/"
+  ],
+  "motif": "/evenement/[^/]+",
+  "max": 60,
+  "sans_ld": true,
+  "titre": "h1",
+  "alias": "Maison Poème"
+ },
+ {
+  "nom": "Maison Autrique",
+  "cat": "Expo",
+  "rue": "Chaussée de Haecht 266, 1030",
+  "lat": 50.863254,
+  "lon": 4.373137,
+  "listes": [
+   "https://www.autrique.be/fr/"
+  ],
+  "motif": "/fr/events/event/[^/]+",
+  "alias": "Maison Autrique"
  }
 ]

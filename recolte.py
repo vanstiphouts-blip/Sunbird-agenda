@@ -300,7 +300,8 @@ def lit_fiche(url, h, conf, auj):
             _ote(e)
     for e in list(d.iter("script")): _ote(e)
     corps = d.find(".//body"); corps = corps if corps is not None else d
-    h1 = [re.sub(r"\s+", " ", x.text_content()).strip() for x in corps.iter("h1")]; r["h1"] = [x for x in h1 if x][:3]
+    if conf.get("sans_ld"): r["ld"] = []          # la page décrit d'autres événements que le sien
+    h1 = [re.sub(r"\s+", " ", x.text_content()).strip() for x in corps.iter(conf["titre"] if conf.get("titre") in ("h2", "h3") else "h1")]; r["h1"] = [x for x in h1 if x][:3]
     for t in ("header", "footer"):
         for e in list(corps.iter(t)):
             if t == "header" and e.find(".//h1") is not None: continue
@@ -368,7 +369,7 @@ def titre(f, segO, segT, freq, conf):
             if a.startswith(b): return x
             if b.startswith(a): return h if len(h) > 3 else x
     pref = conf.get("titre")
-    if pref == "h1" and hs: return hs[0]
+    if pref in ("h1", "h2", "h3") and hs: return hs[0]
     for x in ((og, ti) if hs or og or ti else ()):
         if ok(x): return x
     return hs[0] if hs else ""
