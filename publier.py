@@ -30,7 +30,12 @@ def cle(t):
     return {re.sub(r"(?<=\w{4})[sx]$", "", m) for m in re.findall(r"[a-z0-9]+", t) if len(m) > 2 and m not in ("les", "des", "the", "van", "het", "een", "avec", "par", "and", "pour", "une", "visite", "expo", "exposition")}
 
 
+def serre(t):
+    return re.sub(r"[^a-z0-9]", "", "".join(c for c in unicodedata.normalize("NFD", t.lower()) if not unicodedata.combining(c)))
+
+
 def proche(a, b):
+    if len(serre(a)) > 5 and serre(a) == serre(b): return True          # « Beauty Salon », « Beautysalon »
     x, y = cle(a), cle(b)
     if not x or not y: return a.lower() == b.lower()
     return len(x & y) / min(len(x), len(y)) >= 0.7
@@ -132,6 +137,12 @@ def fusionne(evs):
     trop = {id(e) for e in out if e.get("k") and (e["c"] not in ("Expo", "Festival", "Visite") and "oh" not in e or e["d"][:10] == e["f"][:10])
             and any(e["d"][:10] <= x["d"][:10] <= e["f"][:10] and loin(e, x) < 200 and proche(e["n"], x["n"]) for m, l in par.items() if e["d"][:7] <= m <= e["f"][:7] for x in l)}
     out = [e for e in out if id(e) not in trop]; n += len(trop)
+    # « tous les vendredis à 17 h », sur l'agenda d'une commune : pas à Noël ni au nouvel an, sauf mention contraire, et l'on ne l'a pas
+    fois = {}
+    for e in out:
+        if e.get("q") in MULTI and not e.get("k"): fois.setdefault((e["n"], e["s"]), set()).add(dt.date.fromisoformat(e["d"][:10]))
+    semaine = {k for k, s in fois.items() if len(s) >= 8 and len({d.weekday() for d in s}) <= 3 and (max(s) - min(s)).days >= 49}      # un cirque de Noël qui joue le 25 l'écrit, lui
+    out = [e for e in out if not ((e["n"], e["s"]) in semaine and e["d"][5:10] in ("12-25", "01-01") and e.get("q") in MULTI)]
     for e in out:
         e.pop("_z", None)
         if e["c"] == "Concert" and "t" not in e:          # le titre, ou ce que la maison joue toujours : le Conservatoire, la Jazz Station

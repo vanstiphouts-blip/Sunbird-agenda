@@ -247,6 +247,7 @@ def genre_titre(t, g, conf):
     if re.match(r"(?:midis? du cinema|cine[- ]?club|expat cinema|projection|film screening|vr film)\b", p): return "Cinéma"
     if re.search(r"\bdj[- ]?set\b|@ la java\b|\bclubbing\b|\bparty\b(?! (?:game|de lancement))|^booma club", p) and g in ("Rencontre", "Concert") and not re.search(r"release party|birthday party", p): return "Soirée"
     if re.search(r"\bprojection (?:en presence|suivie|du film)", p) and g in ("Rencontre", "Concert", "Théâtre"): return "Cinéma"
+    if re.search(r"\bstand[- ]?up\b", p) and g in ("Soirée", "Rencontre", "Concert", "Théâtre"): return "Humour"
     if re.match(r"(?:cine[- ]?concert)\b", p) and g not in ("Concert", "Famille"): return "Cinéma"
     if re.match(r"(?:conference|lezing|lecture (?:de|par|by)|meet the|rencontre|talk\b|table ronde|debat|colloque|degustation|passa porta)\b", p) and g not in ("Famille",): return "Rencontre"
     if re.match(r"(?:expo(?:sition)?s?\b(?!\w)|exhibition|tentoonstelling|vernissage|finissage)", p) and g not in ("Concert",): return "Expo"
@@ -626,6 +627,11 @@ def recolte(conf, auj, cache, voir=False):
     gab |= {l for l, n in phrases.items() if n >= 4}
     segO, segT = segments([f["og"] for f in fiches]), segments([f["ti"] for f in fiches])
     freq = collections.Counter(x.lower() for f in fiches for x in {nettoie(f["og"], segO), nettoie(f["ti"], segT), *f["h1"]} if x)
+    # l'étiquette collée au titre (« Théâtre », juste au-dessus) dit le genre, même si beaucoup de pages la portent ; le menu, lui, est le même partout
+    cote = collections.Counter()
+    for f in fiches:
+        T_ = f["tx"].split("\n"); t_ = sans_accent(titre(f, segO, segT, freq, conf))[:22]; k_ = next((i for i, l in enumerate(T_) if t_ and sans_accent(l).startswith(t_)), None); f["_i"] = k_
+        if k_ is not None: cote.update((d_, T_[k_ + d_].strip()) for d_ in (-2, -1, 1, 2) if 0 <= k_ + d_ < len(T_))
     out = []; ailleurs_ = []                       # les salles nommées qu'on ne sait pas situer : le compte rendu les donne
     for f in fiches:
         f["frais"] = 1
@@ -760,7 +766,8 @@ def recolte(conf, auj, cache, voir=False):
         ec, ef = etats(carte.split("\n")), etats(tete_)
         if "a" in (ef if len(ef) == 1 else set()) | (ec if len(ec) == 1 else set()): continue
         t0_ = min(9, i0 - deb)                      # l'étiquette la plus proche du titre l'emporte
-        et_ = sorted(((abs(k - t0_), l) for k, l in enumerate(tete_) if k != t0_ and (l not in gab or conf.get("genre_gabarit"))), key=lambda x: x[0]) + carte.split("\n")[:8]
+        colle = lambda d_, l: abs(d_) <= 2 and len(fiches) >= 6 and cote[(d_, l.strip())] < 0.6 * len(fiches) and genre([l], "?") != "?"
+        et_ = sorted(((abs(k - t0_), l) for k, l in enumerate(tete_) if k != t0_ and not (l.strip() == "Dans" and k + 2 < len(tete_) and re.match(r"\s*[,.;:)]", tete_[k + 2])) and (l not in gab or conf.get("genre_gabarit") or colle(k - t0_, l))), key=lambda x: x[0]) + carte.split("\n")[:8]
         g = genre(et_, conf["cat"]); etiq_ = genre(et_, "?") != "?"      # une étiquette le dit, ou c'est seulement ce que la maison fait d'habitude
         px = next((x[3] for x in f["ld"] if x[3]), None)
         try: px = float(str(px).replace(",", ".")) if px else None
