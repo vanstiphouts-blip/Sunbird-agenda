@@ -174,6 +174,7 @@ def main():
     ev, doubles = fusionne(ev)
     for e in ev:                                    # un marché d'hiver n'est ni un concert ni une exposition
         if e.get("k") and e["c"] in ("Concert", "Théâtre", "Rencontre", "Expo") and FOIRE.search(e["n"]): e["c"] = "Festival"
+        if re.match(r"(?i)\W*feux? d.artifice", e["n"]): e["c"] = "Festival"
     if len(v["evenements"]) >= 200 and len(ev) < 0.5 * len(v["evenements"]):
         print("::error::chute de %d à %d séances : on garde le relevé précédent" % (len(v["evenements"]), len(ev))); return 1
     if len(ev) < 100: print("::error::relevé trop maigre (%d)" % len(ev)); return 1

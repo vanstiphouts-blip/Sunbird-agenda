@@ -240,6 +240,8 @@ def genre(lignes, defaut):
 def genre_titre(t, g, conf):
     """Ce que le titre dit sans détour l'emporte sur le genre habituel de la maison : « Atelier du thé » au théâtre n'est pas une pièce, « Midis du cinéma » au musée n'est pas une exposition."""
     p = sans_accent(t).strip(" «»'‘’\"–-:·")
+    if re.match(r"feux? d'artifice", p): return "Festival"
+    if re.match(r"(?:free guides?|gidsbeurt\w*|explore the|op ontdekking)\b", p): return "Visite"
     age = re.search(r"(?:\(|\[|\b)(\d{1,2})(?:,5)?\s?\+(?:\)|\]|$)", t); petit = bool(age and int(age.group(1)) <= 10)
     if re.match(r"(?:mini ?-?)?(?:stage|ateliers?|workshops?|masterclass\w*|cours|open class\w*|initiation|seances? de croquis|cafes? numeriques?|mercredis? numeriques?|auditions?|tissages?)\b", p) and not re.match(r"ateliers? de la\b|cours (?:toujours|d'eau|apres)|open class\w* (?:war|hero)", p): return "Atelier"
     if re.search(r"[–:-] (?:(?:deux|trois|un|mini)[- ])?ateliers?\b", p) and g not in ("Famille", "Expo"): return "Atelier"
@@ -249,7 +251,7 @@ def genre_titre(t, g, conf):
     if re.search(r"\bprojection (?:en presence|suivie|du film)", p) and g in ("Rencontre", "Concert", "Théâtre"): return "Cinéma"
     if re.search(r"\bstand[- ]?up\b", p) and g in ("Soirée", "Rencontre", "Concert", "Théâtre"): return "Humour"
     if re.match(r"(?:cine[- ]?concert)\b", p) and g not in ("Concert", "Famille"): return "Cinéma"
-    if re.match(r"(?:conference|lezing|lecture (?:de|par|by)|meet the|rencontre|talk\b|table ronde|debat|colloque|degustation|passa porta)\b", p) and g not in ("Famille",): return "Rencontre"
+    if re.match(r"(?:conference|lezing|lecture (?:de|par|by)|meet the|rencontre|talk\b(?! show)|table ronde|debat|colloque|degustation|passa porta(?! festival))\b", p) and g not in ("Famille",): return "Rencontre"
     if re.match(r"(?:expo(?:sition)?s?\b(?!\w)|exhibition|tentoonstelling|vernissage|finissage)", p) and g not in ("Concert",): return "Expo"
     if (petit or re.match(r"(?:l'heure du conte|kids|tout[- ]petits|babel?kids|happy sunday|bozar sunday|kinderfuif|peuterplezier|voorlees\w*|startbabbels|babbeltuin|babysessies?)|.*\b(?:pour enfants|for kids|kids & family|family night|voor kinderen|en famille)\b", p) or re.search(r"\bKIDS\b", t)) and g in ("Concert", "Théâtre", "Danse", "Cinéma", "Expo", "Opéra", "Humour", "Cirque", "Festival", "Famille", "Rencontre"): return "Famille"
     if g == "Festival" and conf["cat"] in ("Famille", "Théâtre", "Danse", "Humour", "Concert") and not re.search(r"festival|noel au theatre|winter|summer|days?\b|weekend|week-end|nuit|fest\b|focus|city|cities", p): return conf["cat"]
@@ -810,7 +812,7 @@ def recolte(conf, auj, cache, voir=False):
             elif any(l.startswith("Cours, Stages") for l in tete_): g = "Atelier"
             elif CATS.get(nl) not in (None, "Expo"): g = CATS[nl]
             else: g = "Expo" if P and not fut else "Rencontre"
-            if re.search(r"(?i)visites? (guid|individ)|\btours?\b (?:en|du|de|in|of)|guided tour|highlights tour|rondleiding", ti): g = "Visite"
+            if re.search(r"(?i)visites? (?:guid|individ|th[ée]mati|d[ée]couv|combin|adapt|cont[ée]e)|\bwandeling\b|gidsbeurt|\bfree guides?\b|^explore the|^op ontdekking|\btours?\b (?:en|du|de|in|of)|guided tour|highlights tour|rondleiding", ti): g = "Visite"
             elif oh:                                 # une semaine d'ouverture : on y entre quand on veut
                 lab = {l for l in f["tx"].split("\n")[:22]}; fete = "Évènements" in lab and "Expositions" not in lab and P and (P[0][1] - P[0][0]).days <= 60
                 g = "Atelier" if g == "Atelier" else "Visite" if re.search(r"(?i)wandeling|promenade\b|\bbalade|city walk", ti) else "Festival" if fete and not re.search(r"(?i)visite|wandeling|promenade|nocturne|walk", ti) else "Expo"
