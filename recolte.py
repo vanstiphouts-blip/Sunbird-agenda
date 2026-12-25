@@ -1141,7 +1141,10 @@ def prix_maison(E, conf, note):
     base = lu(t["motif"]); jours = {int(k): lu(m) for k, m in t.get("jours", {}).items()}
     if base is None: note.append("tarif de la maison introuvable sur %s" % t["page"]); return 0
     enfant = lu(t["famille"]) if t.get("famille") else None                  # en famille, la place la moins chère est celle de l'enfant
-    for e in L: e["p"] = (e["c"] == "Famille" and enfant) or (len(e["n"]) > 6 and lu(re.escape(e["n"]) + r"\W{1,6}(\d{1,3}(?:[.,]\d\d)?)(?=\s?[/€])")) or jours.get(dt.date.fromisoformat(e["d"][:10]).weekday()) or base
+    for e in L:
+        sien = len(e["n"]) > 6 and lu(re.escape(e["n"]) + r"\W{1,6}(\d{1,3}(?:[.,]\d\d)?)(?=\s?[/€])")
+        e["p"] = sien or (e["c"] == "Famille" and enfant) or jours.get(dt.date.fromisoformat(e["d"][:10]).weekday()) or base
+        if not sien: e["pm"] = 1             # le tarif habituel de la maison : l'app le dit
     return len(L)
 
 

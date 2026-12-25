@@ -106,11 +106,18 @@ def une_seule_heure(evs):
 VAGUE = re.compile(r"(?i)\W*(?:visites?|ateliers?|stages?|concerts?|soir[ée]es?|stand[- ]?up|expo\w*|rencontres?|casse[- ]noisettes?|le lac des cygnes|sc[èe]ne ouverte|open mic|jam)\b[^a-z]{0,3}(?:guid[ée]es?|de no[ëe]l|stand[- ]?up)?\W*$")
 
 
+def prix_de(vers, depuis):
+    """Le prix du spectacle vaut mieux que le tarif habituel de la maison (« pm »), qui vaut mieux que rien."""
+    if "p" in depuis and ("p" not in vers or "pm" in vers and "pm" not in depuis):
+        vers["p"] = depuis["p"]; vers.pop("pm", None)
+        if "pm" in depuis: vers["pm"] = 1
+
+
 def fusionne(evs):
     """Deux annonces de la même séance au même endroit : on garde la plus complète, on complète l'autre."""
     evs, ecartes = une_seule_place(evs); evs, encore = une_seule_heure(evs); ecartes += encore
     evs.sort(key=lambda e: (e["d"][:10], e["s"])); out, jour, cour = [], [], None; perm = []
-    note = lambda e: (e.get("h", 1), "p" in e, not e.get("b"), e.get("_o", 0) * -1, len(e["n"]) < 90)
+    note = lambda e: (e.get("h", 1), "p" in e and "pm" not in e, not e.get("b"), e.get("_o", 0) * -1, len(e["n"]) < 90)
     n = 0
     for e in evs:
         if e.get("k"):
@@ -128,11 +135,13 @@ def fusionne(evs):
         propre = next((x["c"] for x in (j, e) if x.get("q") not in MULTI), None)          # la salle sait mieux qu'un agenda général si c'est un film ou un concert
         if propre: j["c"] = e["c"] = propre
         if note(e) > note(j):
-            for k in ("p", "x", "f", "o", "oh", "t", "g"):
+            prix_de(e, j)
+            for k in ("x", "f", "o", "oh", "t", "g"):
                 if k in j and k not in e: e[k] = j[k]
             j.clear(); j.update(e)
         else:
-            for k in ("p", "x", "f", "oh", "t", "g"):
+            prix_de(j, e)
+            for k in ("x", "f", "oh", "t", "g"):
                 if k in e and k not in j: j[k] = e[k]
     # « du 18 février au 27 mars » chez l'un, chaque soir chez l'autre : les soirs valent mieux
     par = {}
