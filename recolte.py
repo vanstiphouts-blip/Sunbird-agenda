@@ -632,7 +632,7 @@ def recolte(conf, auj, cache, voir=False):
     # l'étiquette collée au titre (« Théâtre », juste au-dessus) dit le genre, même si beaucoup de pages la portent ; le menu, lui, est le même partout
     cote = collections.Counter()
     for f in fiches:
-        T_ = f["tx"].split("\n"); t_ = sans_accent(titre(f, segO, segT, freq, conf))[:22]; k_ = next((i for i, l in enumerate(T_) if t_ and sans_accent(l).startswith(t_)), None); f["_i"] = k_
+        T_ = f["tx"].split("\n"); t_ = sans_accent(titre(f, segO, segT, freq, conf))[:22]; k_ = next((i for i, l in enumerate(T_) if t_ and sans_accent(l).startswith(t_)), None)
         if k_ is not None: cote.update((d_, T_[k_ + d_].strip()) for d_ in (-2, -1, 1, 2) if 0 <= k_ + d_ < len(T_))
     out = []; ailleurs_ = []                       # les salles nommées qu'on ne sait pas situer : le compte rendu les donne
     for f in fiches:
