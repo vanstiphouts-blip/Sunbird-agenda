@@ -157,7 +157,7 @@ def fusionne(evs):
 
 def annonces(ev, connus, sources, auj, veille, horizon=120):
     """« nv » : le jour où un titre est apparu, pendant trois semaines. N'est pas une annonce ce qui entre seulement dans la fenêtre des quatre mois,
-    ce que donne une source lue pour la première fois, ni une page entière qui change de forme d'un jour à l'autre. Rend les empreintes à garder."""
+    ce que donne une source qui n'avait rien en ligne la veille (lue pour la première fois, ou revenue d'une panne), ni une page entière qui change de forme d'un jour à l'autre. Rend les empreintes à garder."""
     J = dt.date.fromisoformat(auj); par = {}
     for e in ev:
         e.pop("nv", None); par.setdefault(hashlib.md5((serre(e["n"]) + "|" + serre(e.get("b") or e["s"])).encode()).hexdigest()[:8], []).append(e)
@@ -226,7 +226,7 @@ def main():
     ev.sort(key=lambda e: (e["d"], e["s"]))
     try: connus = json.load(open(f("connus.json"), encoding="utf-8"))
     except Exception: connus = {}
-    connus = annonces(ev, connus, {b["salle"] for b in v.get("salles", [])}, auj, v.get("genere", "")[:10] if connus else "")
+    connus = annonces(ev, connus, set(avant), auj, v.get("genere", "")[:10] if connus else "")
     sans = [k for k in ("n", "u", "c", "d", "s", "q", "lat", "lon", "a") if sum(k in e for e in ev) < 0.95 * len(ev)]
     if sans: print("::error::champs perdus en route : %s ; on garde le relevé précédent" % ", ".join(sans)); return 1
     json.dump(connus, open(f("connus.json"), "w", encoding="utf-8"), separators=(",", ":"), indent=0)

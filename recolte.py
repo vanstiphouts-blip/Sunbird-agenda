@@ -473,6 +473,19 @@ def titre(f, segO, segT, freq, conf):
     return hs[0] if hs else ""
 
 
+GENERIQUE = re.compile(r"(?i)^(?:conf[ée]rences?|ateliers?|rencontres?|visites?(?: guid[ée]es?)?|lectures?|workshops?|projections?|lezing|rondleiding|guided tours?|talks?)$")
+
+
+def precise(ti, L):
+    """« Conférence », tout court : la ligne d'après dit laquelle ; à défaut, l'exposition dont elle parle."""
+    for i in reversed([i for i, l in enumerate(L) if sans_accent(l).strip() == sans_accent(ti)]):
+        s = L[i + 1].strip() if i + 1 < len(L) else ""
+        if not 8 <= len(s) <= 110 or len(s.split()) < 3 or s.endswith(".") or re.search(r"[{};]", s) or re.search(r"\d{1,2}[:h/.]\d\d|\b20\d\d\b|€", s): continue
+        return ti + " " + s if re.match(r"(?:avec|autour|par|sur|de|du|des|met|over|with|by|on|about)\b", s) else s
+    m = re.search(r"l[’']exposition\s+([A-ZÉÈ][^.,;()\n]{2,48}?)(?=\s+(?:qui|que|dans|à|au|aux|sera|est|explore|organis)|[.,;()\n])", "\n".join(L))
+    return "%s : %s" % (ti, m.group(1)) if m else ti
+
+
 def moma(tx, auj):
     """La Montagne magique : (titre, séances tout public). Les heures des écoles sont à côté, sous leur propre intertitre."""
     L = tx.split("\n"); S_, pub = [], True
@@ -628,6 +641,7 @@ def recolte(conf, auj, cache, voir=False):
     phrases = collections.Counter(l for f in fiches for l in set(f["tx"].split("\n")) if len(l) > 25 and re.search(r"\d", l) and len([w for w in re.findall(r"[A-Za-zÀ-ÿ]{3,}", l) if not MOTS_DATE.fullmatch(w)]) >= 4)
     gab |= {l for l, n in phrases.items() if n >= 4}
     segO, segT = segments([f["og"] for f in fiches]), segments([f["ti"] for f in fiches])
+    for s in (segO, segT): s.add(conf["nom"].lower())          # « Opening Salon Claus – les ateliers claus » : le nom de la maison, même quand elle n'a qu'une fiche
     freq = collections.Counter(x.lower() for f in fiches for x in {nettoie(f["og"], segO), nettoie(f["ti"], segT), *f["h1"]} if x)
     # l'étiquette collée au titre (« Théâtre », juste au-dessus) dit le genre, même si beaucoup de pages la portent ; le menu, lui, est le même partout
     cote = collections.Counter()
@@ -658,6 +672,7 @@ def recolte(conf, auj, cache, voir=False):
         L_ = f["tx"].split("\n"); tn = sans_accent(ti)[:22]
         i0 = next((i for i, l in enumerate(L_) if tn and sans_accent(l).startswith(tn)), None)
         if i0 is None: i0 = next((i for i, l in enumerate(L_) if tn and tn in sans_accent(l)), 0)
+        if GENERIQUE.match(ti): ti = precise(ti, L_)
         if re.search(r"(?i)\b(?:met|invites?|avec|with|feat\.?|presents?|pr[ée]sentent?|x|&|de|et|and|en|by|par)$", ti) and i0 + 1 < len(L_) and sans_accent(L_[i0]) == sans_accent(ti) and 1 < len(L_[i0 + 1]) < 50 and not re.search(r"\d{2}|ticket", L_[i0 + 1]): ti += " " + L_[i0 + 1]      # « Kinderfuif met », « Clara! » : le titre continue à la ligne
         i1 = next((i for i in range(i0 + 3, len(L_)) if AUTRES.match(L_[i])), len(L_))
         deb = max(0, i0 - 12)
