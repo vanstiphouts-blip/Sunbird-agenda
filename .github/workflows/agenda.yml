@@ -59,7 +59,7 @@ jobs:
           python3 publier.py
           git config user.name  "releve-agenda"
           git config user.email "releve-agenda@users.noreply.github.com"
-          git add agenda.json musees.json connus.json
+          git add agenda.json musees.json connus.json nouveau.json
           git diff --cached --quiet && echo "rien de neuf" && exit 0
           git commit -m "Relevé du $(date -u +%Y-%m-%d)"
           git pull --rebase --quiet && git push

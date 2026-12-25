@@ -60,12 +60,14 @@ def passe_annonces(auj):
     connus = publier.annonces(ev, connus, {"Salle A"}, j(0), j(-1)); faux = []
     if [e["n"] for e in ev if "nv" in e] != ["Tout neuf", "Tout neuf"]: faux.append("nouveaux : %s" % [e["n"] for e in ev if "nv" in e])
     if [{k: x for k, x in e.items() if k != "nv"} for e in ev] != vieux + neufs: faux.append("un champ a bougé")
+    L = publier.nouveautes(ev, j(0))
+    if len(L) != 1 or (L[0]["n"], L[0]["s"], L[0]["j"], L[0]["m"], L[0]["d"][:10]) != ("Tout neuf", "Salle A", 2, "Bruxelles Brussel", j(30)): faux.append("nouveau.json : %s" % L)
     ev = copy.deepcopy(vieux + neufs); publier.annonces(ev, connus, {"Salle A", "Salle B"}, j(10), j(9))
     if {e.get("nv") for e in ev if e["n"] == "Tout neuf"} != {j(0)}: faux.append("la date de l'annonce a changé")
     ev = copy.deepcopy(vieux + neufs); publier.annonces(ev, connus, {"Salle A", "Salle B"}, j(30), j(29))
     if any("nv" in e for e in ev): faux.append("encore nouveau un mois après")
     for x in faux: print("FAUX  annonces :", x)
-    return 4, len(faux)
+    return 5, len(faux)
 
 
 def main():

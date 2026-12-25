@@ -10,7 +10,8 @@
   répond pas du tout à la machine de nuit : un site qui change de forme ne doit pas vider l'agenda. Le compte rendu le dit, et la veille du lundi ouvre un ticket.
 - Un relevé manifestement cassé (moins de la moitié de la veille) est refusé.
 - connus.json retient, soixante jours, l'empreinte des titres déjà vus : ce qui apparaît porte pendant trois
-  semaines la date de sa première annonce (« nv »), et l'app sait dire ce qui est nouveau.
+  semaines la date de sa première annonce (« nv »), et l'app sait dire ce qui est nouveau. nouveau.json n'a que
+  les annonces des dix derniers jours : c'est tout ce que télécharge, une fois par jour, un téléphone qui suit une salle.
 """
 import datetime as dt
 import difflib
@@ -175,6 +176,25 @@ def annonces(ev, connus, sources, auj, veille, horizon=120):
     return {k: x for k, x in sorted(connus.items()) if (J - dt.date.fromisoformat(x[1])).days <= 60}
 
 
+COMMUNES = {1000: "Bruxelles Brussel", 1020: "Laeken Laken", 1030: "Schaerbeek Schaarbeek", 1040: "Etterbeek", 1050: "Ixelles Elsene", 1060: "Saint-Gilles Sint-Gillis", 1070: "Anderlecht", 1080: "Molenbeek", 1081: "Koekelberg",
+            1082: "Berchem-Sainte-Agathe Sint-Agatha-Berchem", 1083: "Ganshoren", 1090: "Jette", 1120: "Neder-Over-Heembeek", 1130: "Haren", 1140: "Evere", 1150: "Woluwe-Saint-Pierre Sint-Pieters-Woluwe", 1160: "Auderghem Oudergem",
+            1170: "Watermael-Boitsfort Watermaal-Bosvoorde", 1180: "Uccle Ukkel", 1190: "Forest Vorst", 1200: "Woluwe-Saint-Lambert Sint-Lambrechts-Woluwe", 1210: "Saint-Josse Sint-Joost"}
+
+
+def nouveautes(ev, auj, jours=10):
+    """Une ligne par titre annoncé depuis dix jours, à sa première date ; « j » : combien de dates, « m » : la commune, dans les deux langues."""
+    J = dt.date.fromisoformat(auj); vus = {}
+    for e in sorted(ev, key=lambda e: e["d"]):
+        if not e.get("nv") or (J - dt.date.fromisoformat(e["nv"])).days > jours: continue
+        lieu = e.get("b") or e["s"]; k = (serre(e["n"]), serre(lieu))
+        if k in vus: vus[k]["j"] += 1; continue
+        x = {c: e[c] for c in ("n", "c", "d", "f", "k", "h", "x", "t", "p", "g", "a", "lat", "lon", "nv") if c in e}
+        x.update(s=lieu, j=1, m=COMMUNES.get(int(([0] + re.findall(r"\b1[012]\d0\b|\b108[123]\b", e.get("a", "")))[-1]), ""))
+        if e.get("b"): x["o"] = e["s"]
+        vus[k] = x
+    return list(vus.values())
+
+
 def main():
     r = json.load(open(f("recolte.json"), encoding="utf-8"))
     try: v = json.load(open(f("agenda.json"), encoding="utf-8"))
@@ -210,6 +230,7 @@ def main():
     sans = [k for k in ("n", "u", "c", "d", "s", "q", "lat", "lon", "a") if sum(k in e for e in ev) < 0.95 * len(ev)]
     if sans: print("::error::champs perdus en route : %s ; on garde le relevé précédent" % ", ".join(sans)); return 1
     json.dump(connus, open(f("connus.json"), "w", encoding="utf-8"), separators=(",", ":"), indent=0)
+    json.dump({"genere": mnt.strftime("%Y-%m-%dT%H:%M:%S%z"), "le": auj, "l": nouveautes(ev, auj)}, open(f("nouveau.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     json.dump({"genere": mnt.strftime("%Y-%m-%dT%H:%M:%S%z"), "source": "https://github.com/vanstiphouts-blip/sunbird-agenda",
                "licence": "Titres, dates et lieux relevés sur les pages publiques des organisateurs. Chaque entrée renvoie à la page officielle. Adresses : UrbIS (Paradigm), CC-BY 4.0.",
                "horizon_jours": 120, "salles": bilan, "evenements": ev}, open(f("agenda.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
