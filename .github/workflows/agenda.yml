@@ -44,8 +44,8 @@ jobs:
           path: fiches_cache.json
           key: fiches-${{ github.run_id }}
           restore-keys: fiches-
-      - name: Vérifier la lecture des dates
-        run: python3 dates.py | tail -1 && python3 dates.py | (! grep -q ^FAUX)
+      - name: Vérifier la lecture des dates et des prix
+        run: python3 dates.py | tail -1 && python3 dates.py | (! grep -q ^FAUX) && python3 tarifs.py | (! grep -q ^FAUX)
       - name: Relever
         # un relevé complet par nuit suffit : lancé à la main, on ne dérange que les sites pas encore lus
         run: python3 recolte.py ${{ github.event_name == 'workflow_dispatch' && !inputs.complet && '--manquants' || '' }}

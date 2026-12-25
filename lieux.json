@@ -303,7 +303,8 @@
   "motif": "/projects/[^/]+",
   "max": 140,
   "alias": "Centre Culturel d.?Uccle|\\bCCU\\b|\\bCC (?:Uccle|Ukkel)\\b",
-  "ecoles": "jeunes"
+  "ecoles": "jeunes",
+  "prix": "dernier"
  },
  {
   "nom": "Les Riches-Claires",
@@ -839,7 +840,8 @@
   ],
   "motif": "/fr/agenda/2[0-9]-[0-9]{2}/[a-z0-9][a-z0-9-]{3,}",
   "mois": 4,
-  "alias": "Kaaitheater"
+  "alias": "Kaaitheater",
+  "prix": "premier"
  },
  {
   "nom": "Recyclart",
@@ -1051,7 +1053,8 @@
   ],
   "motif": "/prog/\\d+/\\d+/[^/]+(/[^/]+)*",
   "max": 90,
-  "alias": "Cinéma Nova"
+  "alias": "Cinéma Nova",
+  "prix": "premier"
  },
  {
   "nom": "Planétarium",
@@ -1343,7 +1346,8 @@
    "https://galeries.be/fr/category/expo/"
   ],
   "motif": "/fr/(?!category|comments|boutique|feed|club-kid)[^/]+",
-  "sauf": "scolaire|school"
+  "sauf": "scolaire|school",
+  "prix": "premier"
  },
  {
   "nom": "Théâtre du Peruchet",

@@ -21,6 +21,7 @@ import ou
 import presentation
 import suite
 import styles
+import tarifs
 import collections
 import concurrent.futures as cf
 import datetime as dt
@@ -589,6 +590,11 @@ def commune(fiches, conf, auj, note, t0, cartes={}):
     note.append("%d fiches, %d datées, %.0f s" % (len(fiches), len({e["u"] for e in out}), time.time() - t0)); return out, note
 
 
+def base_famille(conf, ti):
+    """Pour un spectacle d'enfants, le prix de l'enfant est un prix ordinaire."""
+    return conf["cat"] == "Famille" or genre_titre(ti, conf["cat"], conf) == "Famille"
+
+
 def recolte(conf, auj, cache, voir=False):
     """Une salle : ([événements], compte rendu)."""
     note, t0 = [], time.time()
@@ -754,8 +760,14 @@ def recolte(conf, auj, cache, voir=False):
         px = next((x[3] for x in f["ld"] if x[3]), None)
         try: px = float(str(px).replace(",", ".")) if px else None
         except ValueError: px = None
-        if px is None or px > 250: px = prix(garde[:120])
+        zone_px = garde[:120] if conf.get("prix") else garde[max(0, i0 - deb - 3):i0 - deb + 170]; net_ = tarifs.lit(zone_px, base_famille(conf, ti), conf.get("prix"))
+        if net_ is None: zone_px = garde[:120]; net_ = tarifs.lit(zone_px, base_famille(conf, ti), conf.get("prix"))
+        if net_ is not None and any(g_ in "pn" for _, g_ in tarifs.montants(zone_px)): px = net_              # la page distingue le plein tarif : il l'emporte sur le « lowPrice » des moteurs de recherche
+        elif px is None or px > 250:
+            tete_px = tarifs.montants(L_[:260]) if net_ is None and g == "Expo" else []; px = min((x for x, g_ in tete_px if g_ == "p"), default=net_)      # le WIELS écrit son prix d'entrée en haut de chaque page
+            if g == "Expo" and px and px >= 30: px = None                    # ce qu'on y vend, pas ce qu'on paie pour entrer
         elif px == int(px): px = int(px)
+        if px is not None and px == int(px): px = int(px)
         if re.search(r"(?i)\ben scolaire\b|^\W*scolaires?\b|\bscolaires?\W*$", ti): continue
         ti = propre(ti)
         g = genre_titre(ti, g, conf)
@@ -930,7 +942,7 @@ def tribe(conf, auj, note):
             if e.get("all_day") or d.endswith("T00:00"): x["d"] = d[:10] + "T00:00"; x["h"] = 0
             if jours > 1: x["k"] = 1; x["f"] = f[:10] + "T23:59"
             elif len(f) == 16 and f > d and not e.get("all_day"): x["f"] = f
-            px = prix([_html.unescape(e.get("cost") or "")]);
+            px = tarifs.lit([_html.unescape(e.get("cost") or "")]);
             if px is not None: x["p"] = px
             v = e.get("venue") or {}
             if conf.get("multi"):                  # une compagnie qui tourne : l'adresse de chaque date, et seulement en Région
