@@ -947,6 +947,20 @@ def festival(conf, auj, note):
     return [], note
 
 
+def acheve(E, l, auj, rues):
+    """Ce qu'il faut encore à chaque séance avant d'être publiée : l'état sorti du titre, la salle, l'adresse, la source."""
+    out = []
+    for e in E:
+        e["n"], et = etat_titre(e["n"])        # l'état écrit dans le titre, quelle que soit la façon dont la salle a été lue
+        if et == "a": continue
+        if et: e["x"] = 1
+        x = e.pop("l", None) or (l["lat"], l["lon"])
+        if len(x) > 2 and x[2]: e["b"] = x[2]  # joué ailleurs que chez l'organisateur
+        if len(x) > 2 and not e.get("_a"): e["_a"] = rues.get(x[2] or e.get("_s"))
+        e.update(q=l["nom"], vu=auj.isoformat(), s=e.pop("_s", None) or l["nom"], lat=x[0], lon=x[1], a=e.pop("_a", None) or ("" if len(x) > 2 else l.get("rue", ""))); out.append(e)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--lieu", help="un ou plusieurs noms, séparés par des |"); ap.add_argument("--manquants", action="store_true", help="seulement les lieux absents de l'agenda publié : un relevé complet par jour suffit aux sites"); ap.add_argument("--voir", action="store_true"); ap.add_argument("--sortie", default=os.path.join(ICI, "recolte.json")); ap.add_argument("--fils", type=int, default=16)
     a = ap.parse_args()
@@ -975,14 +989,7 @@ def main():
             for i, r in zip(muets, ex.map(un, [lieux[i] for i in muets])): res[i] = r if r[0] else res[i]
     if True:
         for l, (E, n) in zip(lieux, res):
-            for e in E:
-                e["n"], et = etat_titre(e["n"])        # l'état écrit dans le titre, quelle que soit la façon dont la salle a été lue
-                if et == "a": continue
-                if et: e["x"] = 1
-                x = e.pop("l", None) or (l["lat"], l["lon"])
-                if len(x) > 2 and x[2]: e["b"] = x[2]  # joué ailleurs que chez l'organisateur
-                if len(x) > 2 and not e.get("_a"): e["_a"] = rues.get(x[2] or e.get("_s"))
-                e.update(q=l["nom"], vu=auj.isoformat(), s=e.pop("_s", None) or l["nom"], lat=x[0], lon=x[1], a=e.pop("_a", None) or ("" if len(x) > 2 else l.get("rue", ""))); ev.append(e)
+            ev += acheve(E, l, auj, rues)
             bilan.append({"salle": l["nom"], "n": len(E), "lus": len(E), "secondes": 0, "soucis": [] if E else n, "moteur": "fiches"})
             print("%-34s %4d  %s" % (l["nom"][:34], len(E), " ; ".join(n))[:170], flush=True)
     vieux = (auj - dt.timedelta(days=12)).isoformat()

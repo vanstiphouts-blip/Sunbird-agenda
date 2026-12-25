@@ -4,6 +4,8 @@
 
     python3 hors_ligne.py avant.json     # puis on change recolte.py, et :
     python3 hors_ligne.py apres.json
+
+La sortie a la forme de recolte.json : la copier là puis lancer publier.py republie l'agenda corrigé sans relire un seul site.
 """
 import collections
 import datetime as dt
@@ -25,7 +27,7 @@ def main(sortie):
     R.SALLES[:] = R.ou.SALLES[:] = [(l["nom"], re.compile(l["alias"], re.I), l["lat"], l["lon"]) for l in lieux if l.get("alias")] + [(n, re.compile(r, re.I), la, lo) for n, r, la, lo in json.load(open(os.path.join(ICI, "ailleurs.json"), encoding="utf-8"))]
     R.CATS.update({l["nom"]: l["cat"] for l in lieux}); hote = lambda u: urllib.parse.urlparse(u).netloc.replace("www.", ""); par = collections.defaultdict(list)
     for u in C: par[hote(u)].append(u)
-    out = []
+    out, lus, rues = [], [], {l["nom"]: l.get("rue", "") for l in lieux}
     for l in lieux:
         if l.get("api"): continue
         L = par.get(hote(l["listes"][0].replace("%Y", "2026").replace("%m", "12").replace("%d", "1")), [])
@@ -33,13 +35,9 @@ def main(sortie):
         R.lire = lambda u, page=page: (200, u, page)
         try: E, n = R.recolte(dict(l, json_liens=None), auj, dict(C))
         except Exception as e: print("  ", l["nom"], repr(e)); continue
-        for e in E:
-            e["n"], et = R.etat_titre(e["n"])
-            if et == "a": continue
-            if et: e["x"] = 1
-            x = e.pop("l", None) or (l["lat"], l["lon"]); e["b"] = x[2] if len(x) > 2 and x[2] else ""; e["z"] = e.pop("_z", 0); e["q"] = l["nom"]; e["s"] = e.pop("_s", None) or l["nom"]; e.pop("_a", None); e["lat"], e["lon"] = x[0], x[1]; out.append(e)
+        out += R.acheve(E, l, auj, rues); lus.append({"salle": l["nom"], "n": len(E), "lus": len(E), "secondes": 0, "soucis": [], "moteur": "fiches"})
         if any("situer" in x for x in n): print("  ", l["nom"], [x for x in n if "situer" in x])
-    json.dump(out, open(sortie, "w", encoding="utf-8"), ensure_ascii=False, indent=0); print(len(out), "séances de", len({e["q"] for e in out}), "lieux, au", jour)
+    json.dump({"releve": jour, "partiel": True, "salles": lus, "evenements": out}, open(sortie, "w", encoding="utf-8"), ensure_ascii=False, indent=0); print(len(out), "séances de", len({e["q"] for e in out}), "lieux, au", jour)
 
 
 if __name__ == "__main__":
