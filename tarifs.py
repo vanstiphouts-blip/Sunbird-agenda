@@ -15,9 +15,28 @@ GRATUIT = re.compile(r"(?i)^\W*(?:entr[ée]e\s*(?::|est)?\s*)?(?:acc[èe]s libre
 def _val(s): return [float(x.replace(",", ".")) for x in re.findall(NB, s)]
 
 
+NU = re.compile(r"^[\d.,\s/|>–—-]*$")
+PASSE = re.compile(r"(?i)\b(?:avec|gr[âa]ce au) (?:le|un|ce) pass\b|\bpass\b[^.]{0,60}\b(?:les )?\d+ (?:spectacles|films|s[ée]ances|concerts)|\bles \d+ spectacles\b[^.]{0,40}\btarifs?\b")
+
+
+def _joint(lignes):
+    """« 10 / 13 / 17 / 22 / 27 € », un nombre par ligne : une seule échelle de prix, dont on choisit le barreau. Et ce que coûte un pass de trois spectacles n'est pas le prix d'un spectacle."""
+    out, file, passe = [], [], False
+    for l in (l.strip() for l in lignes):
+        if PASSE.search(l) and l.endswith(":"): passe = True; out += file + [l]; file = []; continue
+        if passe:
+            if re.search(r"€|\beuros?\b", l) or re.search(r"(?i)^tarif", l): continue
+            passe = False
+        if NU.match(l) and (l == "/" or re.search(r"\d", l)) and len(l) < 40: file.append(l); continue
+        if file and re.match(r"^(?:[/|>–—-]\s*)?\d{1,3}(?:[.,]\d\d?)?(?:\s*[/|>–—-]\s*\d{1,3})*\s?€$", l) and (sum(bool(re.search(r"\d", x)) for x in file) > 1 or l[0] in "/|>" or file[-1][-1:] in "/|>"):
+            out.append(re.sub(r"(?:\s*/\s*)+", " / ", " / ".join(file + [l])).strip(" /")); file = []; continue
+        out += file + [l]; file = []
+    return out + file
+
+
 def montants(lignes):
     """[(valeur, genre)] : « p » plein tarif, « r » réduit, « e » enfant, « n » on ne sait pas."""
-    out = []; L = [l.strip() for l in lignes]
+    out = []; L = _joint(lignes)
     seul = lambda l: not re.sub(r"[\d.,\s€*+()/›>|–—-]|euros?|eur", "", l, flags=re.I)
     for i, l in enumerate(L):
         if len(l) > 400: continue
@@ -49,11 +68,11 @@ def montants(lignes):
 
 def lit(lignes, famille=False, ordre=None):
     """0 si l'entrée est libre pour tous, sinon le plus petit tarif ordinaire, sinon rien. `ordre` : une maison qui écrit « 26 € / 20* / 14 » donne d'abord (ou en dernier) le plein tarif."""
-    L = [l.strip() for l in lignes]
+    L = _joint(lignes)
     M = montants(L)
     if any(l == "Gratuité" and i + 1 < len(L) and re.match(r"(?i)toujours|always|altijd", L[i + 1]) for i, l in enumerate(L)): return 0
     for i, l in enumerate(L):                       # « Gratuit », tout seul ; mais « Gratuit / : moins de 18 ans » n'est gratuit que pour eux
-        if GRATUIT.match(l):
+        if GRATUIT.match(l) and not re.search(r":\s*$", l):      # « Gratuit : », suivi de ceux pour qui ça l'est, n'est qu'une étiquette
             s = L[i + 1] if i + 1 < len(L) else ""; p = L[i - 1] if i else ""
             if (s.startswith((":", "(")) or REDUIT.search(p) or ENFANT.search(p)) and M: continue
             if any(g in "pn" for _, g in M) and not re.search(r"(?i)^(?:prix|tarifs?|prijs|price|entr[ée]e|inkom)\W*$", p): continue
@@ -67,12 +86,12 @@ def lit(lignes, famille=False, ordre=None):
 
 
 if __name__ == "__main__":
-    T = [("Tickets / Étudiant / € 32 / Paspartoe/UiTPAS (tarif social) / € 8 / Article 27 / € 1.25 / Tickets / € 40 / À la caisse / € 41 / Frais de résa compris", 40), ("Prix: 140€ + 2€/pers (visite de 2 salles au musée BELvue)", None), ("Chaque visiteur, par l’achat de son billet, contribue à hauteur de 2 € pour soutenir la restauration continue de ce lieu", None),
+    T = [("0 €* / Gratuit : / voir pages infos pratiques", None), ("8 € / 0 €* / Gratuit : / voir pages infos pratiques", 8), ("Tickets / Étudiant / € 32 / Paspartoe/UiTPAS (tarif social) / € 8 / Article 27 / € 1.25 / Tickets / € 40 / À la caisse / € 41 / Frais de résa compris", 40), ("Prix: 140€ + 2€/pers (visite de 2 salles au musée BELvue)", None), ("Chaque visiteur, par l’achat de son billet, contribue à hauteur de 2 € pour soutenir la restauration continue de ce lieu", None),
          ("Tarifs / 18 € / : tarif standard / 14 € / : 65 ans et plus / 9 € / : 18-25 ans, demandeurs d'emploi / Gratuit / : moins de 18 ans, museumPASSmusées", 18), ("Prix / 20 € - Normal / 15 € - Enfants / 1.25 € - Article 27", 20), ("Tarif membres / € 21 / Tarif non-membres / € 23", 23), ("TARIFS / 18€ : tarif plein / 13€ : MuseumPass*, Amis des Musées, chômeurs, seniors, étudiants -26 ans", 18),
          ("> Prix plein adulte : 12 euros / > Prix plein enfant : 8 euros / > Art. 27 : 1,25 euros", 12), ("€15 / Presale / €20 / Doors / Buy tickets", 15), ("Tarif plein enfant (moins de 18 ans) : 8 € / Tarif plein adulte : 12 € / Tarif de groupe (10 personnes et plus) : 5€", 12), ("TOUT PUBLIC €35 SENIOR•PMR €34 WSL €33 ÉTUDIANT•DEM. EMPLOI €25 ABO TOUT PUBLIC €32 ABO SENIOR•PMR €31", 35),
          ("Entrée : 15 euros en prévente et 20e sur place", 15), ("Prix d’entrée : 20€ (Tarif unique)", 20), ("10€ - 15€ - 20€", 10), ("Prix / Standard : 15 € / Seniors : 10 € / Etudiants : 5 € / Cercle de la Villa : Gratuit", 15), ("Tarifs / -18 : 10 € / Young Opera : 10 › 20 € / -30 : 10 › 25 € / Standard : 12 › 50 €", 12), ("Tarifs / 12€ / -30 et +65 : 8€ / -18 : 6€", 12),
          ("Tarifs : / Plein : 12 € / Jeunes (-26 ans) : 6 € / Enfants (-13 ans) : gratuit", 12), ("5€/enfant et 15€/adulte)", 15), ("15€ plein tarif / 10€ demandeurs d’emploi, étudiant.es, membres de la JS / 9€ étudiant.es CRB/KCB, carte ULB Culture / 8€ membres Les Lundis d’Hortense", 15), ("€16 / €8 students / €12 reduced/social", 16), ("Théâtre, Vaudeville • fr • 2h45 • 15+ • 10€ > 35€", 10), ("Prix / Adultes : 25€ / Enfants: 20€", 25),
-         ("Tarifs : Adulte 28€ – Étudiant 11€ – Senior 24€", 28), ("Tarifs / Pay what you can / 10 / 13 / 17 / 22 / 27 €", 27), ("11 € / 14 € / 16 € / 18 € / 20 € / 22 €", 11), ("6-12-18€ *", 6), ("tarif : 08 /12€ · à partir de 10ans", 8), ("prix d’entrée à partir de 5€ / (prix conseillé 13€) / article 27 / 1,25€", 5), ("Individual visitor / € 12 / Reductions / € 8, € 5, € 125 & € 0", 12), ("Prijs: 20 euro voor 4 sessies. / Paspartoe tegen kansentarief: 4 euro voor 4 sessies.", 20),
+         ("Tarifs : Adulte 28€ – Étudiant 11€ – Senior 24€", 28), ("Tarifs / Pay what you can / 10 / 13 / 17 / 22 / 27 €", 10), ("Avec le Pass Radio Live, vous pouvez réserver les 3 spectacles à des tarifs avantageux : / Tarif plein : 50€ / Tarif soutien : 70€ / Tarif réduit : 30€ / Merci", None), ("11 € / 14 € / 16 € / 18 € / 20 € / 22 €", 11), ("6-12-18€ *", 6), ("tarif : 08 /12€ · à partir de 10ans", 8), ("prix d’entrée à partir de 5€ / (prix conseillé 13€) / article 27 / 1,25€", 5), ("Individual visitor / € 12 / Reductions / € 8, € 5, € 125 & € 0", 12), ("Prijs: 20 euro voor 4 sessies. / Paspartoe tegen kansentarief: 4 euro voor 4 sessies.", 20),
          ("Prix / Gratuit", 0), ("Entrée libre", 0), ("À partir de 18 ans / Entrée au musée + 5,00 €.", None), ("BUY TICKETS: 10€ / Tickets", 10), ("TOUT PUBLIC•SENIOR•PMR•WSL €42 ÉTUDIANT•DEM. EMPLOI €31 ABO UNIQUE €39", 42), ("Dates & Tickets / early birds 19€", 19), ("beurscafé / €5 / 19:30 (open)", 5), ("Tarifs / : 45€ (brunch à volonté + show)", 45), ("Tarif / : 19€ (plein) | 12€ (réduit : étudiant·es, moins de 25 ans, artiste, prof, chômeur·euse, senior) | Art. 27", 19), ("Tarif / : Entrée libre et / gratuite", 0), ("Gratuité / Toujours", 0), ("Gratuité / Accès libre.", 0), ("Gratuité / 0 - 12 ans Gratuit / + 12 ans 8€ / Tarif réduit 5€", 8), ("Billets à partir de 48 €", 48), ("8€ : enfants / 13€ : MuseumPass*, Amis des MRBAB / 18€ : adultes / (visite + ticket d'entrée)", 18), ("Prix : 28 € - Normal", 28), ("€41 > €5", 5), ("Tarifs / : 15€ early birds | 17€ prévente | 20€ sur place", 17), ("Dates & Tickets / Gratuit", 0), ("12 € PRESALES | 15€ DOORSALES", 12),
          ("Tarifs : Adultes : 5€ | Étudiants, chômeurs, professeurs, moins valides, +65 ans : 3€ | Groupes : 3€ | -12 ans : Gratuit", 5), ("Offrez un repas de nouvel an à une personne sans abri pour 5 € ❤️", None), ("à partir de 9 € (prix suggéré 12 €) / ▶︎ Sur place : 15 € / ▶︎ Article 27: 1,25 €", 9), ("Prix : 6,00 € (gratuit pour les enseignants accompagnateurs)", 6)]
     faux = 0

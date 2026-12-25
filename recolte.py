@@ -760,13 +760,16 @@ def recolte(conf, auj, cache, voir=False):
         px = next((x[3] for x in f["ld"] if x[3]), None)
         try: px = float(str(px).replace(",", ".")) if px else None
         except ValueError: px = None
-        zone_px = garde[:120] if conf.get("prix") else garde[max(0, i0 - deb - 3):i0 - deb + 170]; net_ = tarifs.lit(zone_px, base_famille(conf, ti), conf.get("prix"))
-        if net_ is None: zone_px = garde[:120]; net_ = tarifs.lit(zone_px, base_famille(conf, ti), conf.get("prix"))
+        # chaque page répète « Tickets », « Étudiant », « Paspartoe » : ces étiquettes disent à quel tarif est chaque montant. Un montant pris dans une phrase répétée (« un repas pour 5 € ») n'est pas un prix d'entrée.
+        px_ = lambda L: [l for l in L if l not in gab or not tarifs.SUITE.search(l) or re.match(r"^[\d\s:.hu€,/|>–—-]+$", l)]
+        zone_px = garde[:120] if conf.get("prix") else px_(L_[max(0, i0 - 3):i1])[:200]; net_ = tarifs.lit(zone_px, base_famille(conf, ti), conf.get("prix"))
+        if net_ is None: zone_px = garde[:120] if conf.get("prix") else px_(L_[deb:i1])[:150]; net_ = tarifs.lit(zone_px, base_famille(conf, ti), conf.get("prix"))
         if net_ is not None and any(g_ in "pn" for _, g_ in tarifs.montants(zone_px)): px = net_              # la page distingue le plein tarif : il l'emporte sur le « lowPrice » des moteurs de recherche
         elif px is None or px > 250:
             tete_px = tarifs.montants(L_[:260]) if net_ is None and g == "Expo" else []; px = min((x for x, g_ in tete_px if g_ == "p"), default=net_)      # le WIELS écrit son prix d'entrée en haut de chaque page
-            if g == "Expo" and px and px >= 30: px = None                    # ce qu'on y vend, pas ce qu'on paie pour entrer
         elif px == int(px): px = int(px)
+        if g == "Expo" and px and px >= 30 and not fut: px = None                        # ce qu'on y vend, pas ce qu'on paie pour entrer
+        if px and re.search(r"(?i)\bexpo-?vente\b|\bbraderie\b|\bbourse aux\b|\bvide-?(?:dressing|grenier)", ti): px = None      # le prix de ce qu'on y vend
         if px is not None and px == int(px): px = int(px)
         if re.search(r"(?i)\ben scolaire\b|^\W*scolaires?\b|\bscolaires?\W*$", ti): continue
         ti = propre(ti)
