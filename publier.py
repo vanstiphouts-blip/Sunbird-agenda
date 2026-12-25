@@ -11,6 +11,7 @@
 - Un relevé manifestement cassé (moins de la moitié de la veille) est refusé.
 """
 import datetime as dt
+import difflib
 import json
 import math
 import os
@@ -33,6 +34,14 @@ def proche(a, b):
     x, y = cle(a), cle(b)
     if not x or not y: return a.lower() == b.lower()
     return len(x & y) / min(len(x), len(y)) >= 0.7
+
+
+def jumelles(a, b):
+    """La même exposition, dont l'un des deux a mal recopié le titre : mêmes dates à trois jours près, et un long mot presque pareil (« ECHnotOXIC », « TECHnotOXIC »). Rend ces deux mots."""
+    e = lambda x, y: abs((dt.date.fromisoformat(x[:10]) - dt.date.fromisoformat(y[:10])).days)
+    if a["c"] != "Expo" or b["c"] != "Expo" or e(a["d"], b["d"]) > 3 or e(a["f"], b["f"]) > 3: return None
+    M = lambda t: [m for m in re.findall(r"\w+", t) if len(m) >= 8]
+    return next(((x, y) for x in M(a["n"]) for y in M(b["n"]) if x.lower() != y.lower() and difflib.SequenceMatcher(None, x.lower(), y.lower()).ratio() >= 0.88), None)
 
 
 def loin(a, b):
@@ -96,13 +105,17 @@ def fusionne(evs):
     n = 0
     for e in evs:
         if e.get("k"):
-            j = next((x for x in perm if loin(x, e) < 200 and proche(x["n"], e["n"])), None)
+            j = next((x for x in perm if loin(x, e) < 200 and (proche(x["n"], e["n"]) or jumelles(x, e))), None)
             if j is None: perm.append(e); out.append(e); continue
         else:
             if e["d"][:10] != cour: cour, jour = e["d"][:10], []
             j = next((x for x in jour if loin(x, e) < 200 and proche(x["n"], e["n"]) and (x["d"] == e["d"] or x.get("h") == 0 or e.get("h") == 0)), None)
             if j is None: jour.append(e); out.append(e); continue
         n += 1
+        if e.get("k") and not proche(j["n"], e["n"]) and jumelles(j, e):      # la salle sait écrire le titre de son exposition
+            x, y = jumelles(j, e)
+            if e["q"] not in MULTI: j["n"] = j["n"].replace(x, y)
+            elif j["q"] not in MULTI: e["n"] = e["n"].replace(y, x)
         propre = next((x["c"] for x in (j, e) if x.get("q") not in MULTI), None)          # la salle sait mieux qu'un agenda général si c'est un film ou un concert
         if propre: j["c"] = e["c"] = propre
         if note(e) > note(j):
@@ -116,7 +129,7 @@ def fusionne(evs):
     par = {}
     for e in out:
         if not e.get("k"): par.setdefault(e["d"][:7], []).append(e)
-    trop = {id(e) for e in out if e.get("k") and e["c"] not in ("Expo", "Festival", "Visite") and "oh" not in e
+    trop = {id(e) for e in out if e.get("k") and (e["c"] not in ("Expo", "Festival", "Visite") and "oh" not in e or e["d"][:10] == e["f"][:10])
             and any(e["d"][:10] <= x["d"][:10] <= e["f"][:10] and loin(e, x) < 200 and proche(e["n"], x["n"]) for m, l in par.items() if e["d"][:7] <= m <= e["f"][:7] for x in l)}
     out = [e for e in out if id(e) not in trop]; n += len(trop)
     for e in out:

@@ -44,7 +44,7 @@ import urllib.robotparser
 import lxml.html
 
 from adresse import cherche, situe
-from dates import heure_seule, sans_accent, seances
+from dates import archive, datees, heure_seule, periode_dite, sans_accent, seances
 from dates import MOIS as MOIS_
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -630,6 +630,10 @@ def recolte(conf, auj, cache, voir=False):
     for f in fiches:
         f["frais"] = 1
         ti = titre(f, segO, segT, freq, conf); carte = cartes.get(f["u"], ""); chez = None
+        # « Du 20 octobre au 29 décembre 2024 » : une rétrospective d'il y a deux ans, restée en ligne, n'est pas pour l'automne prochain
+        if conf.get("lecteur") != "bm" and not any(x[1][:10] >= bas.isoformat() for x in f["ld"] if x[1]) and not any(x >= bas for x in datees(carte)):
+            T_ = f["tx"].split("\n"); k_ = next((i for i, l in enumerate(T_) if ti and sans_accent(l).startswith(sans_accent(ti)[:22])), 0)
+            if archive(f["tx"], auj, "\n".join(T_[max(0, k_ - 10):k_ + 25])): f["frais"] = 5; continue
         if conf.get("titre_avant"):                # le Magasin 4 titre ses pages par le style ; les groupes sont les lignes suivies d'un pays
             T_ = f["tx"].split("\n"); g_ = list(dict.fromkeys(T_[i - 1] for i in range(1, len(T_)) if re.fullmatch(conf["titre_avant"], T_[i].strip()) and 1 < len(T_[i - 1]) < 60))
             if g_: ti = " + ".join(casse(x) for x in g_[:4])
@@ -747,6 +751,7 @@ def recolte(conf, auj, cache, voir=False):
             a, b = sorted(k[0] for k in E)
             if 5 < (b - a).days < 400: P, E, fut = [(a, b, None, 0)], {}, []      # « Puissantes / vendredi 22 janv. / dimanche 18 avr. » : ouverte du premier au dernier jour
         if conf.get("plage") and P: E, fut = {}, []
+        P0 = list(P)
         if P and fut:                              # des séances précises valent mieux que la plage qui les contient
             P = [p for p in P if not any(p[0] <= k[0] <= p[1] for k in fut)]
         tete_ = garde[max(0, i0 - deb - 9):i0 - deb + 14]
@@ -774,6 +779,7 @@ def recolte(conf, auj, cache, voir=False):
         if re.search(r"(?i)\ben scolaire\b|^\W*scolaires?\b|\bscolaires?\W*$", ti): continue
         ti = propre(ti)
         g = genre_titre(ti, g, conf)
+        if conf["cat"] == "Expo" and re.search(r"/(?:exhibitions?|expositions?|expos?|tentoonstelling(?:en)?)/", f["u"]): g = "Expo"      # « Soul Witness », au WIELS, n'est pas un concert de soul
         if not ti or FERME.match(ti) or REBUT.match(ti) or re.search(r"(?i)[(\[–—-]\s*(?:\w+\s+)?(?:annul[ée]e?s?|report[ée]e?s?|cancell?ed|geannuleerd)\b", ti): continue
         a_ = [int(x) for x in re.findall(r"(?<![\d(])(20[12]\d)(?!\d)", ti)]
         if a_ and max(a_) < auj.year - (1 if auj.month < 7 else 0): continue          # « Festival 2019 »
@@ -825,9 +831,23 @@ def recolte(conf, auj, cache, voir=False):
             if l: base["l"] = l
         # ouvert de 10 h à 18 h plusieurs jours : des heures d'ouverture, pas des représentations
         jr = {j for j, mn in fut if E[(j, mn)] is not None and mn is not None and mn <= 13 * 60 and E[(j, mn)] - mn >= 240}
+        if base["c"] == "Expo" and fut and len(jr) < 3 and not conf.get("multi") and not conf.get("lecteur") and not re.search(r"(?i)vernissage|finissage|\bexpo", ti):
+            g = base["c"] = presentation.autour(ti, [l for l in L_[max(0, i0 - 3):i0 + 9] if len(l) <= 70 and (l not in gab or conf.get("genre_gabarit"))], "Expo")      # un jour, une heure, dans un musée : une visite, un atelier, une rencontre, pas l'exposition
+        # la page dit souvent elle-même « 17 avr. → 29 août'27 » : la liste de ses jours s'arrête avant, et l'horizon du relevé aussi
+        dite = None if conf.get("lecteur") else periode_dite("\n".join(L_[max(0, i0 - 10):i0 + 18]), auj) or (periode_dite("\n".join(L_[i0:i0 + 70]), auj) if base["c"] == "Expo" else None)
+        if dite and dite[0] and (dite[1] - dite[0]).days > 550: dite = None
         if len(jr) >= 3 and len(jr) >= 0.6 * len({j for j, _ in fut}):
-            P = [(min(jr), max(jr), min(mn for j, mn in fut if j in jr), 0)]; fut = []
+            tous = {j for (j, mn), fi in E.items() if fi is not None and mn is not None and mn <= 13 * 60 and fi - mn >= 240} | jr; a, b = min(tous), max(tous)
+            if dite and dite[1] >= max(jr) - dt.timedelta(days=4): a, b = min(a, dite[0] or a), dite[1]
+            if (b - a).days > 550: a = min(jr)
+            P = [(a, b, min(mn for j, mn in fut if j in jr), 0)]; fut = []
             if g == conf["cat"] or g == "Concert": g = base["c"] = "Expo"
+        elif dite and base["c"] == "Expo" and (dite[1] - max(dite[0] or auj, auj)).days >= 5:
+            if P and not fut: P = [(dite[0] or P[0][0], dite[1], P[0][2], 0)]
+            elif fut and len(fut) <= 2 and all(mn is None for _, mn in fut): P, fut = [(dite[0] or auj, dite[1], None, 0)], []      # « vendredi 22 janv. / dimanche 18 avr. » : du premier au dernier, pas ces deux jours-là
+        elif base["c"] == "Expo" and fut and len(fut) <= 2 and not conf.get("lecteur") and not re.search(r"(?i)vernissage|finissage", ti):      # « Expo du 14.01 au 28.02 / Vernissage : 14.01 > 19:00 »
+            pl = next((x for x in P0 if 5 <= (x[1] - x[0]).days < 400 and x[1] >= auj and all(x[0] <= j <= x[1] for j, _ in fut)), None)
+            if pl: P, fut = [(pl[0], pl[1], None, 0)], []
         for j, mn in fut[:conf.get("max_seances", 40)]:
             e = dict(base); e["d"] = j.isoformat() + "T" + ("%02d:%02d" % (mn // 60, mn % 60) if mn is not None else "00:00")
             if mn is None: e["h"] = 0

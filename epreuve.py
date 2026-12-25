@@ -32,6 +32,25 @@ def passe(nom, fiches, attendu, auj, **plus):
     return len(fiches), faux
 
 
+MOISF = "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split()
+JOURSF = "lundi mardi mercredi jeudi vendredi samedi dimanche".split()
+
+
+def page(titre, lignes, auj, chemin="agenda"):
+    L = TETE + [titre] + lignes + PIED[4:]
+    return {"u": "https://essai.invalid/%s/%s" % (chemin, titre.lower().replace(" ", "-")), "og": titre, "ti": titre, "ld": [], "h1": [titre], "tx": "\n".join(L), "lu": auj.isoformat(), "v": 3, "frais": 9}
+
+
+def passe_dates(nom, fiches, attendu, auj, **plus):
+    C = {f["u"]: f for f in fiches}; html = "<html><body>" + "".join('<p><a href="%s">x</a></p>' % u for u in C) + "</body></html>"; R.lire = lambda u: (200, u, html)
+    conf = dict({"nom": "Salle d'essai", "cat": "Expo", "lat": 50.8468, "lon": 4.3525, "listes": ["https://essai.invalid/agenda"], "motif": "/agenda/[a-z0-9-]+"}, **plus)
+    E, _ = R.recolte(conf, auj, C); faux = 0
+    for f, a in zip(fiches, attendu):
+        lu = sorted((e["d"][:10], (e.get("f") or "")[:10]) for e in E if e["n"] == f["ti"])
+        if lu != a: faux += 1; print("FAUX", nom, "|", f["ti"], "| attendu", a, "| lu", lu[:4])
+    return len(fiches), faux
+
+
 def main():
     auj = dt.date.today(); j = lambda k: auj + dt.timedelta(days=6 + 3 * k); N = ["Ardoise", "Brume", "Cobalt", "Dune", "Erable", "Falaise", "Granit", "Houle"]; n = f = 0
     # le tarif social est le cinquième du plein tarif, et tous les mots se répètent d'une page à l'autre
@@ -47,6 +66,19 @@ def main():
     # rien sur la page : ni les cinq euros du repas offert, ni le chèque-cadeau
     a, b = passe("sans prix", [fiche(k, N[k], j(k), [], auj) for k in range(8)], [None] * 8, auj); n += a; f += b
     a, b = passe("gratuit", [fiche(k, N[k], j(k), ["Entrée libre"] if k % 2 else ["Prix : %d €" % P[k]], auj) for k in range(8)], [0 if k % 2 else P[k] for k in range(8)], auj); n += a; f += b
+    # une rétrospective d'il y a un an, restée en ligne avec ses jours sans année : rien ; une vraie séance, avec son jour de la semaine : elle
+    dit = lambda d, an=True: "%d %s%s" % (d.day, MOISF[d.month - 1], " %d" % d.year if an else ""); iso = lambda d: d.isoformat(); V = []; att = []
+    for k in range(8):
+        a, b = auj - dt.timedelta(days=400 - k), auj - dt.timedelta(days=370 - k); d = j(k)
+        if k % 2: V.append(page("Archive " + N[k], ["Du %s au %s" % (dit(a, False), dit(b))] + ["%02d/%02d – 20h : un film" % (x.day, x.month) for x in (a, a + dt.timedelta(days=9), b)], auj)); att.append([])
+        else: V.append(page(N[k], ["%s %s" % (JOURSF[d.weekday()], dit(d, False)), "20:00"], auj)); att.append([(iso(d), "")])
+    a, b = passe_dates("archives", V, att, auj, cat="Cinéma"); n += a; f += b
+    # une exposition ouverte tous les jours, bien au-delà de ce que le relevé regarde : sa fin est celle que la page dit
+    V, att = [], []
+    for k in range(8):
+        a, b = auj + dt.timedelta(days=60 + 5 * k), auj + dt.timedelta(days=200 + 11 * k); L = [a + dt.timedelta(days=x) for x in range(0, 95)]
+        V.append(page("Expo " + N[k], ["%d %s." % (a.day, "janv févr mars avr mai juin juil août sept oct nov déc".split()[a.month - 1]), "→", "%d %s'%02d" % (b.day, MOISF[b.month - 1], b.year % 100)] + ["%s %s, 10:00 → 18:00" % (JOURSF[x.weekday()], dit(x, False)) for x in L if x.weekday() != 0], auj)); att.append([(iso(a), iso(b))])
+    a, b = passe_dates("fin au-delà de l'horizon", V, att, auj); n += a; f += b
     print("%d fiches, %d faux" % (n, f)); return 1 if f else 0
 
 

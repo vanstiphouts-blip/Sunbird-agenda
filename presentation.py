@@ -50,6 +50,23 @@ def nature(t, defaut):
     return l[0][1] if l[0][0] >= 2 and l[0][0] > mus and l[0][0] > l[1][0] - (0 if l[0][0] > 2 else 1) else defaut
 
 
+AUTOUR = [
+    ("Visite", re.compile(r"(?i)visites? (?:guid|cont[ée]e|comment|libre|nocturne|en langue|combin|gratuite)|rondleiding|guided tour|\bfree guide|m[ée]diation|parcours guid")),
+    ("Atelier", re.compile(r"(?i)\bateliers?\b|\bworkshops?\b|\bstages?\b|\binitiation|\bmaster-?class")),
+    ("Concert", re.compile(r"(?i)\br[ée]cital|\bconcert")),
+    ("Cinéma", re.compile(r"(?i)\bprojections?\b|\bscreening|\bciné-?club|\bfilm\b")),
+    ("Rencontre", re.compile(r"(?i)conf[ée]rence|\brencontres?\b|\bd[ée]bat|\blectures?\b|\btalks?\b|colloque|arpentage|symposium|table ronde|lezing|conversation|discussion|en dialogue")),
+]
+
+
+def autour(titre, lignes, defaut):
+    """Ce qui se passe autour d'une exposition, un jour et à une heure : une visite, un atelier, une rencontre. Le titre d'abord, puis les courtes lignes qui l'entourent."""
+    for t in [titre] + sorted((l for l in lignes if l != titre), key=len):
+        for k, r in AUTOUR:
+            if r.search(t): return k
+    return defaut
+
+
 def corps(lignes):
     """La présentation : les phrases, pas les menus ni les boutons."""
     return " ".join(x for x in lignes if len(x) > 45 or re.search(r"[.!?»]$", x))

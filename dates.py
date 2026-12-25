@@ -94,8 +94,13 @@ VENTES = re.compile(r"(?<![a-z])(?:(?:les |de |vos )?(?:tickets?|billets?|places
                     r"[^\n]{0,130}?(?=\n|\. |\.$|$|! )")
 
 
+# « 24 & 31 décembre : le musée passe à l'heure des fêtes ! Ouvert de 12h à 16h » : les heures de la maison, pas une séance
+FETES = re.compile(r"[^\n]*\b(?:heures? des fetes|horaires? (?:special|speciaux|exceptionnel|exceptionnels|de fin d'annee|des fetes|de fetes?|reduits?|adaptes?|modifies?)|(?:le musee|la maison|la billetterie|nos bureaux|le theatre|l'accueil) (?:passe|passera|sera ouverte?|est ouverte?|ouvre|ferme|fermera|sera fermee?|est fermee?)|derniere entree|aangepaste (?:uren|openingsuren)|openingsuren|tijdens de feestdagen|holiday (?:opening )?hours|special opening hours)\b[^\n]*")
+
+
 def sans_fermetures(t):
-    """Efface les jours de fermeture et les dates de mise en vente sans déplacer le reste du texte."""
+    """Efface les jours de fermeture, les heures d'ouverture des fêtes et les dates de mise en vente sans déplacer le reste du texte."""
+    t = FETES.sub(lambda m: re.sub(r"\d", " ", m.group(0)) if len(m.group(0)) < 260 else m.group(0), t)
     for rx in (FERMES, FERMEA, VENTES): t = rx.sub(lambda m: re.sub(r"\d", " ", m.group(0)), t)
     return t
 
@@ -217,6 +222,63 @@ def dates(texte, auj):
 SCOL = re.compile(r"^\W*(?:(?:repr[ée]sentations?|s[ée]ances?|matin[ée]es?|en|pour les|voorstellingen?)\s+)?(?:scolaires?|schoolvoorstelling(?:en)?|schools?|[ée]coles?|en scolaire)\b", re.I)
 PUBL = re.compile(r"^\W*(?:(?:repr[ée]sentations?|s[ée]ances?)\s+)?(?:tou[st]\w* publics?|publiques?|grand public|en famille|familles?|vrije voorstelling(?:en)?|familievoorstelling(?:en)?|public performances?)\b", re.I)
 SCOLP = re.compile(r"(?:^|[^a-z])(?:scolaires?|schoolvoorstelling|school performance|schools? only)(?![a-z])")
+
+
+_ANNEE = re.compile(r"\b(\d{1,2})(?:er|e|st|nd|rd|th)?\.?\s+(%s)\b\.?,?\s*(20\d\d|['’]\d\d)(?!\d)|(?<![\d.,/])(\d{1,2})\s?([./-])\s?(\d{1,2})\s?\5\s?(20\d\d|\d\d)(?![\d./-]| ?h(?:\d|\b))" % _M)
+
+
+def datees(texte):
+    """Les dates écrites en entier, année comprise : « 29 décembre 2024 », « 29 août'27 », « 22.02.27 »."""
+    out = []
+    for m in _ANNEE.finditer(sans_accent(texte)):
+        j, mo, a = (m.group(1), MOIS[m.group(2)], m.group(3)) if m.group(1) else (m.group(4), int(m.group(6)), m.group(7))
+        a = int(re.sub(r"\D", "", a)); a += 2000 if a < 100 else 0
+        try: out.append(dt.date(a, int(mo), int(j)))
+        except ValueError: pass
+    return out
+
+
+_FIN = r"(\d{1,2})(?:er|e|st|nd|rd|th)?\.?\s*(%s)\b\.?,?\s*(20\d\d|['’]\s?\d\d)(?!\d)" % _M
+_DEB = r"(?:(maintenant|en ce moment|now|today|nu|heden)|(?:(?:%s)\.?\s+)?(\d{1,2})(?:er|e|st|nd|rd|th)?\.?\s*(?:(%s)\b\.?,?\s*(20\d\d|['’]\s?\d\d)?)?)" % ("|".join(sorted(JOURS, key=len, reverse=True)), _M)
+_JUSQU = r"\s*(?:→|->|>|–|—|-|au|jusqu'au|tot en met|t/m|tot|until|till|to|through)\s*(?:(?:%s)\.?\s+)?" % "|".join(sorted(JOURS, key=len, reverse=True))
+_PERIODE = re.compile(r"(?<![\d.,/'])" + _DEB + _JUSQU + _FIN)
+_PERIODEN = re.compile(r"(?<![\d.,/])(\d{1,2})[./](\d{1,2})[./](20\d\d|\d\d)\s*(?:→|->|>|–|—|-|au|tot|t/m|until|to)\s*(\d{1,2})[./](\d{1,2})[./](20\d\d|\d\d)(?![\d./])")
+
+
+def periode_dite(texte, auj):
+    """La période qu'une page annonce elle-même, année comprise : « 17 avr. → 29 août'27 », « Maintenant → 31 janv.'27 », « 28.11.2026 — 23.05.2027 », même coupée en plusieurs lignes.
+    Rend (début ou rien, fin). Une liste de jours d'ouverture ne va pas toujours jusqu'au bout ; ces deux dates-là, si."""
+    t = re.sub(r"\s+", " ", sans_accent(texte)); A = lambda s: (lambda n: n + 2000 if n < 100 else n)(int(re.sub(r"\D", "", s))); out = []
+    for m in _PERIODE.finditer(t):
+        try:
+            b = dt.date(A(m.group(7)), MOIS[m.group(6)], int(m.group(5)))
+            if m.group(1): out.append((m.start(), None, b)); continue
+            mo = MOIS[m.group(3)] if m.group(3) else b.month; y = A(m.group(4)) if m.group(4) else b.year; a = dt.date(y, mo, int(m.group(2)))
+            if a > b and not m.group(4): a = dt.date(y - 1, mo, int(m.group(2)))
+        except ValueError: continue
+        if a < b: out.append((m.start(), a, b))
+    for m in _PERIODEN.finditer(t):
+        try: a, b = dt.date(A(m.group(3)), int(m.group(2)), int(m.group(1))), dt.date(A(m.group(6)), int(m.group(5)), int(m.group(4)))
+        except ValueError: continue
+        if a < b: out.append((m.start(), a, b))
+    return next(((a, b) for _, a, b in sorted(out, key=lambda x: x[0]) if b >= auj), None)
+
+
+def archive(texte, auj, tete=None, delai=60):
+    """Une page qui ne date que du passé est une archive : « Du 20 octobre au 29 décembre 2024 » n'annonce rien pour l'an prochain, et « 21/02 : Blue Bird » non plus.
+    `tete` : les lignes autour du titre, où cette date doit se trouver ; une critique de presse de 2024 citée plus bas ne fait pas une archive.
+    Une date sans année mais avec son jour (« dimanche 27 décembre », « jeu 21.01 ») qui tombe juste dans les mois qui viennent prouve le contraire."""
+    seuil = auj - dt.timedelta(days=delai); D = datees(texte)
+    if not D or max(D) >= seuil or not datees(texte if tete is None else tete): return False
+    t = sans_accent(texte); JR = "|".join(sorted(JOURS, key=len, reverse=True))
+    paires = [(m.group(1), int(m.group(2)), MOIS[m.group(3)]) for m in re.finditer(r"\b(%s)\.?\s+(\d{1,2})\.?\s+(%s)\b(?!\.?\s*(?:20|['’])\d\d)" % (JR, _M), t)]
+    paires += [(m.group(1), int(m.group(2)), int(m.group(3))) for m in re.finditer(r"\b(%s)\.?\s+(\d{1,2})[./](\d{1,2})\b(?![./]\d)" % JR, t)]
+    for jr, j, mo in paires:
+        for a in (auj.year, auj.year + 1):
+            try: d = dt.date(a, mo, j)
+            except ValueError: continue
+            if auj - dt.timedelta(days=7) <= d <= auj + dt.timedelta(days=330) and d.weekday() == JOURS[jr]: return False
+    return True
 
 
 def zones_scolaires(t):
@@ -363,6 +425,7 @@ if __name__ == "__main__":
          ("le 12 et 14 mars 2027", "2027-03-12|2027-03-14"), ("December 31, 2026 | 9pm", "2026-12-31 21:00"), ("vr 15 januari 2027, 20u30", "2027-01-15 20:30"),
          ("1er janvier 2027", "2027-01-01"), ("en 2026-2027", ""), ("mar. 12 janvier 2027 — 20h15", "2027-01-12 20:15"), ("T +32(0) 2 374 64 84", ""), ("2026-12-26T20:30:00", "2026-12-26 20:30"),
          ("Fermé le 25 décembre et le 1er janvier. Fermeture à 16h les 24 et 31 décembre.", ""), ("Le dimanche 3 janvier, l'entrée est gratuite. Fermé le lundi 4 janvier.", "2027-01-03"),
+         ("24 & 31 décembre : le musée passe à l'heure des fêtes ! Ouvert de 12h à 16h (dernière entrée à 15h30)\n15-03-2027\n19:00", "2027-03-15 19:00"),
          ("du 3 au 20 mars 2027, sauf le 12 mars", "2027-03-03>2027-03-20"), ("25/12/2026 : gesloten\nvr 15 januari 2027, 20u30", "2027-01-15 20:30"), ("Closed on 25 December and 1 January", ""),
          ("Du 12 mars au 3 avril 2027, fermé le lundi", "2027-03-12>2027-04-03"), ("Fermé le lundi\nsamedi 16 janvier 2027 à 20h", "2027-01-16 20:00"), ("Le 1er mai 2027 : fermé.", ""),
          ("Mardi 19 janvier 2027\n20h\n20 € / 15€", "2027-01-19 20:00"),
