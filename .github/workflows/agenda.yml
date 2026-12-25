@@ -54,10 +54,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 12
         run: python3 musees.py
-      # Métro, trams, bus et trains : les données ouvertes de la STIB et de la SNCB, réduites à cent quarante kilo-octets.
+      # Métro, trams, bus et trains : les données ouvertes de la STIB, de la SNCB, de De Lijn et du TEC, réduites à deux cent cinquante kilo-octets.
       - name: Horaires de transport
         continue-on-error: true
-        timeout-minutes: 10
+        timeout-minutes: 15
         run: python3 transports.py
       - name: Publier
         run: |

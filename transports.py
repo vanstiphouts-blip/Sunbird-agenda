@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Les horaires de la STIB et des trains à Bruxelles, assez petits pour tenir dans un téléphone.
+"""Les horaires de tout ce qui roule à Bruxelles, assez petits pour tenir dans un téléphone.
 
-Source : STIB-MIVB et SNCB-NMBS, données ouvertes publiées par la Belgian Mobility Company
-(https://data.belgianmobility.io), licence Creative Commons Attribution 4.0. Deux requêtes par nuit, sans clé.
+Source : STIB-MIVB, SNCB-NMBS, De Lijn et LETEC, données ouvertes publiées par la Belgian Mobility Company
+(https://data.belgianmobility.io), licence Creative Commons Attribution 4.0. Une requête par nuit, quatre quand quelque chose a changé, sans clé.
 
-    python3 transports.py [--stib stib.zip] [--sncb sncb.zip] [--sortie tc.bin]
+    python3 transports.py [--stib stib.zip --sncb sncb.zip --delijn delijn.zip --tec tec.zip] [--sortie tc.bin] | --essai
 
 tc.bin est un flux gzip : « SBTC », la longueur d'un en-tête JSON (u32), l'en-tête, puis des colonnes de nombres.
 Un arrêt réunit les quais de même nom à moins de 260 mètres.
-À partir de « dehors », ce sont les gares du reste du pays où va un train qui passe par Bruxelles ; leurs coordonnées sont en dizaines de mètres. Un parcours est une suite d'arrêts d'une ligne ;
+De Lijn et TEC : seulement les courses qui touchent deux fois le réseau de la STIB, jusqu'à leur terminus.
+À partir de « dehors », ce sont les arrêts hors de Bruxelles où va un train ou un bus qui y passe ; leurs coordonnées sont en dizaines de mètres. Un parcours est une suite d'arrêts d'une ligne ;
 une course, l'heure de départ de son premier arrêt, un profil (les minutes écoulées à chaque arrêt) et un masque
 (les jours où elle roule, à partir du premier jour de l'en-tête).
 """
@@ -16,6 +17,7 @@ import argparse, collections, csv, datetime as dt, gzip, io, json, math, os, re,
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 AGENT = "sunbird-agenda/1.0 (agenda pour l'app Sunbird; https://github.com/vanstiphouts-blip/sunbird-agenda)"
+OPS = ("stib", "sncb", "delijn", "tec"); OPS_BMC = {"sncb": "nmbssncb"}
 PORTAIL = "https://api-management-discovery-production.azure-api.net/api/gtfs/feed/%s/static"
 JOURS = 28
 BOITE = (138300.0, 158200.0, 160300.0, 181000.0)            # Lambert 72 : la Région et ses bords
@@ -80,13 +82,21 @@ def lisible(s):
 
 class Reseau:
     def __init__(self, debut, n):
-        self.debut, self.n = debut, n; self.lignes, self.rl, self.arrets, self.dest, self.rd = [], {}, [], [], {}
+        self.debut, self.n = debut, n; self.grille = collections.defaultdict(list); self.lignes, self.rl, self.arrets, self.dest, self.rd = [], {}, [], [], {}
         self.par = collections.defaultdict(lambda: collections.defaultdict(int))        # (ligne, destination, arrêts) → (départ, profil) → jours
 
-    def ligne(self, nom, mode, fond, texte):
-        k = (nom, mode)
-        if k not in self.rl: self.rl[k] = len(self.lignes); self.lignes.append([nom, mode, fond, texte])
+    def ligne(self, nom, mode, fond, texte, chez=""):
+        k = (nom, mode, chez)
+        if k not in self.rl: self.rl[k] = len(self.lignes); self.lignes.append([nom, mode, fond, texte] + [chez] * bool(chez))
         return self.rl[k]
+
+    def touche(self, p):
+        """À moins de trois cents mètres d'un quai de la STIB."""
+        if not self.grille:
+            for a in self.arrets:
+                if a["op"] == "stib":
+                    for x, y in a["pts"]: self.grille[int(x // 300), int(y // 300)].append((x, y))
+        i, j = int(p[0] // 300), int(p[1] // 300); return any(math.hypot(x - p[0], y - p[1]) < 300 for u in (-1, 0, 1) for v in (-1, 0, 1) for x, y in self.grille.get((i + u, j + v), ()))
 
     def destination(self, fr, nl, brut=""):
         """Ce qui est écrit à l'avant du véhicule ; « brut » : tel que la STIB l'écrit aussi dans ses temps d'attente, quand cela diffère."""
@@ -97,18 +107,23 @@ class Reseau:
 
     def ajoute(self, F, op):
         noms = collections.defaultdict(dict)
-        for r in F.table("translations"):
-            if r["table_name"] == "stops" or r["table_name"] == "trips": noms[r["field_value"]].setdefault(r["language"], r["translation"])
+        for r in F.table("translations") if "translations.txt" in F.z.namelist() else ():
+            if r["table_name"] == "stops" or r["table_name"] == "trips": r["field_value"] and noms[r["field_value"]].setdefault(r["language"], r["translation"])
         def nom(s, l):
             x = noms.get(s, {}).get(l) or noms.get(s, {}).get("fr") or lisible(s)
+            if op == "tec": x = re.sub(r"\b(?!SNCB\b|TEC\b|CHU\b|IKEA\b|UCL\b)[A-ZÀ-Ý][A-ZÀ-Ý'-]{2,}\b", lambda m: lisible(m.group(0)), x)      # « WATERLOO Gare » → « Waterloo Gare »
             return re.sub(r"\s+", " ", x).strip()
         # les arrêts : même nom, à moins de 260 mètres de proche en proche
         S = {r["stop_id"]: r for r in F.table("stops")}; pos = {}
         for s, r in S.items():
             try: pos[s] = lambert(float(r["stop_lat"]), float(r["stop_lon"]))
             except ValueError: continue
-        dedans = lambda p: BOITE[0] < p[0] < BOITE[2] and BOITE[1] < p[1] < BOITE[3]
-        quais = [s for s, r in S.items() if r["location_type"] in ("", "0") and s in pos and (op == "sncb" or dedans(pos[s]))]; G = {}; tas = collections.defaultdict(list)
+        dedans = lambda p: BOITE[0] < p[0] < BOITE[2] and BOITE[1] < p[1] < BOITE[3]; M = masques(F, self.debut); voisins = op in ("delijn", "tec")
+        utiles = set()
+        if voisins:                                    # seules comptent les courses qui touchent deux fois le réseau de la STIB
+            pres = {s for s, p in pos.items() if dedans(p) and self.touche(p)}; tr = {r["trip_id"] for r in F.table("trips") if M.get(r["service_id"], 0) & (1 << self.n) - 1}; it = F.lignes("stop_times"); h = next(it); a, b = h.index("trip_id"), h.index("stop_id"); fois = collections.Counter(x[a] for x in it if x[b] in pres and x[a] in tr); bonnes = {k for k, v in fois.items() if v >= 2}
+            it = F.lignes("stop_times"); h = next(it); utiles = {x[b] for x in it if x[a] in bonnes}
+        quais = [s for s, r in S.items() if r["location_type"] in ("", "0") and s in pos and (s in utiles if voisins else op == "sncb" or dedans(pos[s]))]; G = {}; tas = collections.defaultdict(list)
         for s in quais: tas[plat(nom(S[s]["stop_name"], "fr"))].append(s)
         vers = {}
         for cle, l in sorted(tas.items()):
@@ -141,11 +156,11 @@ class Reseau:
                 if not re.match(r"(?:S\d+|IC|L|P|BUS)$", r["route_short_name"]): continue      # pas de trains internationaux ; les bus qui remplacent un train partent de la gare
                 m = "z"
             if m == "b" and re.match(r"N\d", r["route_short_name"]): m = "n"
-            R[r["route_id"]] = (r["route_short_name"], m, r["route_color"], r["route_text_color"])
-        M = masques(F, self.debut); T = {}
+            R[r["route_id"]] = (r["route_short_name"], m, r["route_color"], r["route_text_color"]) + (({"delijn": "D", "tec": "T"}[op],) if voisins else ())
+        T = {}
         for r in F.table("trips"):
             j = M.get(r["service_id"], 0) & (1 << self.n) - 1
-            if j and r["route_id"] in R: T[r["trip_id"]] = (r["route_id"], j, r["trip_headsign"])
+            if j and r["route_id"] in R and (not voisins or r["trip_id"] in bonnes): T[r["trip_id"]] = (r["route_id"], j, r["trip_headsign"])
         P = collections.defaultdict(list); it = F.lignes("stop_times"); h = next(it); c = [h.index(x) for x in ("trip_id", "departure_time", "stop_id", "stop_sequence", "pickup_type", "drop_off_type")]
         for r in it:
             if r[c[0]] in T: P[r[c[0]]].append((int(r[c[3]]), r[c[1]], r[c[2]], r[c[4]], r[c[5]]))
@@ -161,7 +176,7 @@ class Reseau:
                 q.append((a, minutes(h_)))
             if len(q) < 2 or op == "sncb" and R[rid][0] != "BUS" and not any(dedans(self.arrets[a]["xy"]) for a, _ in q): continue      # un train qui passe par Bruxelles, jusqu'à son terminus : on y rentre aussi, à Louvain ou à Nivelles
             L = self.ligne(*R[rid]); dern = l[-1][2]
-            d = self.destination(nom(tete, "fr"), nom(tete, "nl")) if op == "sncb" else self.destination(*girouette(tete, dern), brut=tete)
+            d = self.destination(nom(tete, "fr"), nom(tete, "nl")) if op != "stib" else self.destination(*girouette(tete, dern), brut=tete)
             seq = tuple(a for a, _ in q); t0 = q[0][1]
             for a in seq[:]: self.arrets[a]["modes"].add(R[rid][1])
             self.par[L, d, seq][t0, tuple(x - t0 for _, x in q)] |= j
@@ -173,6 +188,23 @@ class Reseau:
             a["pts"] = pts[:14]; a["codes"] = sorted({int(re.sub(r"\D", "", s)) for s in a["quais"] if re.fullmatch(r"\d{1,4}[A-Z]?", s)}) if op == "stib" else []
         print("%s : %d courses, %d parcours en tout, %d montées fermées en route" % (op, len(P), len(self.par), ferme))
 
+    def pied(self, A):
+        """D'un arrêt au suivant à pied : à moins de 380 mètres, à 4,7 km/h avec un détour d'un tiers, une minute de marge, une de plus sous terre."""
+        G, out = collections.defaultdict(list), []
+        for k, a in enumerate(A):
+            for x, y in a["pts"]: G[int(x // 400), int(y // 400)].append((k, x, y))
+        for k, a in enumerate(A):
+            d = {}
+            for x, y in a["pts"]:
+                i, j = int(x // 400), int(y // 400)
+                for u in (-1, 0, 1):
+                    for v in (-1, 0, 1):
+                        for b, p, q in G.get((i + u, j + v), ()):
+                            if b > k: d[b] = min(d.get(b, 1e9), math.hypot(p - x, q - y))
+            for b, l in sorted(d.items()):
+                if l <= 380: out.append((k, b, math.ceil(l * 1.3 / 78) + 1 + bool((a["modes"] | A[b]["modes"]) & {"m", "z"})))
+        return out
+
     def ecrit(self, chemin, entete):
         sert = sorted({a for (_, d, seq) in self.par for a in seq}, key=lambda a: (self.arrets[a]["loin"], a)); dehors = sum(not self.arrets[a]["loin"] for a in sert); rg = {a: k for k, a in enumerate(sert)}; A = [self.arrets[a] for a in sert]
         ms = sorted({m for v in self.par.values() for m in v.values()}); rm = {m: k for k, m in enumerate(ms)}
@@ -180,7 +212,8 @@ class Reseau:
         PAR = sorted(self.par.items(), key=lambda kv: (kv[0][0], kv[0][1], kv[0][2]))
         u8([len(a["pts"]) for a in A]); u8([len(a["codes"]) for a in A]); pts = [(round(p[0] / 10), round(p[1] / 10)) if a["loin"] else (round(p[0]) - x0, round(p[1]) - y0) for a in A for p in a["pts"]]
         u16([p[0] for p in pts]); u16([p[1] for p in pts]); u16([c for a in A for c in a["codes"]])
-        u8([k[0] for k, _ in PAR]); u16([k[1] for k, _ in PAR]); u8([len(k[2]) for k, _ in PAR]); u16([rg[a] for k, _ in PAR for a in k[2]])
+        u16([k[0] for k, _ in PAR]); u16([k[1] for k, _ in PAR]); u8([len(k[2]) for k, _ in PAR]); u16([rg[a] for k, _ in PAR for a in k[2]])
+        paires = self.pied(A); u16([a for a, _, _ in paires]); u16([b for _, b, _ in paires]); u8([m for _, _, m in paires])
         nprof, ncourses, profs, dep, prof, masq = [], [], [], [], [], []
         for (L, d, seq), C in PAR:
             pr = sorted({p for _, p in C}); rp = {p: k for k, p in enumerate(pr)}; nprof.append(len(pr))
@@ -191,8 +224,8 @@ class Reseau:
             for t, p, m in l: dep.append(t - av); av = t; prof.append(p); masq.append(m)
         assert max(nprof) < 256 and max(ncourses) < 65536 and len(ms) < 65536
         u8(nprof); u16(ncourses); u8(profs); u16(dep); u8(prof); u16(masq)
-        E = dict(entete, du=self.debut.isoformat(), n=self.n, x0=x0, y0=y0, dehors=dehors, lignes=self.lignes, arrets=[[a["fr"]] + ([a["nl"]] if a["nl"] != a["fr"] else []) for a in A], dest=self.dest, masques=ms,
-                 nb=dict(points=len(pts), codes=sum(len(a["codes"]) for a in A), parcours=len(PAR), suite=sum(len(k[2]) for k, _ in PAR), profils=len(profs), courses=len(dep)))
+        E = dict(entete, v=2, du=self.debut.isoformat(), n=self.n, x0=x0, y0=y0, dehors=dehors, lignes=self.lignes, arrets=[[a["fr"]] + ([a["nl"]] if a["nl"] != a["fr"] else []) for a in A], dest=self.dest, masques=ms,
+                 nb=dict(paires=len(paires), points=len(pts), codes=sum(len(a["codes"]) for a in A), parcours=len(PAR), suite=sum(len(k[2]) for k, _ in PAR), profils=len(profs), courses=len(dep)))
         j = json.dumps(E, ensure_ascii=False, separators=(",", ":")).encode(); brut = b"SBTC" + struct.pack("<I", len(j)) + j + b"".join(col)
         with open(chemin, "wb") as f, gzip.GzipFile(fileobj=f, mode="wb", compresslevel=9, mtime=0) as g: g.write(brut)
         if os.environ.get("TC_QUAIS"): json.dump({s: k for k, a in enumerate(A) for s in a["quais"]}, open(os.environ["TC_QUAIS"], "w"))      # pour les essais
@@ -219,24 +252,26 @@ def telecharge(op, chemin):
     print("%s : %d ko" % (op, os.path.getsize(chemin) // 1000)); return chemin
 
 
-def bon(R):
+def bon(R, flux):
     """Un fichier tronqué ou un jour vide ne remplace pas de bons horaires."""
-    j = {"stib": [0] * R.n, "sncb": [0] * R.n}
+    j = {op: [0] * R.n for op in ("stib", "sncb", "delijn", "tec")}
     for (L, d, seq), C in R.par.items():
-        c = j["sncb" if R.lignes[L][1] == "z" else "stib"]
+        l = R.lignes[L]; c = j["sncb" if l[1] == "z" else {"D": "delijn", "T": "tec"}[l[4]] if len(l) > 4 else "stib"]
         for m in C.values():
             for k in range(R.n): c[k] += m >> k & 1
-    print("courses par jour : STIB %d à %d, trains %d à %d" % (min(j["stib"]), max(j["stib"]), min(j["sncb"]), max(j["sncb"])))
-    return min(j["stib"]) > 7000 and min(j["sncb"]) > 250 and {"1", "2", "5", "6"} <= {l[0] for l in R.lignes if l[1] == "m"}
+    print("courses par jour : " + ", ".join("%s %d à %d" % (op, min(c), max(c)) for op, c in j.items() if op in flux))
+    return min(j["stib"]) > 7000 and min(j["sncb"]) > 250 and all(max(j[op]) > m for op, m in (("delijn", 300), ("tec", 20)) if op in flux) and {"1", "2", "5", "6"} <= {l[0] for l in R.lignes if l[1] == "m"}
 
 
-def compose(stib, sncb, auj, sortie, verifie=True):
-    debut = auj - dt.timedelta(1); s, z = Flux(stib), Flux(sncb); fs, vs = fin(s); fz, vz = fin(z)
-    n = min(JOURS, (min(dt.datetime.strptime(x, "%Y%m%d").date() for x in (fs, fz)) - debut).days + 1)
-    if n < 2: print("horaires périmés : fin le %s et le %s" % (fs, fz)); return None
-    R = Reseau(debut, n); R.ajoute(s, "stib"); R.ajoute(z, "sncb")
-    if verifie and not bon(R): print("horaires incomplets : on garde les précédents"); return None
-    return R.ecrit(sortie, dict(v=1, le=auj.isoformat(), stib=vs, sncb=vz))
+def compose(flux, auj, sortie, verifie=True):
+    """flux : { opérateur: fichier }, la STIB d'abord."""
+    debut = auj - dt.timedelta(1); F = {op: Flux(f) for op, f in flux.items()}; V = {op: fin(f) for op, f in F.items()}
+    n = min(JOURS, (min(dt.datetime.strptime(x, "%Y%m%d").date() for x, _ in V.values()) - debut).days + 1)
+    if n < 2: print("horaires périmés : %s" % V); return None
+    R = Reseau(debut, n)
+    for op, f in F.items(): R.ajoute(f, op)
+    if verifie and not bon(R, flux): print("horaires incomplets : on garde les précédents"); return None
+    return R.ecrit(sortie, dict(le=auj.isoformat(), **{op: v for op, (_, v) in V.items()}))
 
 
 def essai():
@@ -257,24 +292,32 @@ def essai():
     sncb = zf({"feed_info": ["feed_end_date,feed_version", " 20270301, z"], "calendar": [cal, "z,0,0,0,0,0,0,0,20270101,20270301"], "calendar_dates": ["date,exception_type,service_id", "20270107,1,z"], "translations": ["table_name,field_name,field_value,language,translation", "stops,stop_name,Bruxelles-Midi,nl,Brussel-Zuid"],
         "routes": ["route_id,route_short_name,route_type,route_color,route_text_color", "a,S8,2,FFCD00,FFFFFF", "b,BUS,3,FFCD00,FFFFFF"], "stops": ["stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station", "m,Bruxelles-Midi," + la(.5) + ",0,", "x,Bruxelles-Nord," + la(3) + ",0,", "loin,Gand,51.03,3.71,0,"],
         "trips": ["route_id,service_id,trip_id,trip_headsign", "a,z,u1,Gand"], "stop_times": ["trip_id,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type", "u1,10:00:00,x,1,0,0", "u1,10:08:00,m,2,0,0", "u1,10:40:00,loin,3,0,0"]})
+    # De Lijn : une course qui touche deux fois le réseau de la STIB, une autre une seule fois
+    delijn = zf({"feed_info": ["feed_end_date,feed_version", "20270301,x"], "calendar": [cal, "v,1,1,1,1,1,1,1,20270101,20270301"], "calendar_dates": ["date,exception_type,service_id"], "routes": ["route_id,route_short_name,route_type,route_color,route_text_color", "q,R30,3,FFFFFF,B59E6A"],
+        "stops": ["stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station", "l1,Brussel Beurs," + la(1.02) + ",0,", "l2,Brussel Ziekenhuis," + la(2.02) + ",0,", "l3,Gooik Dorp,50.79,4.11,0,", "l4,Gooik Kerk,50.80,4.11,0,"], "trips": ["route_id,service_id,trip_id,trip_headsign", "q,v,w1,Gooik Dorp", "q,v,w2,Gooik Kerk"],
+        "stop_times": ["trip_id,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type", "w1,11:00:00,l2,1,0,0", "w2,12:00:00,l1,1,0,0", "w1,11:08:00,l1,2,0,0", "w2,12:30:00,l4,2,0,0", "w1,11:40:00,l3,3,0,0"]})
     with tempfile.TemporaryDirectory() as d:
-        E = compose(stib, sncb, dt.date(2027, 1, 5), os.path.join(d, "t.bin"), False); F = entete(os.path.join(d, "t.bin"))
-    V = [("en-tête relu", F == E), ("sept jours, du 4 au 10", (E["du"], E["n"]) == ("2027-01-04", 7)), ("noms français et néerlandais", ["Gare de l'Ouest", "Weststation"] in E["arrets"] and ["Bruxelles-Midi", "Brussel-Zuid"] in E["arrets"]), ("quais réunis, Gand en dernier", E["nb"]["parcours"] == 4 and len(E["arrets"]) == 6 and E["dehors"] == 5 and E["arrets"][5] == ["Gand"]),
-         ("girouette", ["Hôpital Militaire", "Militair Hospitaal", "HOP. MILITAIRE"] in E["dest"] and ["Gand"] in E["dest"]), ("les jours", sorted(E["masques"]) == sorted({0b1111111, 0b0011011, 0b1100100, 0b0001000})), ("la même course en semaine et le week-end n'en fait qu'une", E["nb"]["courses"] == 4)]
+        E = compose({"stib": stib, "sncb": sncb, "delijn": delijn}, dt.date(2027, 1, 5), os.path.join(d, "t.bin"), False); F = entete(os.path.join(d, "t.bin"))
+    V = [("en-tête relu", F == E), ("sept jours, du 4 au 10", (E["du"], E["n"]) == ("2027-01-04", 7)), ("noms français et néerlandais", ["Gare de l'Ouest", "Weststation"] in E["arrets"] and ["Bruxelles-Midi", "Brussel-Zuid"] in E["arrets"]), ("quais réunis, Gand en dernier", E["nb"]["parcours"] == 5 and len(E["arrets"]) == 9 and E["dehors"] == 7 and E["arrets"][7:] == [["Gand"], ["Gooik Dorp"]]),
+         ("girouette", ["Hôpital Militaire", "Militair Hospitaal", "HOP. MILITAIRE"] in E["dest"] and ["Gand"] in E["dest"]), ("les jours", sorted(E["masques"]) == sorted({0b1111111, 0b0011011, 0b1100100, 0b0001000})), ("la même course en semaine et le week-end n'en fait qu'une", E["nb"]["courses"] == 5), ("De Lijn, une ligne et sa maison", ["R30", "b", "FFFFFF", "B59E6A", "D"] in E["lignes"]), ("de la Bourse de l'une à celle de l'autre, à pied", E["nb"]["paires"] >= 2)]
     for n, ok in V:
         if not ok: print("FAUX", n)
     print("%d vérifications, %d faux" % (len(V), sum(not ok for _, ok in V))); return all(ok for _, ok in V)
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--stib"); ap.add_argument("--sncb"); ap.add_argument("--sortie", default=os.path.join(ICI, "tc.bin")); ap.add_argument("--jour"); ap.add_argument("--essai", action="store_true"); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); [ap.add_argument("--" + op) for op in OPS]; ap.add_argument("--sortie", default=os.path.join(ICI, "tc.bin")); ap.add_argument("--jour"); ap.add_argument("--essai", action="store_true"); a = ap.parse_args()
     if a.essai: sys.exit(0 if essai() else 1)
-    auj = dt.date.fromisoformat(a.jour) if a.jour else (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=1)).date(); d = tempfile.mkdtemp()
-    stib = a.stib or telecharge("stibmivb", os.path.join(d, "stib.zip")); v = entete(a.sortie)
-    if v and not a.stib:                        # les mêmes horaires de la STIB, relus il y a moins de trois jours, et deux semaines devant soi : rien à refaire
-        reste = (dt.date.fromisoformat(v["du"]) + dt.timedelta(v["n"]) - auj).days
-        if v["stib"] == fin(Flux(stib))[1] and (auj - dt.date.fromisoformat(v["le"])).days < 3 and reste >= 12: print("horaires inchangés, encore %d jours" % reste); return
-    compose(stib, a.sncb or telecharge("nmbssncb", os.path.join(d, "sncb.zip")), auj, a.sortie)
+    auj = dt.date.fromisoformat(a.jour) if a.jour else (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=1)).date(); d = tempfile.mkdtemp(); local = a.stib is not None
+    flux = {op: getattr(a, op) for op in OPS if getattr(a, op)} if local else {"stib": telecharge("stibmivb", os.path.join(d, "stib.zip"))}; v = entete(a.sortie); reste = (dt.date.fromisoformat(v["du"]) + dt.timedelta(v["n"]) - auj).days if v else 0
+    if not local:                               # les mêmes horaires de la STIB, relus il y a moins de trois jours, et douze jours devant soi : rien à refaire
+        if v and v.get("v") == 2 and v["stib"] == fin(Flux(flux["stib"]))[1] and (auj - dt.date.fromisoformat(v["le"])).days < 3 and reste >= 12: print("horaires inchangés, encore %d jours" % reste); return
+        for op in OPS[1:]:
+            try: flux[op] = telecharge(OPS_BMC.get(op, op), os.path.join(d, op + ".zip"))
+            except Exception as e:
+                print("%s : %s" % (op, e))
+                if op == "sncb" or reste >= 8: print("on garde les horaires précédents"); return      # sans De Lijn ou TEC, seulement s'il n'y a plus rien de frais
+    compose(flux, auj, a.sortie)
 
 
 if __name__ == "__main__": main()
