@@ -51,6 +51,23 @@ def passe_dates(nom, fiches, attendu, auj, **plus):
     return len(fiches), faux
 
 
+def passe_annonces(auj):
+    """Ce qui vient d'être annoncé porte sa date, et rien d'autre ne bouge dans la fiche."""
+    import copy, publier
+    j = lambda n: (auj + dt.timedelta(days=n)).isoformat(); S = lambda n, q, d, **k: dict({"n": n, "u": "https://x.be/" + n, "c": "Concert", "d": d + "T20:00", "q": q, "vu": j(0), "s": q, "lat": 50.85, "lon": 4.35, "a": "Rue Haute 1, 1000", "p": 12}, **k)
+    vieux = [S("Titre %d" % i, "Salle A", j(20 + i)) for i in range(12)]; connus = publier.annonces(copy.deepcopy(vieux), {}, {"Salle A"}, j(-1), "")
+    neufs = [S("Tout neuf", "Salle A", j(30)), S("Tout neuf", "Salle A", j(31)), S("Au bout", "Salle A", j(119)), S("Première lecture", "Salle B", j(9))]; ev = copy.deepcopy(vieux + neufs)
+    connus = publier.annonces(ev, connus, {"Salle A"}, j(0), j(-1)); faux = []
+    if [e["n"] for e in ev if "nv" in e] != ["Tout neuf", "Tout neuf"]: faux.append("nouveaux : %s" % [e["n"] for e in ev if "nv" in e])
+    if [{k: x for k, x in e.items() if k != "nv"} for e in ev] != vieux + neufs: faux.append("un champ a bougé")
+    ev = copy.deepcopy(vieux + neufs); publier.annonces(ev, connus, {"Salle A", "Salle B"}, j(10), j(9))
+    if {e.get("nv") for e in ev if e["n"] == "Tout neuf"} != {j(0)}: faux.append("la date de l'annonce a changé")
+    ev = copy.deepcopy(vieux + neufs); publier.annonces(ev, connus, {"Salle A", "Salle B"}, j(30), j(29))
+    if any("nv" in e for e in ev): faux.append("encore nouveau un mois après")
+    for x in faux: print("FAUX  annonces :", x)
+    return 4, len(faux)
+
+
 def main():
     auj = dt.date.today(); j = lambda k: auj + dt.timedelta(days=6 + 3 * k); N = ["Ardoise", "Brume", "Cobalt", "Dune", "Erable", "Falaise", "Granit", "Houle"]; n = f = 0
     # le tarif social est le cinquième du plein tarif, et tous les mots se répètent d'une page à l'autre
@@ -79,6 +96,7 @@ def main():
         a, b = auj + dt.timedelta(days=60 + 5 * k), auj + dt.timedelta(days=200 + 11 * k); L = [a + dt.timedelta(days=x) for x in range(0, 95)]
         V.append(page("Expo " + N[k], ["%d %s." % (a.day, "janv févr mars avr mai juin juil août sept oct nov déc".split()[a.month - 1]), "→", "%d %s'%02d" % (b.day, MOISF[b.month - 1], b.year % 100)] + ["%s %s, 10:00 → 18:00" % (JOURSF[x.weekday()], dit(x, False)) for x in L if x.weekday() != 0], auj)); att.append([(iso(a), iso(b))])
     a, b = passe_dates("fin au-delà de l'horizon", V, att, auj); n += a; f += b
+    a, b = passe_annonces(auj); n += a; f += b
     print("%d fiches, %d faux" % (n, f)); return 1 if f else 0
 
 
