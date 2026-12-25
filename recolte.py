@@ -1094,6 +1094,16 @@ def festival(conf, auj, note):
                 try: a, b = dt.date(y1, m1, int(k.group("d1"))), dt.date(y2, m2, int(k.group("d2")))
                 except ValueError: continue
                 if 0 < (b - a).days <= conf.get("long", 45) and b >= auj: P.append((k.start(), a, b))
+        if conf.get("jours"):                      # « dimanche 30 mai 2027 », « 16/10/2027 » : un seul jour, ou deux soirs ; on garde les plus répétés
+            J = collections.Counter()
+            for k in re.finditer(r"(?<![\d/.-])([0-3]?\d)[./-]([01]?\d)[./-](20\d\d)(?!\d)|(?<!\d)([0-3]?\d)(?:er|st|nd|rd|th)?\s+(%s)\w*\.?\s+(20\d\d)" % "|".join(sorted(MOIS_, key=len, reverse=True)), t):
+                try: d = dt.date(int(k[3]), int(k[2]), int(k[1])) if k[1] else dt.date(int(k[6]), MOIS_[k[5]], int(k[4]))
+                except ValueError: continue
+                if d >= auj: J[d] += 1
+            l = sorted(d for d, _ in J.most_common(conf["jours"]))
+            if not l: note.append("aucun jour à venir"); continue
+            if l[0] > auj + dt.timedelta(days=HORIZON): note.append("%s : trop loin encore" % ", ".join(d.isoformat() for d in l)); return [], note
+            return [{"n": conf["titre_hebdo"], "u": conf["listes"][0], "c": conf["cat"], "d": d.isoformat() + "T00:00", "h": 0} for d in l], note
         if not P: note.append("aucune période à venir"); continue
         n = collections.Counter((a, b) for _, a, b in P); a, b = max(n, key=lambda q: (n[q], -min(x[0] for x in P if x[1:] == q)))      # la plus répétée, sinon la première
         if a > auj + dt.timedelta(days=HORIZON): note.append("du %s au %s : trop loin encore" % (a, b)); return [], note

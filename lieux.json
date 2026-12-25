@@ -1648,5 +1648,125 @@
   "motif": "/fr/agenda/20\\d\\d/\\d\\d/[^/]+",
   "max": 80,
   "commune": "saintjosse"
+ },
+ {
+  "nom": "Affordable Art Fair Brussels",
+  "cat": "Festival",
+  "rue": "Avenue du Port 86C, 1000",
+  "lat": 50.864205,
+  "lon": 4.348798,
+  "listes": [
+   "https://affordableartfair.com/fairs/brussels/"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "Affordable Art Fair Brussels"
+ },
+ {
+  "nom": "BANAD, festival Art nouveau et Art déco",
+  "cat": "Festival",
+  "rue": "Dans toute la Région, 1000",
+  "lat": 50.8467,
+  "lon": 4.3525,
+  "listes": [
+   "https://www.banad.brussels/fr/"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "BANAD, festival Art nouveau et Art déco"
+ },
+ {
+  "nom": "Fête de l'Iris",
+  "cat": "Festival",
+  "rue": "Place des Palais, 1000",
+  "lat": 50.8421,
+  "lon": 4.3617,
+  "listes": [
+   "https://www.fetedeliris.brussels/"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "Fête de l'Iris"
+ },
+ {
+  "nom": "Fête de la Musique",
+  "cat": "Festival",
+  "rue": "Dans toute la Région, 1000",
+  "lat": 50.8467,
+  "lon": 4.3525,
+  "listes": [
+   "https://fetedelamusique.be/"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "Fête de la Musique"
+ },
+ {
+  "nom": "BRIFF, festival international du film",
+  "cat": "Festival",
+  "rue": "Bruxelles-centre, 1000",
+  "lat": 50.8467,
+  "lon": 4.3525,
+  "listes": [
+   "https://briff.be/"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "BRIFF, festival international du film"
+ },
+ {
+  "nom": "Brussels Tattoo Convention",
+  "cat": "Festival",
+  "rue": "Avenue du Port 86C, 1000",
+  "lat": 50.864205,
+  "lon": 4.348798,
+  "listes": [
+   "https://www.brusselstattooconvention.be/"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "Brussels Tattoo Convention"
+ },
+ {
+  "nom": "20 km de Bruxelles",
+  "cat": "Festival",
+  "rue": "Parc du Cinquantenaire, 1000",
+  "lat": 50.8404,
+  "lon": 4.393,
+  "listes": [
+   "https://20kmdebruxelles.be/"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "20 km de Bruxelles",
+  "jours": 1
+ },
+ {
+  "nom": "Ommegang de Bruxelles",
+  "cat": "Festival",
+  "rue": "Grand-Place, 1000",
+  "lat": 50.8467,
+  "lon": 4.3525,
+  "listes": [
+   "https://www.ommegang.be/en/"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "Ommegang de Bruxelles",
+  "jours": 2
+ },
+ {
+  "nom": "Museum Night Fever",
+  "cat": "Festival",
+  "rue": "Dans les musées de la ville, 1000",
+  "lat": 50.8467,
+  "lon": 4.3525,
+  "listes": [
+   "https://museumnightfever.be/fr"
+  ],
+  "motif": "-",
+  "api": "festival",
+  "titre_hebdo": "Museum Night Fever",
+  "jours": 1
  }
 ]
