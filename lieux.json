@@ -52,7 +52,8 @@
    "https://www.senghor.be"
   ],
   "motif": "/evenement/[^/]+",
-  "alias": "Senghor"
+  "alias": "Senghor",
+  "prix": "premier"
  },
  {
   "nom": "Théâtre Royal du Parc",
@@ -329,7 +330,8 @@
    "https://www.le140.be"
   ],
   "motif": "/spectacles/[^/]+",
-  "alias": "Le 140|Théâtre 140"
+  "alias": "Le 140|Théâtre 140",
+  "prix": "avant-dernier"
  },
  {
   "nom": "La Madeleine",

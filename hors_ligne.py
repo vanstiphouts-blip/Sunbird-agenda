@@ -4,6 +4,7 @@
 
     python3 hors_ligne.py avant.json     # puis on change recolte.py, et :
     python3 hors_ligne.py apres.json
+    python3 hors_ligne.py bozar.json "Bozar|KANAL"      # quelques lieux seulement
 
 La sortie a la forme de recolte.json : la copier là puis lancer publier.py republie l'agenda corrigé sans relire un seul site.
 """
@@ -20,7 +21,7 @@ import recolte as R
 ICI = os.path.dirname(os.path.abspath(__file__))
 
 
-def main(sortie):
+def main(sortie, noms=""):
     C = json.load(open(R.CACHE, encoding="utf-8")); jour = max(f["lu"] for f in C.values()); auj = dt.date.fromisoformat(jour)
     for f in C.values(): f["lu"] = jour; f["frais"] = 9
     lieux = json.load(open(os.path.join(ICI, "lieux.json"), encoding="utf-8"))
@@ -29,7 +30,7 @@ def main(sortie):
     for u in C: par[hote(u)].append(u)
     out, lus, rues = [], [], {l["nom"]: l.get("rue", "") for l in lieux}
     for l in lieux:
-        if l.get("api"): continue
+        if l.get("api") or noms and l["nom"] not in noms.split("|"): continue
         L = par.get(hote(l["listes"][0].replace("%Y", "2026").replace("%m", "12").replace("%d", "1")), [])
         page = "<html><body>" + "".join('<p><a href="%s">x</a></p>' % u for u in L) + "</body></html>"
         R.lire = lambda u, page=page: (200, u, page)
@@ -41,4 +42,4 @@ def main(sortie):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(*sys.argv[1:3])

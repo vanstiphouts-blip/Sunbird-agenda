@@ -474,6 +474,17 @@ def titre(f, segO, segT, freq, conf):
     return hs[0] if hs else ""
 
 
+TARIF_DIT = re.compile(r"(?i)^\W*(?:(?:prix|tarif)s?|standard|plein|normal|adultes?|entr[ée]es?|tickets?|billets?|inkom|prijs|price|en ligne|sur place|pr[ée]vente|presale|door|buy tickets|tout public|tous publics|young|[ée]tudiant|senior|gratuit|[-<] ?\d\d\b)")
+
+
+RUBRIQUE = re.compile(r"(?i)^\W*(?:prix|tarifs?|tarieven|prijs\??|prices?|pricing|entr[ée]es?|inkom)\W*$")
+
+
+def montants_dits(L, gab):
+    """Sans les montants pris dans une phrase que chaque page répète ; avec ceux qu'une étiquette ou un titre « Tarif » présente, même si toutes les pages de la maison portent les mêmes."""
+    return [l for k, l in enumerate(L) if l not in gab or not tarifs.SUITE.search(l) or re.match(r"^[\d\s:.hu€,*/|>›–—-]+$", l) or len(l) < 80 and TARIF_DIT.match(l) or k and RUBRIQUE.match(L[k - 1]) and len(l) < 160]
+
+
 GENERIQUE = re.compile(r"(?i)^(?:conf[ée]rences?|ateliers?|rencontres?|visites?(?: guid[ée]es?)?|lectures?|workshops?|projections?|lezing|rondleiding|guided tours?|talks?)$")
 
 
@@ -791,9 +802,11 @@ def recolte(conf, auj, cache, voir=False):
         try: px = float(str(px).replace(",", ".")) if px else None
         except ValueError: px = None
         # chaque page répète « Tickets », « Étudiant », « Paspartoe » : ces étiquettes disent à quel tarif est chaque montant. Un montant pris dans une phrase répétée (« un repas pour 5 € ») n'est pas un prix d'entrée.
-        px_ = lambda L: [l for l in L if l not in gab or not tarifs.SUITE.search(l) or re.match(r"^[\d\s:.hu€,/|>–—-]+$", l)]
-        zone_px = garde[:120] if conf.get("prix") else px_(L_[max(0, i0 - 3):i1])[:200]; net_ = tarifs.lit(zone_px, base_famille(conf, ti), conf.get("prix"))
-        if net_ is None: zone_px = garde[:120] if conf.get("prix") else px_(L_[deb:i1])[:150]; net_ = tarifs.lit(zone_px, base_famille(conf, ti), conf.get("prix"))
+        i1p = next((i for i in range(i0 + 3, len(L_)) if AUTRES.match(L_[i]) and not re.match(r"(?i)autres? dates?\W*$", L_[i])), len(L_))      # « autres dates », puis le prix : c'est encore le même spectacle
+        zones = ([] if conf.get("prix") else [montants_dits(L_[max(0, i0 - 3):i1p], gab)[:200]]) + [montants_dits(L_[max(0, i0 - 25) if conf.get("prix") else deb:i1p], gab)[:170]] + [L_[k:k + 18] for k, l in enumerate(L_) if RUBRIQUE.match(l) and k >= i0][:3]      # en dernier recours, un bloc « Tarifs » en bas de page
+        for zone_px in zones:
+            net_ = tarifs.lit(zone_px, base_famille(conf, ti), conf.get("prix"))
+            if net_ is not None: break
         if net_ is not None and any(g_ in "pn" for _, g_ in tarifs.montants(zone_px)): px = net_              # la page distingue le plein tarif : il l'emporte sur le « lowPrice » des moteurs de recherche
         elif px is None or px > 250:
             tete_px = tarifs.montants(L_[:260]) if net_ is None and g == "Expo" else []; px = min((x for x, g_ in tete_px if g_ == "p"), default=net_)      # le WIELS écrit son prix d'entrée en haut de chaque page
