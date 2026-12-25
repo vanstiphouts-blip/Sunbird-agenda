@@ -16,7 +16,10 @@ recopier descriptions et images. Il s'annonce avec un agent qui porte l'adresse 
 """
 import argparse
 import bmusees
+import ixelles
 import ou
+import presentation
+import suite
 import styles
 import collections
 import concurrent.futures as cf
@@ -80,6 +83,14 @@ def permis(url):
     return True if v is None else False if v == "non" else v.can_fetch(UA, url)
 
 
+def allure(url):
+    """Le temps à laisser entre deux lectures : une seconde, ou ce que robots.txt demande (« Crawl-delay: 10 »)."""
+    p = urllib.parse.urlparse(url); v = _rob.get(p.scheme + "://" + p.netloc)
+    try: d = float(v.crawl_delay(UA) or 0) if v and v != "non" else 0
+    except Exception: d = 0
+    return max(PAUSE, min(20, d))
+
+
 def ascii_(u):
     """« /activité/zen » : une adresse ne voyage qu'en ASCII ; sans cela la page n'était jamais ouverte."""
     return urllib.parse.quote(u, safe="%/:=&?~#+!$,;'@()*[]")
@@ -91,8 +102,8 @@ def lire(url):
     h = urllib.parse.urlparse(url).netloc
     with _verrou: l = _vh.setdefault(h, threading.Lock())
     with l:
-        a = time.time() - _der.get(h, 0)
-        if a < PAUSE: time.sleep(PAUSE - a)
+        a, pause = time.time() - _der.get(h, 0), allure(url)
+        if a < pause: time.sleep(pause - a)
         try: r = _brut(url)
         except urllib.error.HTTPError as e: r = (e.code, url, "")
         except Exception: r = (0, url, "")
@@ -231,14 +242,14 @@ def genre_titre(t, g, conf):
     age = re.search(r"(?:\(|\[|\b)(\d{1,2})(?:,5)?\s?\+(?:\)|\]|$)", t); petit = bool(age and int(age.group(1)) <= 10)
     if re.match(r"(?:mini ?-?)?(?:stage|ateliers?|workshops?|masterclass\w*|cours|open class\w*|initiation|seances? de croquis|cafes? numeriques?|mercredis? numeriques?|auditions?|tissages?)\b", p) and not re.match(r"ateliers? de la\b|cours (?:toujours|d'eau|apres)|open class\w* (?:war|hero)", p): return "Atelier"
     if re.search(r"[–:-] (?:(?:deux|trois|un|mini)[- ])?ateliers?\b", p) and g not in ("Famille", "Expo"): return "Atelier"
-    if re.match(r"(?:visites?|rondleiding\w*|guided tour|free guided|promenades?|balade|wandeling|stadswandeling|parcours guide|walk (?:&|and|et) talk|highlights tour|discovery tour|broodje brussel)\b", p) and not re.match(r"promenades? (?:musical|litteraire)|visite de la vieille", p): return "Visite"
+    if re.match(r"(?:visites?|rondleiding\w*|guided tour|free guided|promenades?|balade|wandeling|stadswandeling|parcours guide|walk (?:&|and|et) talk|highlights tour|discovery tour|broodje brussel)\b", p) and not re.match(r"promenades? (?:musical|litteraire)|visite de la vieille", p) and not (p.startswith("broodje") and conf["cat"] == "Concert") or re.search(r"[–-] visite adaptee$", p): return "Visite"
     if re.match(r"(?:midis? du cinema|cine[- ]?club|expat cinema|projection|film screening|vr film)\b", p): return "Cinéma"
-    if re.search(r"\bdj[- ]?set\b", p) and g in ("Rencontre", "Concert"): return "Soirée"
+    if re.search(r"\bdj[- ]?set\b|@ la java\b|\bclubbing\b|\bparty\b(?! (?:game|de lancement))|^booma club", p) and g in ("Rencontre", "Concert") and not re.search(r"release party|birthday party", p): return "Soirée"
     if re.search(r"\bprojection (?:en presence|suivie|du film)", p) and g in ("Rencontre", "Concert", "Théâtre"): return "Cinéma"
     if re.match(r"(?:cine[- ]?concert)\b", p) and g not in ("Concert", "Famille"): return "Cinéma"
     if re.match(r"(?:conference|lezing|lecture (?:de|par|by)|meet the|rencontre|talk\b|table ronde|debat|colloque|degustation|passa porta)\b", p) and g not in ("Famille",): return "Rencontre"
     if re.match(r"(?:expo(?:sition)?s?\b(?!\w)|exhibition|tentoonstelling|vernissage|finissage)", p) and g not in ("Concert",): return "Expo"
-    if (petit or re.match(r"(?:l'heure du conte|kids|tout[- ]petits|babel?kids|happy sunday)|.*\b(?:pour enfants|for kids|kids & family|family night|voor kinderen|en famille)\b", p) or re.search(r"\bKIDS\b", t)) and g in ("Concert", "Théâtre", "Danse", "Cinéma", "Expo", "Opéra", "Humour", "Cirque", "Festival", "Famille"): return "Famille"
+    if (petit or re.match(r"(?:l'heure du conte|kids|tout[- ]petits|babel?kids|happy sunday|bozar sunday|kinderfuif|peuterplezier|voorlees\w*|startbabbels|babbeltuin|babysessies?)|.*\b(?:pour enfants|for kids|kids & family|family night|voor kinderen|en famille)\b", p) or re.search(r"\bKIDS\b", t)) and g in ("Concert", "Théâtre", "Danse", "Cinéma", "Expo", "Opéra", "Humour", "Cirque", "Festival", "Famille", "Rencontre"): return "Famille"
     if g == "Festival" and conf["cat"] in ("Famille", "Théâtre", "Danse", "Humour", "Concert") and not re.search(r"festival|noel au theatre|winter|summer|days?\b|weekend|week-end|nuit|fest\b|focus|city|cities", p): return conf["cat"]
     return g
 
@@ -302,6 +313,10 @@ def casse(t):
     return "".join(out)
 
 
+DATE_TITRE = re.compile(r"(?i)\s+(\d{1,2})\s+(jan|f[ée]v|mar|avr|mai|jui|juil|ao[ûu]|sep|oct|nov|d[ée]c)[a-zéû]*\.?\s+(20\d\d)\s+(\d{1,2}):(\d\d)$")
+MOIS3 = {m: i + 1 for i, m in enumerate("jan fev mar avr mai jui juil aou sep oct nov dec".split())}
+
+
 def propre(t):
     """Ce que les sites collent autour du titre : « Activité « … » », « en concert à Bruxelles », une date."""
     t = re.sub(r"\s+", " ", _html.unescape(t)).strip()
@@ -314,6 +329,8 @@ def propre(t):
     t = re.sub(r"^(?:new date|nouvelle date|nieuwe datum|fuse presents|concert)\s*(?::|\s-\s)\s*(?=\S)", "", t, flags=re.I)      # « New date: Hatik », « Concert - Ignez » : le reste de la fiche le dit déjà
     t = re.sub(r"^st(?:\s|:)+(?:fr|nl|en)(?:\s?/\s?(?:fr|nl|en))*\s+(?=[A-Z])", "", t, flags=re.I)                             # « st FR/NL You Can See Everything »
     t = re.sub(r"(?<=\S)\s*(?:[–—·|-]\s*)?\b[0-3]?\d[./][01]?\d[./](?:20)?\d\d$", "", t)                                    # « Damien Gillard 11.02.2027 »
+    t = re.sub(r"\s*\((?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre)\)$", "", t, flags=re.I)      # « La soirée Stand-Up du Kings (janvier) » : une seule soirée, tous les mois
+    t = re.sub(r"^expositions?\s+[«\"“]\s*(.+?)\s*[»\"”]$", r"\1", t, flags=re.I)
     t = re.sub(r"(?<=\S)\s+[–—·|-]\s+[0-3]\d[./][01]\d$", "", t)                                                              # « … - 01.04 »
     return casse(t.strip(" -–—|·•★*").strip())
 
@@ -322,7 +339,7 @@ REBUT = re.compile(r"(?i)^(spectacles? pass[ée]s?|saison( \d.*)?|programm\w+(?:
 COMPLET = re.compile(r"^(complet|sold ?out|uitverkocht|volzet|[ée]puis[ée])\b", re.I)
 FERME = re.compile(r"^(exceptionally closed|closed\b|ferm[ée]\b|fermeture|gesloten|no concert|rel[âa]che\b|private event|soir[ée]e priv[ée]e|[ée]v[ée]nement priv[ée])", re.I)
 ANNULE = re.compile(r"^(annul[ée]e?s?|cancell?ed|geannuleerd|afgelast|report[ée]e?s?|postponed|uitgesteld)\b", re.I)
-MOT_X, MOT_A = r"(?:complet|sold[ -]?out|uitverkocht|volzet)", r"(?:annul[ée]e?s?|cancell?ed|geannuleerd|afgelast|report[ée]e?s?|postponed|uitgesteld)"
+MOT_X, MOT_A = r"(?:complet|sold[ -]?out|uitverkocht|volzet|wachtlijst|liste d.attente|waiting ?list)", r"(?:annul[ée]e?s?|cancell?ed|geannuleerd|afgelast|report[ée]e?s?|postponed|uitgesteld)"
 ETAT_AVANT, ETAT_APRES = [re.compile(x, re.I) for x in (r"^\W*(?:(%s)|(%s))\s*[|:!)\]–—-]+\s*(?=\S)" % (MOT_X, MOT_A), r"\s*[|:(\[–—-]+\s*(?:(%s)|(%s))\W*$" % (MOT_X, MOT_A))]
 
 
@@ -478,29 +495,29 @@ def scolaire(j, mn):
     return mn < 13 * 60 if j.weekday() == 2 else mn < 15 * 60 + 30
 
 
-def recolte(conf, auj, cache, voir=False):
-    """Une salle : ([événements], compte rendu)."""
-    note, t0 = [], time.time()
-    if conf.get("api"): return {"tribe": tribe, "jours": par_jour, "ical": ical, "hebdo": hebdo, "festival": festival, "cartes": programme_cartes}[conf["api"]](conf, auj, note)
-    rx = re.compile(conf["motif"] + r"/?$"); liens = collections.OrderedDict(); cartes = {}
-    adresses = []
+def liste(conf, auj, note):
+    """Les liens des fiches, dans l'ordre des pages de liste, avec le texte de leur carte."""
+    rx = re.compile(conf["motif"] + r"/?$"); liens = collections.OrderedDict(); cartes = {}; adresses = []; lues = set(); haut = auj + dt.timedelta(days=HORIZON)
     for g in conf["listes"]:                       # « /agenda/%Y/%m » : ce mois-ci et les suivants
         if "%m" in g:
             for k in range(conf.get("mois", 1) + 1):
                 a_, m_ = divmod(auj.month - 1 + k, 12); adresses.append(g.replace("%Y", str(auj.year + a_)).replace("%m", "%02d" % (m_ + 1)))
         else: adresses.append(g)
     for g in adresses:
-        vides = 0
-        for p in range(conf.get("p0", 1), conf.get("p0", 1) + (conf.get("pages", 1) if "%d" in g else 1)):
-            u = g.replace("%d", str(p))
+        vides, p0, compte = 0, conf.get("p0", 1), "%d" in g; u = g.replace("%d", str(p0))
+        for p in range(p0, p0 + (conf.get("pages", 1) if compte else 1 + conf.get("suite", 0 if "%m" in "".join(conf["listes"]) else 10))):
+            if compte: u = g.replace("%d", str(p))
             c, vrai, h = (rendu if conf.get("rendu") else lire)(u)
-            if c != 200: note.append("%s -> %s" % (u, {-1: "robots.txt l'interdit", -2: "défi anti-robot", 0: "injoignable"}.get(c, c))); break
-            d = arbre(h); neuf = 0
+            if c != 200:
+                if compte or p == p0 or c != -1: note.append("%s -> %s" % (u, {-1: "robots.txt l'interdit", -2: "défi anti-robot", 0: "injoignable"}.get(c, c)))
+                else: note.append("la suite de la liste est interdite aux robots")
+                break
+            d = arbre(h); neuf = []; lues |= {u, vrai}
             if d is None: break
             hote = urllib.parse.urlparse(vrai).netloc.replace("www.", ""); pied = socle(d, vrai)
             if conf.get("json_liens"):              # la page porte la liste complète dans son champ de recherche
                 for y in dict.fromkeys(x.replace("\\/", "/") for x in re.findall(conf["json_liens"], h)):
-                    if y not in liens: liens[y] = 1; cartes.setdefault(y, ""); neuf += 1
+                    if y not in liens: liens[y] = 1; cartes.setdefault(y, ""); neuf.append(y)
             for a in d.iter("a"):
                 try: y = urllib.parse.urljoin(pied, (a.get("href") or "").strip())
                 except ValueError: continue
@@ -515,9 +532,65 @@ def recolte(conf, auj, cache, voir=False):
                     e = e.getparent()
                 cartes.setdefault(y, "")
                 if len(t) > len(cartes[y]) and len(t) < 700: cartes[y] = t
-                if y not in liens: liens[y] = 1; neuf += 1
+                if y not in liens: liens[y] = 1; neuf.append(y)
             vides = 0 if neuf else vides + 1
             if vides >= 2: break
+            if not compte:                          # la page suivante est celle que la page donne ; on s'arrête quand elle ne montre plus que du passé ou du trop lointain
+                if conf.get("json_liens"): break
+                jours = [[x[0] for x in s] + [x[1] for x in q] for s, q in (seances(cartes[y], auj, False) for y in neuf) if s or q]
+                if p > p0 and len(jours) >= 3 and all(max(x) < auj or min(x) > haut for x in jours): break
+                u = suite.suivante(d, vrai, lues)
+                if not u: break
+    return liens, cartes
+
+
+def commune(fiches, conf, auj, note, t0):
+    """L'agenda d'une commune : chaque fiche dit la salle, l'adresse, les séances ou les heures d'ouverture."""
+    haut, out, perdus = auj + dt.timedelta(days=HORIZON), [], []
+    for f in fiches:
+        x = ixelles.lit(f["tx"]); m_ = re.search(r"\n([^\n]+)\nCatégorie :\n", f["tx"]); ti = propre(m_.group(1) if m_ else (f["h1"] or [f["ti"]])[0]); f["frais"] = 5
+        if not x or not ti or FERME.match(ti) or REBUT.match(ti): continue
+        S = sorted({(j, mn, fi) for j, mn, fi in x["S"] if auj <= j <= haut}, key=lambda s: (s[0], s[1] or 0)); P = x["P"] if x["P"] and x["P"][1] >= auj and x["P"][0] <= haut else None
+        if not S and not P: continue
+        long_ = (x["P"][1] - x["P"][0]).days if x["P"] else 0
+        if not S and (x["cat"] == "Atelier" or x["cat"] is None and re.search(r"(?i)inschrijv|inscri(?:re|ption)", x["texte"])) and long_ > 30: continue      # un cours de l'année n'est pas une sortie
+        q = next((y for n in [x["salle"]] + re.split(r"\s+[-–|]\s+", x["salle"]) for y in [ou.salle_de(n)] if y), None)
+        if q: sa, la, lo = (x["salle"] if q[0] == conf["nom"] else q[0]), q[1], q[2]
+        else:
+            g = situe(x["rue"], x["num"] or "1", x["cp"])
+            if not g: perdus.append("%s (%s)" % (x["salle"], x["rue"])); continue
+            sa, la, lo = court(x["salle"]), g[0], g[1]
+        ad = "%s%s, %s" % (x["rue"], " " + x["num"] if x["num"] else "", x["cp"])
+        c = x["cat"] or ("Théâtre" if "sc" in x["brut"] else "Festival" if re.search(r"(?i)march[ée] de no[ëe]l|brocante|braderie", ti + x["texte"][:400]) else "Rencontre")
+        if x["cat"] is None and "sc" in x["brut"]: c = "Cirque" if re.search(r"(?i)\bcirque\b", ti + " " + x["salle"]) else CATS.get(sa) if CATS.get(sa) not in (None, "Concert", "Expo", "Rencontre") else "Théâtre"
+        c = genre_titre(ti, c, dict(conf, cat=c)); base = {"n": ti[:150], "u": f["u"], "c": c, "l": [la, lo, None], "_s": sa, "_a": ad}
+        T_ = [l for l in x["texte"].split("\n") if l.strip()]
+        if x["prix"] is not None: base["p"] = x["prix"]
+        a_ = age(ti, T_)
+        if a_ is not None: base["g"] = a_
+        if c == "Concert":
+            s_ = styles.lit([], ti, sa) or presentation.style(" ".join(T_))
+            if s_: base["t"] = " ".join(s_)
+        for j, mn, fi in S[:60]:
+            e = dict(base); e["d"] = j.isoformat() + "T" + ("%02d:%02d" % divmod(mn, 60) if mn is not None else "00:00")
+            if mn is None: e["h"] = 0
+            elif fi is not None: e["f"] = (j if fi > mn else j + dt.timedelta(days=1)).isoformat() + "T%02d:%02d" % (fi // 60 % 24, fi % 60)
+            out.append(e)
+        if not S and long_ <= 550:
+            mn = bmusees.debut(x["oh"]) if x["oh"] else None; e = dict(base); e.update(k=1, d=P[0].isoformat() + "T" + ("%02d:%02d" % divmod(mn, 60) if mn is not None else "00:00"), f=P[1].isoformat() + "T23:59")
+            if mn is None: e["h"] = 0
+            if x["oh"]: e["oh"] = x["oh"]
+            out.append(e)
+        f["frais"] = 2 if S and S[0][0] <= auj + dt.timedelta(days=9) else 5
+    if perdus: note.append("salles à situer : " + " ; ".join(sorted(set(perdus)))[:300])
+    note.append("%d fiches, %d datées, %.0f s" % (len(fiches), len({e["u"] for e in out}), time.time() - t0)); return out, note
+
+
+def recolte(conf, auj, cache, voir=False):
+    """Une salle : ([événements], compte rendu)."""
+    note, t0 = [], time.time()
+    if conf.get("api"): return {"tribe": tribe, "jours": par_jour, "ical": ical, "hebdo": hebdo, "festival": festival, "cartes": programme_cartes}[conf["api"]](conf, auj, note)
+    liens, cartes = liste(conf, auj, note)
     if not liens: note.append("aucun lien de fiche"); return [], note
     haut, bas = auj + dt.timedelta(days=HORIZON), auj; nuit = conf["cat"] == "Soirée"
     # une carte qui porte une date passée ou trop lointaine dispense de lire la fiche
@@ -538,6 +611,7 @@ def recolte(conf, auj, cache, voir=False):
         if f:
             f["u"] = u; f["lu"] = auj.isoformat(); f["v"] = 3; fiches.append(f); cache[u] = f
     if not fiches: note.append("aucune fiche lisible"); return [], note
+    if conf.get("lecteur") == "commune": return commune(fiches, conf, auj, note, t0)
     gab = commun([f["tx"] for f in fiches], max(4, 0.5 * len(fiches))) if len(fiches) >= 6 else set()
     phrases = collections.Counter(l for f in fiches for l in set(f["tx"].split("\n")) if len(l) > 25 and re.search(r"\d", l) and len([w for w in re.findall(r"[A-Za-zÀ-ÿ]{3,}", l) if not MOTS_DATE.fullmatch(w)]) >= 4)
     gab |= {l for l, n in phrases.items() if n >= 4}
@@ -653,9 +727,16 @@ def recolte(conf, auj, cache, voir=False):
             if partout is None and not any(Q.values()):
                 l_ = ou.par_adresse([l for l in f["tx"].split("\n") if l not in gab], conf["lat"], conf["lon"], cherche, situe, conf["nom"], connues=[(v[2], None, v[0], v[1]) for v in (conf.get("salles") or {}).values() if len(v) > 2])
                 if l_: partout = (l_[2], l_[0], l_[1])
-        if conf.get("ecoles"): E = {k: v for k, v in E.items() if not scolaire(*k)}
+        m = DATE_TITRE.search(ti)
+        if m:
+            j_ = MOIS3.get(sans_accent(m.group(2))[:3] if sans_accent(m.group(2))[:4] not in ("juil",) else "juil"); ti = ti[:m.start()].rstrip(" -–|,")
+            if j_: k_ = (dt.date(int(m.group(3)), j_, int(m.group(1))), int(m.group(4)) * 60 + int(m.group(5)) // 5 * 5); E, P = {k_: E.get(k_)}, []      # « 10:01 » : une façon de ranger deux fiches de la même heure
+        if conf.get("ecoles") is True or conf.get("ecoles") and (age(ti, garde[max(0, i0 - deb - 6):110]) or 99) <= 14: E = {k: v for k, v in E.items() if not scolaire(*k)}
         fut = sorted((k for k in E if bas <= k[0] <= haut), key=lambda k: (k[0], k[1] or 0))
         P = [p for p in P if p[1] >= bas and p[0] <= haut]
+        if not P and len(E) == 2 and all(k[1] is None for k in E) and re.search(r"(?im)^expos?(?:itions?)?$", "\n".join(L_[:i0 + 6])) and not re.match(r"(?i)vernissage|finissage|visite", ti):
+            a, b = sorted(k[0] for k in E)
+            if 5 < (b - a).days < 400: P, E, fut = [(a, b, None, 0)], {}, []      # « Puissantes / vendredi 22 janv. / dimanche 18 avr. » : ouverte du premier au dernier jour
         if conf.get("plage") and P: E, fut = {}, []
         if P and fut:                              # des séances précises valent mieux que la plage qui les contient
             P = [p for p in P if not any(p[0] <= k[0] <= p[1] for k in fut)]
@@ -665,13 +746,14 @@ def recolte(conf, auj, cache, voir=False):
         ec, ef = etats(carte.split("\n")), etats(tete_)
         if "a" in (ef if len(ef) == 1 else set()) | (ec if len(ec) == 1 else set()): continue
         t0_ = min(9, i0 - deb)                      # l'étiquette la plus proche du titre l'emporte
-        g = genre(sorted(((abs(k - t0_), l) for k, l in enumerate(tete_) if k != t0_ and (l not in gab or conf.get("genre_gabarit"))), key=lambda x: x[0]) + carte.split("\n")[:8], conf["cat"])
+        et_ = sorted(((abs(k - t0_), l) for k, l in enumerate(tete_) if k != t0_ and (l not in gab or conf.get("genre_gabarit"))), key=lambda x: x[0]) + carte.split("\n")[:8]
+        g = genre(et_, conf["cat"]); etiq_ = genre(et_, "?") != "?"      # une étiquette le dit, ou c'est seulement ce que la maison fait d'habitude
         px = next((x[3] for x in f["ld"] if x[3]), None)
         try: px = float(str(px).replace(",", ".")) if px else None
         except ValueError: px = None
         if px is None or px > 250: px = prix(garde[:120])
         elif px == int(px): px = int(px)
-        if re.search(r"(?i)\ben scolaire\b|^\W*scolaires?\b", ti): continue
+        if re.search(r"(?i)\ben scolaire\b|^\W*scolaires?\b|\bscolaires?\W*$", ti): continue
         ti = propre(ti)
         g = genre_titre(ti, g, conf)
         if not ti or FERME.match(ti) or REBUT.match(ti) or re.search(r"(?i)[(\[–—-]\s*(?:\w+\s+)?(?:annul[ée]e?s?|report[ée]e?s?|cancell?ed|geannuleerd)\b", ti): continue
@@ -708,6 +790,11 @@ def recolte(conf, auj, cache, voir=False):
             i_ = next((i for i, l in enumerate(garde) if l == "Évènements"), None) if conf.get("multi") else None
             s_ = styles.lit([l for l in L_[max(0, i0 - 3):i0 + 80] if l not in gab], ti, base.get("_s") or conf["nom"], garde[i_ + 1] if i_ is not None and i_ + 1 < len(garde) else "") if base["c"] == "Concert" else [x for x in styles.lit([l for l in garde[max(0, i0 - deb - 3):40] if l not in gab], "", "")]
             if s_: base["t"] = " ".join(s_)
+            elif base["c"] == "Concert":             # aucune étiquette : la présentation dit le style, ou que ce n'est pas un concert
+                pr_ = presentation.corps([l for l in L_[i0:i0 + 90] if l not in gab])
+                n_ = "Concert" if etiq_ and not conf.get("multi") or re.search(r"(?i)concert|quartet|quatuor|orchest|r[ée]cital|jazz|\blive\b", ti) else presentation.nature(pr_, "Concert")
+                if n_ != "Concert": g = base["c"] = n_
+                elif presentation.style(pr_): base["t"] = " ".join(presentation.style(pr_))
         a_ = age(ti, [l for l in garde[max(0, i0 - deb - 6):110] if l not in gab], bool(conf.get("multi")))
         if conf.get("multi") and a_ is not None and AGE[3].search(ti) and base["c"] in ("Concert", "Théâtre", "Danse", "Cinéma", "Expo", "Opéra", "Festival") and a_ <= 10: g = base["c"] = "Famille"
         if a_ is not None and base["c"] not in ("Soirée",): base["g"] = a_
@@ -835,6 +922,7 @@ def tribe(conf, auj, note):
             if age(ti, cats) is not None: x["g"] = age(ti, cats)
             if x["c"] == "Concert" and styles.lit(cats, ti, conf["nom"]): x["t"] = " ".join(styles.lit(cats, ti, conf["nom"]))
             if any(re.search(r"(?i)annul", s) for s in cats + [ti]): continue
+            if not conf.get("multi") and ou.dans_titre(ti, conf["nom"]) is False: continue      # « Le Kings à Liège »
             jours = (dt.date.fromisoformat(f[:10]) - dt.date.fromisoformat(d[:10])).days if len(f) == 16 else 0
             if e.get("all_day") or d.endswith("T00:00"): x["d"] = d[:10] + "T00:00"; x["h"] = 0
             if jours > 1: x["k"] = 1; x["f"] = f[:10] + "T23:59"

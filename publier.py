@@ -18,6 +18,8 @@ import re
 import sys
 import unicodedata
 
+import styles
+
 ICI = os.path.dirname(os.path.abspath(__file__))
 f = lambda n: os.path.join(ICI, n)
 
@@ -110,7 +112,18 @@ def fusionne(evs):
         else:
             for k in ("p", "x", "f", "oh", "t", "g"):
                 if k in e and k not in j: j[k] = e[k]
-    for e in out: e.pop("_z", None)
+    # « du 18 février au 27 mars » chez l'un, chaque soir chez l'autre : les soirs valent mieux
+    par = {}
+    for e in out:
+        if not e.get("k"): par.setdefault(e["d"][:7], []).append(e)
+    trop = {id(e) for e in out if e.get("k") and e["c"] not in ("Expo", "Festival", "Visite") and "oh" not in e
+            and any(e["d"][:10] <= x["d"][:10] <= e["f"][:10] and loin(e, x) < 200 and proche(e["n"], x["n"]) for m, l in par.items() if e["d"][:7] <= m <= e["f"][:7] for x in l)}
+    out = [e for e in out if id(e) not in trop]; n += len(trop)
+    for e in out:
+        e.pop("_z", None)
+        if e["c"] == "Concert" and "t" not in e:          # le titre, ou ce que la maison joue toujours : le Conservatoire, la Jazz Station
+            s = styles.lit([], e["n"], e["s"])
+            if s: e["t"] = " ".join(s)
     return out, n + ecartes
 
 

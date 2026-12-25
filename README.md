@@ -23,6 +23,9 @@ Il n'existe pas, à Bruxelles, de source ouverte et gratuite des événements cu
 | [`musees.py`](musees.py) | les horaires de 125 musées, tels que leur association les publie → [`musees.json`](musees.json) |
 | [`adresse.py`](adresse.py) | situe une adresse sans interroger personne (points d'adresse UrbIS embarqués) |
 | [`publier.py`](publier.py) | fond les doublons, tranche quand deux maisons annoncent la même séance à deux endroits, garde dix jours une salle qui se tait, refuse un relevé cassé |
+| [`suite.py`](suite.py) | la page suivante d'une liste : on suit le lien que la page donne elle-même, tant qu'il mène à du neuf et que `robots.txt` le permet |
+| [`presentation.py`](presentation.py) | ce que dit le texte d'une fiche sans étiquette : le style d'un concert, ou que ce n'en est pas un (un film à Bozar, une soirée avec une psychothérapeute) |
+| [`ixelles.py`](ixelles.py) | l'agenda de la commune d'Ixelles : salle, adresse, séances, heures des galeries ; Flagey y publie son programme |
 | [`hors_ligne.py`](hors_ligne.py) | rejoue un relevé sur les fiches déjà lues, sans toucher aux sites : pour comparer deux versions du lecteur |
 | [`rendu.js`](rendu.js) | ouvre dans un navigateur les rares listes qui ne se remplissent qu'à l'affichage |
 | [`analyseur.py`](analyseur.py) | dit si un nouveau site se lit, et l'inscrit (onglet **Actions → Analyser un lieu**) |
