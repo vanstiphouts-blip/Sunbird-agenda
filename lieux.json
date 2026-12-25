@@ -186,8 +186,8 @@
   "nom": "Théâtre de Poche",
   "cat": "Théâtre",
   "rue": "Chemin du Gymnase 1A, 1000",
-  "lat": 50.8113,
-  "lon": 4.3757,
+  "lat": 50.812454,
+  "lon": 4.371164,
   "listes": [
    "https://poche.be/spectacles"
   ],
@@ -385,8 +385,8 @@
   "nom": "Théâtre de la Toison d'Or",
   "cat": "Humour",
   "rue": "Galerie de la Toison d'Or 396, 1050",
-  "lat": 50.8386,
-  "lon": 4.3614,
+  "lat": 50.836805,
+  "lon": 4.361979,
   "listes": [
    "https://www.ttotheatre.com",
    "https://www.ttotheatre.com/spectacles/"
@@ -477,8 +477,8 @@
   "nom": "Design Museum Brussels",
   "cat": "Expo",
   "rue": "Place de Belgique 1, 1020",
-  "lat": 50.8963,
-  "lon": 4.3399,
+  "lat": 50.89766,
+  "lon": 4.341311,
   "listes": [
    "https://designmuseum.brussels/agenda/",
    "https://designmuseum.brussels/expositions-actuellement/",
@@ -493,8 +493,8 @@
   "nom": "KANAL",
   "cat": "Expo",
   "rue": "Quai des Péniches 1, 1000",
-  "lat": 50.86,
-  "lon": 4.348,
+  "lat": 50.858676,
+  "lon": 4.347917,
   "listes": [
    "https://kanal.brussels/fr/agenda"
   ],
@@ -708,8 +708,8 @@
   "nom": "Le Bruegel",
   "cat": "Théâtre",
   "rue": "Rue des Renards 1F, 1000",
-  "lat": 50.8359,
-  "lon": 4.3452,
+  "lat": 50.836915,
+  "lon": 4.347141,
   "listes": [
    "https://ccbruegel.be"
   ],
@@ -982,8 +982,8 @@
   "nom": "ING Arena (Palais 12)",
   "cat": "Concert",
   "rue": "Avenue de Miramar 1, 1020",
-  "lat": 50.9017,
-  "lon": 4.3404,
+  "lat": 50.901103,
+  "lon": 4.342211,
   "listes": [
    "https://ing.arena.brussels/"
   ],
@@ -1247,8 +1247,8 @@
   "nom": "Maison de la Création",
   "cat": "Rencontre",
   "rue": "Place Emile Bockstael 1, 1020",
-  "lat": 50.876619,
-  "lon": 4.347864,
+  "lat": 50.877203,
+  "lon": 4.346715,
   "listes": [
    "https://www.maisondelacreation.org/fr/evenements"
   ],
