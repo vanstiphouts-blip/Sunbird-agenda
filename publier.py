@@ -9,9 +9,12 @@
 - Une salle qui se tait d'un coup garde ses dates de la veille pendant dix jours, quarante-cinq si son site ne
   répond pas du tout à la machine de nuit : un site qui change de forme ne doit pas vider l'agenda. Le compte rendu le dit, et la veille du lundi ouvre un ticket.
 - Un relevé manifestement cassé (moins de la moitié de la veille) est refusé.
+- connus.json retient, soixante jours, l'empreinte des titres déjà vus : ce qui apparaît porte pendant trois
+  semaines la date de sa première annonce (« a »), et l'app sait dire ce qui est nouveau.
 """
 import datetime as dt
 import difflib
+import hashlib
 import json
 import math
 import os
@@ -151,6 +154,27 @@ def fusionne(evs):
     return out, n + ecartes
 
 
+def annonces(ev, connus, sources, auj, veille, horizon=120):
+    """« a » : le jour où un titre est apparu, pendant trois semaines. N'est pas une annonce ce qui entre seulement dans la fenêtre des quatre mois,
+    ce que donne une source lue pour la première fois, ni une page entière qui change de forme d'un jour à l'autre. Rend les empreintes à garder."""
+    J = dt.date.fromisoformat(auj); par = {}
+    for e in ev:
+        e.pop("a", None); par.setdefault(hashlib.md5((serre(e["n"]) + "|" + serre(e.get("b") or e["s"])).encode()).hexdigest()[:8], []).append(e)
+    inconnus, total = {}, {}
+    for k, l in par.items():
+        total[l[0]["q"]] = total.get(l[0]["q"], 0) + 1
+        if k not in connus: inconnus.setdefault(l[0]["q"], []).append(k)
+    fenetre = (dt.date.fromisoformat(veille) + dt.timedelta(days=horizon - 1)).isoformat() if veille else ""
+    for q, ks in inconnus.items():
+        refonte = q not in sources or len(ks) >= 8 and len(ks) >= 0.6 * total[q]
+        for k in ks: connus[k] = ["" if not veille or refonte or min(e["d"][:10] for e in par[k]) >= fenetre else auj, auj]
+    for k, l in par.items():
+        connus[k][1] = auj
+        if connus[k][0] and (J - dt.date.fromisoformat(connus[k][0])).days <= 21:
+            for e in l: e["a"] = connus[k][0]
+    return {k: x for k, x in sorted(connus.items()) if (J - dt.date.fromisoformat(x[1])).days <= 60}
+
+
 def main():
     r = json.load(open(f("recolte.json"), encoding="utf-8"))
     try: v = json.load(open(f("agenda.json"), encoding="utf-8"))
@@ -180,10 +204,14 @@ def main():
         print("::error::chute de %d à %d séances : on garde le relevé précédent" % (len(v["evenements"]), len(ev))); return 1
     if len(ev) < 100: print("::error::relevé trop maigre (%d)" % len(ev)); return 1
     ev.sort(key=lambda e: (e["d"], e["s"]))
+    try: connus = json.load(open(f("connus.json"), encoding="utf-8"))
+    except Exception: connus = {}
+    connus = annonces(ev, connus, {b["salle"] for b in v.get("salles", [])}, auj, v.get("genere", "")[:10] if connus else "")
+    json.dump(connus, open(f("connus.json"), "w", encoding="utf-8"), separators=(",", ":"), indent=0)
     json.dump({"genere": mnt.strftime("%Y-%m-%dT%H:%M:%S%z"), "source": "https://github.com/vanstiphouts-blip/sunbird-agenda",
                "licence": "Titres, dates et lieux relevés sur les pages publiques des organisateurs. Chaque entrée renvoie à la page officielle. Adresses : UrbIS (Paradigm), CC-BY 4.0.",
                "horizon_jours": 120, "salles": bilan, "evenements": ev}, open(f("agenda.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    print("%d séances, %d titres, %d lieux ; %d doublons fondus%s ; %.0f ko" % (len(ev), len({(e["n"], e["s"]) for e in ev}), len({e.get("b") or e["s"] for e in ev}), doubles, " ; gardées : " + ", ".join(gardees) if gardees else "", os.path.getsize(f("agenda.json")) / 1024))
+    print("%d séances, %d titres, dont %d nouveaux, %d lieux ; %d doublons fondus%s ; %.0f ko" % (len(ev), len({(e["n"], e["s"]) for e in ev}), len({(e["n"], e["s"]) for e in ev if e.get("a") == auj}), len({e.get("b") or e["s"] for e in ev}), doubles, " ; gardées : " + ", ".join(gardees) if gardees else "", os.path.getsize(f("agenda.json")) / 1024))
     return 0
 
 
