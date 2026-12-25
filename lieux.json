@@ -1101,7 +1101,7 @@
   },
   "max": 200,
   "alias": "Théâtre Mercelis|Petit Mercelis",
-  "lecteur": "commune"
+  "commune": "ixelles"
  },
  {
   "nom": "Tour & Taxis",
@@ -1604,5 +1604,45 @@
   "motif": "-",
   "api": "festival",
   "titre_hebdo": "FrancoFaune"
+ },
+ {
+  "nom": "Commune de Woluwe-Saint-Pierre",
+  "cat": "Rencontre",
+  "rue": "Avenue Charles Thielemans 93, 1150",
+  "lat": 50.837264,
+  "lon": 4.427112,
+  "listes": [
+   "https://woluwe1150.be"
+  ],
+  "motif": "-",
+  "api": "tribe",
+  "multi": true,
+  "commune": "tribe"
+ },
+ {
+  "nom": "Commune d'Anderlecht",
+  "cat": "Rencontre",
+  "rue": "Place du Conseil 1, 1070",
+  "lat": 50.8389,
+  "lon": 4.3294,
+  "listes": [
+   "https://www.anderlecht.be/fr/agenda"
+  ],
+  "motif": "/fr/agenda/[^/]+",
+  "max": 120,
+  "commune": "anderlecht"
+ },
+ {
+  "nom": "Commune de Saint-Josse",
+  "cat": "Rencontre",
+  "rue": "Avenue de l'Astronomie 13, 1210",
+  "lat": 50.8527,
+  "lon": 4.3693,
+  "listes": [
+   "https://sjtn.brussels/fr/agenda"
+  ],
+  "motif": "/fr/agenda/20\\d\\d/\\d\\d/[^/]+",
+  "max": 80,
+  "commune": "saintjosse"
  }
 ]

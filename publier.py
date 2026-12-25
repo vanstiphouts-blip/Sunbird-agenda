@@ -39,7 +39,7 @@ def loin(a, b):
     return math.hypot((a["lat"] - b["lat"]) * 111200, (a["lon"] - b["lon"]) * 70300)
 
 
-MULTI = {"Brussels Museums", "Culture à Ixelles"}
+MULTI = {"Brussels Museums", "Culture à Ixelles", "Commune de Woluwe-Saint-Pierre", "Commune d'Anderlecht", "Commune de Saint-Josse"}
 FOIRE = re.compile(r"(?i)\b(winter ?fair|foire|kermesse|winterpret|winter wonderland|plaisirs d.hiver|(?:march[ée]|village) de no[eë]l|kerstmarkt|christmas market)\b")
 
 

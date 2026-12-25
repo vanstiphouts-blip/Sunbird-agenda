@@ -26,6 +26,7 @@ Il n'existe pas, à Bruxelles, de source ouverte et gratuite des événements cu
 | [`suite.py`](suite.py) | la page suivante d'une liste : on suit le lien que la page donne elle-même, tant qu'il mène à du neuf et que `robots.txt` le permet |
 | [`presentation.py`](presentation.py) | ce que dit le texte d'une fiche sans étiquette : le style d'un concert, ou que ce n'en est pas un (un film à Bozar, une soirée avec une psychothérapeute) |
 | [`ixelles.py`](ixelles.py) | l'agenda de la commune d'Ixelles : salle, adresse, séances, heures des galeries ; Flagey y publie son programme |
+| [`communes.py`](communes.py) | les agendas d'Anderlecht, de Saint-Josse et de Woluwe-Saint-Pierre ; ni conseils communaux, ni collectes de sang, ni cours hebdomadaires |
 | [`hors_ligne.py`](hors_ligne.py) | rejoue un relevé sur les fiches déjà lues, sans toucher aux sites : pour comparer deux versions du lecteur |
 | [`rendu.js`](rendu.js) | ouvre dans un navigateur les rares listes qui ne se remplissent qu'à l'affichage |
 | [`analyseur.py`](analyseur.py) | dit si un nouveau site se lit, et l'inscrit (onglet **Actions → Analyser un lieu**) |
@@ -52,7 +53,7 @@ Un domaine qui expire est vite racheté, souvent par un casino en ligne. `liens.
 ## Ce qu'il s'interdit
 
 - Il lit `robots.txt` et renonce à toute adresse qui y est refusée. Un refus (403) ou un défi anti-robot n'est jamais contourné : Flagey, Forest National et l'Espace Magh ne sont donc pas ici.
-- Une requête par seconde au plus vers un même site, et une fiche déjà lue n'est relue que si une date approche.
+- Une requête par seconde au plus vers un même site, une toutes les dix secondes quand `robots.txt` le demande (`Crawl-delay`), et une fiche déjà lue n'est relue que si une date approche.
 - Il s'annonce avec un agent explicite, qui porte l'adresse de ce dépôt.
 - Il ne recopie ni descriptions ni images : de quoi dire quoi, où et quand, plus le lien vers la page officielle.
 - Il tourne à un seul endroit. Aucun téléphone ne visite les sites des salles.

@@ -16,7 +16,7 @@ recopier descriptions et images. Il s'annonce avec un agent qui porte l'adresse 
 """
 import argparse
 import bmusees
-import ixelles
+import communes
 import ou
 import presentation
 import suite
@@ -544,15 +544,18 @@ def liste(conf, auj, note):
     return liens, cartes
 
 
-def commune(fiches, conf, auj, note, t0):
+def commune(fiches, conf, auj, note, t0, cartes={}):
     """L'agenda d'une commune : chaque fiche dit la salle, l'adresse, les séances ou les heures d'ouverture."""
     haut, out, perdus = auj + dt.timedelta(days=HORIZON), [], []
     for f in fiches:
-        x = ixelles.lit(f["tx"]); m_ = re.search(r"\n([^\n]+)\nCatégorie :\n", f["tx"]); ti = propre(m_.group(1) if m_ else (f["h1"] or [f["ti"]])[0]); f["frais"] = 5
-        if not x or not ti or FERME.match(ti) or REBUT.match(ti): continue
+        x = communes.LECTEURS[conf["commune"]](f["tx"], cartes.get(f["u"], ""), auj); m_ = re.search(r"\n([^\n]+)\nCatégorie :\n", f["tx"]); f["frais"] = 5
+        if not x: continue
+        ti = propre(x.get("titre") or (m_.group(1) if m_ else (f["h1"] or [f["ti"]])[0]))
+        if not ti or FERME.match(ti) or REBUT.match(ti) or communes.REBUT.search(ti): continue
         S = sorted({(j, mn, fi) for j, mn, fi in x["S"] if auj <= j <= haut}, key=lambda s: (s[0], s[1] or 0)); P = x["P"] if x["P"] and x["P"][1] >= auj and x["P"][0] <= haut else None
         if not S and not P: continue
         long_ = (x["P"][1] - x["P"][0]).days if x["P"] else 0
+        if len(S) >= 8 and x["cat"] in (None, "Atelier", "Rencontre", "Famille", "Soirée") and conf["commune"] != "ixelles": continue      # chaque mercredi à quinze heures : un cours, pas une sortie
         if not S and (x["cat"] == "Atelier" or x["cat"] is None and re.search(r"(?i)inschrijv|inscri(?:re|ption)", x["texte"])) and long_ > 30: continue      # un cours de l'année n'est pas une sortie
         q = next((y for n in [x["salle"]] + re.split(r"\s+[-–|]\s+", x["salle"]) for y in [ou.salle_de(n)] if y), None)
         if q: sa, la, lo = (x["salle"] if q[0] == conf["nom"] else q[0]), q[1], q[2]
@@ -577,7 +580,7 @@ def commune(fiches, conf, auj, note, t0):
             elif fi is not None: e["f"] = (j if fi > mn else j + dt.timedelta(days=1)).isoformat() + "T%02d:%02d" % (fi // 60 % 24, fi % 60)
             out.append(e)
         if not S and long_ <= 550:
-            mn = bmusees.debut(x["oh"]) if x["oh"] else None; e = dict(base); e.update(k=1, d=P[0].isoformat() + "T" + ("%02d:%02d" % divmod(mn, 60) if mn is not None else "00:00"), f=P[1].isoformat() + "T23:59")
+            mn = bmusees.debut(x["oh"]) if x["oh"] else x.get("debut"); e = dict(base); e.update(k=1, d=P[0].isoformat() + "T" + ("%02d:%02d" % divmod(mn, 60) if mn is not None else "00:00"), f=P[1].isoformat() + "T23:59")
             if mn is None: e["h"] = 0
             if x["oh"]: e["oh"] = x["oh"]
             out.append(e)
@@ -611,7 +614,7 @@ def recolte(conf, auj, cache, voir=False):
         if f:
             f["u"] = u; f["lu"] = auj.isoformat(); f["v"] = 3; fiches.append(f); cache[u] = f
     if not fiches: note.append("aucune fiche lisible"); return [], note
-    if conf.get("lecteur") == "commune": return commune(fiches, conf, auj, note, t0)
+    if conf.get("commune"): return commune(fiches, conf, auj, note, t0, cartes)
     gab = commun([f["tx"] for f in fiches], max(4, 0.5 * len(fiches))) if len(fiches) >= 6 else set()
     phrases = collections.Counter(l for f in fiches for l in set(f["tx"].split("\n")) if len(l) > 25 and re.search(r"\d", l) and len([w for w in re.findall(r"[A-Za-zÀ-ÿ]{3,}", l) if not MOTS_DATE.fullmatch(w)]) >= 4)
     gab |= {l for l, n in phrases.items() if n >= 4}
@@ -937,7 +940,11 @@ def tribe(conf, auj, note):
                 q = situe(re.sub(r"[\s,]+(\d+)\s*\w?$", "", ad), (re.search(r"(\d+)\s*\w?$", ad) or [0, "1"])[1], cp)
                 if not q: continue
                 nl = _html.unescape(str(v.get("venue") or conf["nom"])).strip(); x["l"] = [q[0], q[1], None]; x["_s"] = court(nl[0].upper() + nl[1:]); x["_a"] = "%s, %s" % (ad[0].upper() + ad[1:], cp)
-                if conf["nom"].lower() not in x["n"].lower(): x["n"] = "%s, %s" % (conf["nom"], x["n"])      # « Les Planches », seul, ne dit pas ce qu'on va voir
+                if conf.get("commune"):
+                    if communes.REBUT.search(x["n"]) or any(communes.REBUT.search(c) for c in cats): continue
+                    k_ = next((y for y in (ou.salle_de(z) for z in [nl] + re.split(r"\s+[-–|/]\s+|/", nl)) if y), None)
+                    if k_: x["l"] = [k_[1], k_[2], None]; x["_s"] = k_[0]
+                elif conf["nom"].lower() not in x["n"].lower(): x["n"] = "%s, %s" % (conf["nom"], x["n"])      # « Les Planches », seul, ne dit pas ce qu'on va voir
             elif isinstance(v, dict):                # la salle de chaque date : W:Halll joue aussi à la villa Gay, Escale du Nord à la place Bizet
                 g = lambda k: _html.unescape(str(v.get(k) or "")).strip(); cp = g("zip"); vn = re.sub(r"^.*(?:Centre culturel|plusieurs endroits).*$", "", g("venue"))
                 if cp and not re.fullmatch(r"1[0-2]\d0", cp): continue
