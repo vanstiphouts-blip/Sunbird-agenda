@@ -45,7 +45,7 @@ jobs:
           key: fiches-${{ github.run_id }}
           restore-keys: fiches-
       - name: Vérifier la lecture des dates et des prix
-        run: python3 dates.py | tail -1 && python3 dates.py | (! grep -q ^FAUX) && python3 tarifs.py | (! grep -q ^FAUX) && python3 epreuve.py
+        run: python3 dates.py | tail -1 && python3 dates.py | (! grep -q ^FAUX) && python3 tarifs.py | (! grep -q ^FAUX) && python3 epreuve.py && python3 transports.py --essai
       - name: Relever
         # un relevé complet par nuit suffit : lancé à la main, on ne dérange que les sites pas encore lus
         run: python3 recolte.py ${{ github.event_name == 'workflow_dispatch' && !inputs.complet && '--manquants' || '' }}
@@ -54,12 +54,17 @@ jobs:
         continue-on-error: true
         timeout-minutes: 12
         run: python3 musees.py
+      # Métro, trams, bus et trains : les données ouvertes de la STIB et de la SNCB, réduites à cent quarante kilo-octets.
+      - name: Horaires de transport
+        continue-on-error: true
+        timeout-minutes: 10
+        run: python3 transports.py
       - name: Publier
         run: |
           python3 publier.py
           git config user.name  "releve-agenda"
           git config user.email "releve-agenda@users.noreply.github.com"
-          git add agenda.json musees.json connus.json nouveau.json
+          git add agenda.json musees.json connus.json nouveau.json tc.bin
           git diff --cached --quiet && echo "rien de neuf" && exit 0
           git commit -m "Relevé du $(date -u +%Y-%m-%d)"
           git pull --rebase --quiet && git push

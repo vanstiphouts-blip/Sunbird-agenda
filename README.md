@@ -21,6 +21,7 @@ Il n'existe pas, à Bruxelles, de source ouverte et gratuite des événements cu
 | [`dates.py`](dates.py) | lit les dates en français, néerlandais et anglais ; `python3 dates.py` lance ses essais |
 | [`bmusees.py`](bmusees.py) | lit les fiches de brusselsmuseums.be : la semaine, les jours de fermeture et les séances, chacun pour ce qu'il est |
 | [`musees.py`](musees.py) | les horaires de 125 musées, tels que leur association les publie → [`musees.json`](musees.json) |
+| [`transports.py`](transports.py) | les horaires de la STIB et des trains à Bruxelles (données ouvertes, CC BY 4.0) → [`tc.bin`](tc.bin), 140 ko pour vingt-cinq jours : assez petit pour que le téléphone cherche ses trajets sans réseau ; `--essai` vérifie |
 | [`adresse.py`](adresse.py) | situe une adresse sans interroger personne (points d'adresse UrbIS embarqués) |
 | [`publier.py`](publier.py) | fond les doublons, tranche quand deux maisons annoncent la même séance à deux endroits, garde dix jours une salle qui se tait, refuse un relevé cassé |
 | [`suite.py`](suite.py) | la page suivante d'une liste : on suit le lien que la page donne elle-même, tant qu'il mène à du neuf et que `robots.txt` le permet |
