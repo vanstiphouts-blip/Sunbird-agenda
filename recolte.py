@@ -1125,6 +1125,26 @@ def festival(conf, auj, note):
     return [], note
 
 
+SCENE = ("Théâtre", "Danse", "Famille", "Cirque", "Humour", "Opéra", "Concert")
+
+
+def prix_maison(E, conf, note):
+    """Le tarif ordinaire de la maison, lu sur sa page de tarifs, pour les spectacles dont la fiche ne dit rien. Un spectacle nommé sur cette page y a son propre prix ; un soir de fête n'en a pas."""
+    t = conf.get("tarif"); L = [e for e in E if t and "p" not in e and not e.get("k") and e["c"] in t.get("genres", SCENE) and not re.search(t.get("sauf", "12-31"), e["d"][5:10])]
+    if not L: return 0
+    c, vrai, h = lire(t["page"])
+    if c != 200: note.append("tarifs -> %s" % c); return 0
+    x = re.sub(r"\s+", " ", texte(arbre(re.sub(r"(?s)<(script|style).*?</\1>", "", h))))
+    def lu(m):
+        k = re.search(m, x); v = float(k.group(1).replace(",", ".")) if k else 0
+        return None if not 2 <= v <= 120 else int(v) if v == int(v) else v
+    base = lu(t["motif"]); jours = {int(k): lu(m) for k, m in t.get("jours", {}).items()}
+    if base is None: note.append("tarif de la maison introuvable sur %s" % t["page"]); return 0
+    enfant = lu(t["famille"]) if t.get("famille") else None                  # en famille, la place la moins chère est celle de l'enfant
+    for e in L: e["p"] = (e["c"] == "Famille" and enfant) or (len(e["n"]) > 6 and lu(re.escape(e["n"]) + r"\W{1,6}(\d{1,3}(?:[.,]\d\d)?)(?=\s?[/€])")) or jours.get(dt.date.fromisoformat(e["d"][:10]).weekday()) or base
+    return len(L)
+
+
 def acheve(E, l, auj, rues):
     """Ce qu'il faut encore à chaque séance avant d'être publiée : l'état sorti du titre, la salle, l'adresse, la source."""
     out = []
@@ -1167,6 +1187,7 @@ def main():
             for i, r in zip(muets, ex.map(un, [lieux[i] for i in muets])): res[i] = r if r[0] else res[i]
     if True:
         for l, (E, n) in zip(lieux, res):
+            prix_maison(E, l, n)
             ev += acheve(E, l, auj, rues)
             bilan.append({"salle": l["nom"], "n": len(E), "lus": len(E), "secondes": 0, "soucis": [] if E else n, "moteur": "fiches"})
             print("%-34s %4d  %s" % (l["nom"][:34], len(E), " ; ".join(n))[:170], flush=True)

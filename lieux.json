@@ -65,7 +65,11 @@
    "https://www.theatreduparc.be"
   ],
   "motif": "/event/[^/]+",
-  "alias": "Th[ée][âa]tre (?:Royal )?du Parc"
+  "alias": "Th[ée][âa]tre (?:Royal )?du Parc",
+  "tarif": {
+   "page": "https://www.theatreduparc.be/plan-tarifs-et-conditions/",
+   "motif": "4e balcon\\s+(\\d+(?:,\\d+)?)\\s?€"
+  }
  },
  {
   "nom": "Théâtre Royal des Galeries",
@@ -121,7 +125,11 @@
   ],
   "motif": "/spectacle/[^/]+",
   "max": 60,
-  "alias": "Théâtre Les Tanneurs|Les Tanneurs"
+  "alias": "Théâtre Les Tanneurs|Les Tanneurs",
+  "tarif": {
+   "page": "https://lestanneurs.be/faq/",
+   "motif": "tarif plein pour un spectacle est de (\\d+) euros"
+  }
  },
  {
   "nom": "Théâtre de la Vie",
@@ -145,7 +153,18 @@
    "https://brigittines.be/fr/programme"
   ],
   "motif": "/fr/agenda/[^/]+(/[^/]+)*",
-  "alias": "Brigittines"
+  "alias": "Brigittines",
+  "tarif": {
+   "page": "https://brigittines.be/fr/infos-pratiques",
+   "motif": "Plein\\s+(\\d+(?:,\\d+)?)\\s?€",
+   "famille": "\\(12-\\)\\s+(\\d+(?:,\\d+)?)\\s?€",
+   "genres": [
+    "Danse",
+    "Théâtre",
+    "Famille",
+    "Opéra"
+   ]
+  }
  },
  {
   "nom": "Bronks",
@@ -193,7 +212,11 @@
    "https://poche.be/spectacles"
   ],
   "motif": "/spectacles/[^/]+",
-  "alias": "Théâtre de Poche"
+  "alias": "Théâtre de Poche",
+  "tarif": {
+   "page": "https://poche.be/informations-pratiques",
+   "motif": "Plein tarif \\(\\+ ?26 ans\\)\\s+(\\d+(?:,\\d+)?)\\s?€"
+  }
  },
  {
   "nom": "Cirque Royal",
@@ -259,7 +282,11 @@
    "https://www.oceannord.org/category/saison-26-27/"
   ],
   "motif": "/20\\d\\d/[^/]+",
-  "alias": "Oc[ée]an Nord"
+  "alias": "Oc[ée]an Nord",
+  "tarif": {
+   "page": "https://oceannord.org/2019/billetterie/",
+   "motif": "(\\d+) ?€ ?: ?Tarif plein"
+  }
  },
  {
   "nom": "Rideau de Bruxelles",
@@ -545,7 +572,13 @@
   "sauf": "^/(la-montagne|programme|les-scolaires|la-moma|infos|pages-dindex|comment|accueil|que-sest|la-fermeture|fete|vitrine|la-saison|programmation|contact|mentions|politique|newsletter|equipe|presse|partenaires|category|tag)",
   "alias": "Montagne magique",
   "lecteur": "moma",
-  "ecarte": "(?i)partenariat international|[àa] destination des\\s+(?:artistes|enseignant|professeur|classes)|atelier scolaire"
+  "ecarte": "(?i)partenariat international|[àa] destination des\\s+(?:artistes|enseignant|professeur|classes)|atelier scolaire",
+  "tarif": {
+   "page": "https://lamontagnemagique.be/infos-pratiques/",
+   "motif": "Adultes ?: ?(\\d+(?:,\\d+)?)\\s?€",
+   "sauf": "12-2[6-9]|12-3[01]",
+   "famille": "Ligue des familles ?: ?(\\d+(?:,\\d+)?)\\s?€"
+  }
  },
  {
   "nom": "La Balsamine",
@@ -558,7 +591,11 @@
    "https://balsamine.be"
   ],
   "motif": "/balsa_post/[^/]+",
-  "alias": "Balsamine"
+  "alias": "Balsamine",
+  "tarif": {
+   "page": "https://balsamine.be/infos-pratiques/",
+   "motif": "A partir de (\\d+) euros"
+  }
  },
  {
   "nom": "Halles Saint-Géry",
@@ -717,7 +754,11 @@
   ],
   "motif": "-",
   "api": "tribe",
-  "alias": "(?:Centre culturel|CC|Le) Bruegel"
+  "alias": "(?:Centre culturel|CC|Le) Bruegel",
+  "tarif": {
+   "page": "https://ccbruegel.be/infos-pratiques/",
+   "motif": "(\\d+) ?€\\s+Plein"
+  }
  },
  {
   "nom": "W:Halll",
@@ -896,7 +937,15 @@
   "motif": "-",
   "api": "jours",
   "jours": 75,
-  "alias": "Th[ée][âa]tre Le Public|^Le Public$"
+  "alias": "Th[ée][âa]tre Le Public|^Le Public$",
+  "tarif": {
+   "page": "https://theatrelepublic.be/tarifs-tickets",
+   "motif": "Adulte\\s+(\\d+(?:,\\d+)?)\\s?€",
+   "jours": {
+    "3": "\\(de (\\d+) à \\d+ ?€\\)",
+    "6": "\\(de (\\d+) à \\d+ ?€\\)"
+   }
+  }
  },
  {
   "nom": "KBR",
