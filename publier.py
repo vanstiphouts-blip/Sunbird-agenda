@@ -6,8 +6,8 @@
 
 - Un même spectacle annoncé par deux sources (la salle et les musées bruxellois, le KVS et le Théâtre
   National pour une coproduction jouée au même endroit) n'apparaît qu'une fois.
-- Une salle qui se tait d'un coup garde ses dates de la veille pendant dix jours : un site qui change de
-  forme ne doit pas vider l'agenda. Le compte rendu le dit, et la veille du lundi ouvre un ticket.
+- Une salle qui se tait d'un coup garde ses dates de la veille pendant dix jours, quarante-cinq si son site ne
+  répond pas du tout à la machine de nuit : un site qui change de forme ne doit pas vider l'agenda. Le compte rendu le dit, et la veille du lundi ouvre un ticket.
 - Un relevé manifestement cassé (moins de la moitié de la veille) est refusé.
 """
 import datetime as dt
@@ -169,7 +169,8 @@ def main():
     for b in bilan:                                 # « q » : la source ; c'est elle qui se tait, pas la salle
         if b["n"] == 0 and b["salle"] in avant and "gardé" not in " ".join(b.get("soucis", [])) and (len(avant[b["salle"]]) >= 5 or panne(b)) and not (r.get("partiel") and b["salle"] not in vus):
             jours = (dt.date.fromisoformat(auj) - dt.date.fromisoformat(min(e.get("vu", auj) for e in avant[b["salle"]]))).days
-            if jours <= 10:
+            muet = any("injoignable" in x for x in b.get("soucis", []))      # le site ne répond pas à la machine de nuit, mais il vit : ses dates annoncées restent vraies plus longtemps ; l'app dit de quand elles datent
+            if jours <= (45 if muet else 10):
                 ev += avant[b["salle"]]; gardees.append(b["salle"]); b["soucis"] = b.get("soucis", []) + ["gardé du relevé précédent (%d jours)" % jours]
     ev, doubles = fusionne(ev)
     for e in ev:                                    # un marché d'hiver n'est ni un concert ni une exposition
