@@ -335,6 +335,7 @@ def propre(t):
     t = re.sub(r"(?<=\S)\s*(?:[–—·|-]\s*)?\b[0-3]?\d[./][01]?\d[./](?:20)?\d\d$", "", t)                                    # « Damien Gillard 11.02.2027 »
     t = re.sub(r"\s*\((?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre)\)$", "", t, flags=re.I)      # « La soirée Stand-Up du Kings (janvier) » : une seule soirée, tous les mois
     t = re.sub(r"^expositions?\s+[«\"“]\s*(.+?)\s*[»\"”]$", r"\1", t, flags=re.I)
+    t = re.sub(r"(?<=\s)'\s*([^']+?)\s*'$", r"'\1'", t)                                                                       # « Sophie Nys - 'Lying in Repose ' »
     t = re.sub(r"(?<=\S)\s+[–—·|-]\s+[0-3]\d[./][01]\d$", "", t)                                                              # « … - 01.04 »
     return casse(t.strip(" -–—|·•★*").strip())
 
