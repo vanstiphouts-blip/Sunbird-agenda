@@ -2,7 +2,7 @@
 """Les horaires de tout ce qui roule à Bruxelles, assez petits pour tenir dans un téléphone.
 
 Source : STIB-MIVB, SNCB-NMBS, De Lijn et LETEC, données ouvertes publiées par la Belgian Mobility Company
-(https://data.belgianmobility.io), licence Creative Commons Attribution 4.0. Une requête par nuit, quatre quand quelque chose a changé, sans clé.
+(https://data.belgianmobility.io), licence Creative Commons Attribution 4.0. Trois requêtes par nuit, cinq une fois par semaine, sans clé.
 
     python3 transports.py [--stib stib.zip --sncb sncb.zip --delijn delijn.zip --tec tec.zip] [--sortie tc.bin] | --essai
 
@@ -12,6 +12,9 @@ De Lijn et TEC : seulement les courses qui touchent deux fois le réseau de la S
 À partir de « dehors », ce sont les arrêts hors de Bruxelles où va un train ou un bus qui y passe ; leurs coordonnées sont en dizaines de mètres. Un parcours est une suite d'arrêts d'une ligne ;
 une course, l'heure de départ de son premier arrêt, un profil (les minutes écoulées à chaque arrêt) et un masque
 (les jours où elle roule, à partir du premier jour de l'en-tête).
+
+avis.json : les annonces de la STIB affichées dans tout le réseau (grève, manifestation, nuit gratuite…), et les jours dont
+l'horaire vient de changer nettement (la SNCB publie la veille ses trains des jours de grève) : l'app relit alors tc.bin.
 """
 import argparse, collections, csv, datetime as dt, gzip, io, json, math, os, re, shutil, struct, sys, tempfile, unicodedata, urllib.request, zipfile
 
@@ -19,6 +22,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 AGENT = "sunbird-agenda/1.0 (agenda pour l'app Sunbird; https://github.com/vanstiphouts-blip/sunbird-agenda)"
 OPS = ("stib", "sncb", "delijn", "tec"); OPS_BMC = {"sncb": "nmbssncb"}
 PORTAIL = "https://api-management-discovery-production.azure-api.net/api/gtfs/feed/%s/static"
+ANNONCES = "https://api-management-discovery-production.azure-api.net/api/datasets/stibmivb/rt/TravellersInformation"
 JOURS = 28
 BOITE = (138300.0, 158200.0, 160300.0, 181000.0)            # Lambert 72 : la Région et ses bords
 JSEM = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
@@ -259,7 +263,7 @@ def bon(R, flux):
         l = R.lignes[L]; c = j["sncb" if l[1] == "z" else {"D": "delijn", "T": "tec"}[l[4]] if len(l) > 4 else "stib"]
         for m in C.values():
             for k in range(R.n): c[k] += m >> k & 1
-    print("courses par jour : " + ", ".join("%s %d à %d" % (op, min(c), max(c)) for op, c in j.items() if op in flux))
+    print("courses par jour : " + ", ".join("%s %d à %d" % (op, min(c), max(c)) for op, c in j.items() if op in flux)); R.jours = {op: j[op] for op in flux}
     return min(j["stib"]) > 7000 and min(j["sncb"]) > 250 and all(max(j[op]) > m for op, m in (("delijn", 300), ("tec", 20)) if op in flux) and {"1", "2", "5", "6"} <= {l[0] for l in R.lignes if l[1] == "m"}
 
 
@@ -271,7 +275,49 @@ def compose(flux, auj, sortie, verifie=True):
     R = Reseau(debut, n)
     for op, f in F.items(): R.ajoute(f, op)
     if verifie and not bon(R, flux): print("horaires incomplets : on garde les précédents"); return None
-    return R.ecrit(sortie, dict(le=auj.isoformat(), **{op: v for op, (_, v) in V.items()}))
+    return R.ecrit(sortie, dict(le=auj.isoformat(), jours=getattr(R, "jours", {}), **{op: v for op, (_, v) in V.items()}))
+
+
+# ----- ce qui vaut pour tout le réseau -----
+RESEAU = re.compile(r"gr[èe]ve|\bactions? (?:syndicale|nationale|sociale|de gr)|manifestation|journée d.action|préavis|tout le réseau|ensemble du réseau|(?:réseau|service)s? (?:\w+ )?(?:perturb|minimum|réduit|limité|interrompu|adapté)|perturbations|gratuit", re.I)
+
+
+def annonces(j):
+    """Les annonces montrées à cent quais au moins et qui changent un trajet : { fr, nl, en }."""
+    def l(x): return json.loads(x) if isinstance(x, str) else x or []
+    out = []
+    for m in j.get("results") or []:
+        try:
+            if len(l(m.get("points"))) < 100 and len(l(m.get("lines"))) < 25: continue
+            for bloc in l(m.get("content")):
+                for x in bloc.get("text") or []:
+                    q = {k: re.sub(r"\s+", " ", str(x.get(k) or "")).strip()[:400] for k in ("fr", "nl", "en")}
+                    if q["fr"] and RESEAU.search(q["fr"]) and q not in out: out.append(q)
+        except (ValueError, AttributeError, TypeError): continue
+    return out[:4]
+
+
+def changes(avant, apres):
+    """Les jours dont le nombre de courses a bougé de plus d'un douzième, chez la STIB ou la SNCB, entre deux fichiers."""
+    if not avant or not apres or not avant.get("jours") or not apres.get("jours"): return []
+    da, db = dt.date.fromisoformat(avant["du"]), dt.date.fromisoformat(apres["du"]); out = []
+    for k in range(apres["n"]):
+        i = (db - da).days + k
+        for op in ("stib", "sncb"):
+            a, b = avant["jours"].get(op) or [], apres["jours"].get(op) or []
+            if 0 <= i < len(a) and k < len(b) and a[i] and abs(b[k] - a[i]) > a[i] / 12: out.append((db + dt.timedelta(k)).isoformat()); break
+    return out
+
+
+def avise(chemin, auj, avant, apres):
+    try: v = json.load(open(chemin, encoding="utf-8"))
+    except (OSError, ValueError): v = {}
+    try:
+        with urllib.request.urlopen(urllib.request.Request(ANNONCES, headers={"User-Agent": AGENT, "Accept": "application/json"}), timeout=60) as f: l = annonces(json.load(f))
+    except Exception as e: print("annonces : %s" % e); l = v.get("l", []) if (auj - dt.date.fromisoformat(v.get("le", "2000-01-01"))).days < 2 else []
+    # un changement reste signalé jusqu'à ce que le jour soit passé : qui n'ouvre l'app que le surlendemain doit relire aussi
+    c = sorted({x for x in v.get("chg", []) if x >= auj.isoformat()} | set(changes(avant, apres))); q = {"le": auj.isoformat(), "tc": (apres or avant or {}).get("le", ""), "chg": c, "l": l}
+    json.dump(q, open(chemin, "w", encoding="utf-8"), ensure_ascii=False); print("annonces du réseau : %d, jours changés : %s" % (len(l), ", ".join(c) or "aucun"))
 
 
 def essai():
@@ -300,24 +346,45 @@ def essai():
         E = compose({"stib": stib, "sncb": sncb, "delijn": delijn}, dt.date(2027, 1, 5), os.path.join(d, "t.bin"), False); F = entete(os.path.join(d, "t.bin"))
     V = [("en-tête relu", F == E), ("sept jours, du 4 au 10", (E["du"], E["n"]) == ("2027-01-04", 7)), ("noms français et néerlandais", ["Gare de l'Ouest", "Weststation"] in E["arrets"] and ["Bruxelles-Midi", "Brussel-Zuid"] in E["arrets"]), ("quais réunis, Gand en dernier", E["nb"]["parcours"] == 5 and len(E["arrets"]) == 9 and E["dehors"] == 7 and E["arrets"][7:] == [["Gand"], ["Gooik Dorp"]]),
          ("girouette", ["Hôpital Militaire", "Militair Hospitaal", "HOP. MILITAIRE"] in E["dest"] and ["Gand"] in E["dest"]), ("les jours", sorted(E["masques"]) == sorted({0b1111111, 0b0011011, 0b1100100, 0b0001000})), ("la même course en semaine et le week-end n'en fait qu'une", E["nb"]["courses"] == 5), ("De Lijn, une ligne et sa maison", ["R30", "b", "FFFFFF", "B59E6A", "D"] in E["lignes"]), ("de la Bourse de l'une à celle de l'autre, à pied", E["nb"]["paires"] >= 2)]
+    m = lambda fr, pts, lg=0: {"content": json.dumps([{"text": [{"fr": fr, "nl": "x", "en": "y"}], "type": "Description"}]), "points": json.dumps([{"id": str(i)} for i in range(pts)]), "lines": json.dumps([{"id": str(i)} for i in range(lg)])}
+    A = annonces({"results": [m("Grève nationale. Mardi 12/1, réseau fortement perturbé.", 236), m("Port du masque recommandé dans les lieux fréquentés.", 236), m("Travaux. Manifestation, bus 38 dévié.", 3), m("Nuit du 31/12 : transports  gratuits de 18h à 5h.", 0, 70), m("Action syndicale. Mer 13/1 service réduit.", 180), {"points": "[", "content": None}]})
+    V += [("annonces du réseau, et elles seules", [q["fr"][:6] for q in A] == ["Grève ", "Nuit d", "Action"]), ("espaces rangés", "transports gratuits" in A[1]["fr"] if len(A) > 1 else False)]
+    a0, a1 = {"du": "2027-01-04", "n": 4, "jours": {"stib": [100, 100, 100, 100], "sncb": [50, 50, 50, 50]}}, {"du": "2027-01-05", "n": 4, "jours": {"stib": [100, 100, 98, 7], "sncb": [50, 20, 50, 50]}}
+    V += [("jours changés : le train du 6 seulement, le 8 est nouveau", changes(a0, a1) == ["2027-01-06"]), ("sans décompte d'avant, rien", changes({"du": "2027-01-04", "n": 4}, a1) == [])]
     for n, ok in V:
         if not ok: print("FAUX", n)
     print("%d vérifications, %d faux" % (len(V), sum(not ok for _, ok in V))); return all(ok for _, ok in V)
 
 
+def garde(op, dossier, auj):
+    """De Lijn et le TEC pèsent 230 Mo et changent peu : relus une fois par semaine, gardés entre-temps."""
+    f, m = os.path.join(dossier, op + ".zip"), os.path.join(dossier, op + ".le")
+    try:
+        if (auj - dt.date.fromisoformat(open(m).read().strip())).days < 7 and zipfile.is_zipfile(f): print("%s : gardé du %s" % (op, open(m).read().strip())); return f
+    except (OSError, ValueError): pass
+    os.makedirs(dossier, exist_ok=True); telecharge(op, f + ".neuf"); os.replace(f + ".neuf", f); open(m, "w").write(auj.isoformat()); return f
+
+
 def main():
-    ap = argparse.ArgumentParser(); [ap.add_argument("--" + op) for op in OPS]; ap.add_argument("--sortie", default=os.path.join(ICI, "tc.bin")); ap.add_argument("--jour"); ap.add_argument("--essai", action="store_true"); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); [ap.add_argument("--" + op) for op in OPS]; ap.add_argument("--sortie", default=os.path.join(ICI, "tc.bin")); ap.add_argument("--flux", default=os.path.join(ICI, "flux")); ap.add_argument("--jour"); ap.add_argument("--essai", action="store_true"); a = ap.parse_args()
     if a.essai: sys.exit(0 if essai() else 1)
-    auj = dt.date.fromisoformat(a.jour) if a.jour else (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=1)).date(); d = tempfile.mkdtemp(); local = a.stib is not None
-    flux = {op: getattr(a, op) for op in OPS if getattr(a, op)} if local else {"stib": telecharge("stibmivb", os.path.join(d, "stib.zip"))}; v = entete(a.sortie); reste = (dt.date.fromisoformat(v["du"]) + dt.timedelta(v["n"]) - auj).days if v else 0
-    if not local:                               # les mêmes horaires de la STIB, relus il y a moins de trois jours, et douze jours devant soi : rien à refaire
-        if v and v.get("v") == 2 and v["stib"] == fin(Flux(flux["stib"]))[1] and (auj - dt.date.fromisoformat(v["le"])).days < 3 and reste >= 12: print("horaires inchangés, encore %d jours" % reste); return
-        for op in OPS[1:]:
-            try: flux[op] = telecharge(OPS_BMC.get(op, op), os.path.join(d, op + ".zip"))
-            except Exception as e:
-                print("%s : %s" % (op, e))
-                if op == "sncb" or reste >= 8: print("on garde les horaires précédents"); return      # sans De Lijn ou TEC, seulement s'il n'y a plus rien de frais
-    compose(flux, auj, a.sortie)
+    auj = dt.date.fromisoformat(a.jour) if a.jour else (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=1)).date(); d = tempfile.mkdtemp(); v = entete(a.sortie); reste = (dt.date.fromisoformat(v["du"]) + dt.timedelta(v["n"]) - auj).days if v else 0
+    flux = {op: getattr(a, op) for op in OPS if getattr(a, op)}
+    if flux: compose(flux, auj, a.sortie); return
+    neuf = None
+    try:
+        for op in ("stib", "sncb"): flux[op] = telecharge(OPS_BMC.get(op, "stibmivb"), os.path.join(d, op + ".zip"))
+        pareil = v and v.get("v") == 2 and v.get("jours") and all(v[op] == fin(Flux(flux[op]))[1] for op in ("stib", "sncb"))      # la SNCB refait son fichier chaque nuit : trains des jours de grève compris
+        if pareil and reste >= 12: print("horaires inchangés, encore %d jours" % reste)
+        else:
+            for op in ("delijn", "tec"):
+                try: flux[op] = garde(op, a.flux, auj)
+                except Exception as e:
+                    print("%s : %s" % (op, e))
+                    if reste >= 8: raise                    # sans De Lijn ou TEC, seulement s'il n'y a plus rien de frais
+            neuf = compose(flux, auj, a.sortie)
+    except Exception as e: print("on garde les horaires précédents (%s)" % e)
+    finally: avise(os.path.join(os.path.dirname(os.path.abspath(a.sortie)), "avis.json"), auj, v, neuf); shutil.rmtree(d, ignore_errors=True)
 
 
 if __name__ == "__main__": main()

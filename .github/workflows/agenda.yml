@@ -44,6 +44,12 @@ jobs:
           path: fiches_cache.json
           key: fiches-${{ github.run_id }}
           restore-keys: fiches-
+      # De Lijn et le TEC pèsent 230 Mo : téléchargés une fois par semaine, gardés ici entre-temps.
+      - uses: actions/cache@v4
+        with:
+          path: flux
+          key: flux-${{ github.run_id }}
+          restore-keys: flux-
       - name: Vérifier la lecture des dates et des prix
         run: python3 dates.py | tail -1 && python3 dates.py | (! grep -q ^FAUX) && python3 tarifs.py | (! grep -q ^FAUX) && python3 epreuve.py && python3 transports.py --essai
       - name: Relever
@@ -55,6 +61,7 @@ jobs:
         timeout-minutes: 12
         run: python3 musees.py
       # Métro, trams, bus et trains : les données ouvertes de la STIB, de la SNCB, de De Lijn et du TEC, réduites à deux cent cinquante kilo-octets.
+      # Et ce qui vaut pour tout le réseau (avis.json) : une grève, une nuit gratuite, un jour dont l'horaire vient de changer.
       - name: Horaires de transport
         continue-on-error: true
         timeout-minutes: 15
@@ -64,7 +71,7 @@ jobs:
           python3 publier.py
           git config user.name  "releve-agenda"
           git config user.email "releve-agenda@users.noreply.github.com"
-          git add agenda.json musees.json connus.json nouveau.json tc.bin
+          git add agenda.json musees.json connus.json nouveau.json tc.bin avis.json
           git diff --cached --quiet && echo "rien de neuf" && exit 0
           git commit -m "Relevé du $(date -u +%Y-%m-%d)"
           git pull --rebase --quiet && git push
