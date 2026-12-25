@@ -43,7 +43,7 @@ def lambert(x, y):
 
 
 def situe(rue, num, cp=None):
-    D = _charge(); r = _n(rue); num = int(num)
+    D = _charge(); r = _n(rue).replace("gryzon", "gryson"); num = int(num)      # l'avenue Emile Gryson, souvent mal orthographiée
     r = re.sub(r"^av ", "avenue ", re.sub(r"^(?:bd|bld) ", "boulevard ", re.sub(r"^ch ", "chaussee ", r)))
     trouves = []
     for z in ([cp] if cp and cp in D["r"] else D["r"]):

@@ -16,25 +16,29 @@ Il n'existe pas, à Bruxelles, de source ouverte et gratuite des événements cu
 |---|---|
 | [`lieux.json`](lieux.json) | les lieux : adresse, page de liste, forme des liens vers les fiches |
 | [`recolte.py`](recolte.py) | liste → fiches → séances, avec heure, genre, prix, état (complet, annulé) |
+| [`ou.py`](ou.py) | où l'on joue vraiment : une salle en invite une autre, une tournée passe par Huy ; la fiche le dit à côté de chaque date, sous « Lieu » ou dans une phrase |
+| [`styles.py`](styles.py) | le style d'un concert, d'après l'étiquette de la salle, sinon le titre, sinon rien |
 | [`dates.py`](dates.py) | lit les dates en français, néerlandais et anglais ; `python3 dates.py` lance ses essais |
 | [`bmusees.py`](bmusees.py) | lit les fiches de brusselsmuseums.be : la semaine, les jours de fermeture et les séances, chacun pour ce qu'il est |
 | [`musees.py`](musees.py) | les horaires de 125 musées, tels que leur association les publie → [`musees.json`](musees.json) |
 | [`adresse.py`](adresse.py) | situe une adresse sans interroger personne (points d'adresse UrbIS embarqués) |
-| [`publier.py`](publier.py) | fond les doublons, garde dix jours une salle qui se tait, refuse un relevé cassé |
+| [`publier.py`](publier.py) | fond les doublons, tranche quand deux maisons annoncent la même séance à deux endroits, garde dix jours une salle qui se tait, refuse un relevé cassé |
+| [`hors_ligne.py`](hors_ligne.py) | rejoue un relevé sur les fiches déjà lues, sans toucher aux sites : pour comparer deux versions du lecteur |
 | [`rendu.js`](rendu.js) | ouvre dans un navigateur les rares listes qui ne se remplissent qu'à l'affichage |
 | [`analyseur.py`](analyseur.py) | dit si un nouveau site se lit, et l'inscrit (onglet **Actions → Analyser un lieu**) |
 | [`sante.py`](sante.py) | chaque lundi, compare chaque salle à son habitude et ouvre un ticket si l'une décroche |
 | [`etablissements.py`](etablissements.py) | chaque nuit, ce qui a changé dans les bars, cafés et restaurants depuis une version de l'app (horaires, terrasses, fermetures, ouvertures) : un socle dans [`socles/`](socles), ses changements dans [`fiches/`](fiches). Un changement n'entre qu'après trois jours sans retouche. © contributeurs OpenStreetMap, ODbL |
 | [`cuisine.py`](cuisine.py) | ce qu'on mange dans un lieu et les petits plus (wifi, halal, billard…), en codes courts que l'app nomme dans trois langues |
 
-Six façons de lire un lieu, au choix de `lieux.json` :
+Sept façons de lire un lieu, au choix de `lieux.json` :
 
 - ses fiches, une page par événement : la règle (`listes`, `motif`) ;
 - `api: tribe`, l'interface ouverte « The Events Calendar » de WordPress ; avec `multi: true`, une compagnie qui tourne : chaque date à son adresse, et seulement en Région ;
 - `api: ical`, un flux iCal ;
 - `api: jours`, un calendrier jour par jour ;
 - `api: hebdo`, une règle écrite sur la page (« Concerts le samedi et le dimanche à 17 h ») ; elle ne vaut que tant que la page la dit (`exige`) ;
-- `api: festival`, un grand rendez-vous dont la page donne les dates ; l'année doit y être écrite, sinon on n'annonce rien.
+- `api: festival`, un grand rendez-vous dont la page donne les dates ; l'année doit y être écrite, sinon on n'annonce rien ;
+- `api: cartes`, un festival qui tient sur une page : une carte par spectacle, avec sa salle, ses heures et son âge.
 
 `python3 analyseur.py https://…` dit si un site se lit et propose la fiche ; `python3 recolte.py --lieu Botanique --voir` relève un seul lieu ; `python3 verif.py 80` tire quatre-vingts séances au hasard et relit leur page officielle.
 
@@ -59,6 +63,6 @@ Une salle qui ne souhaite pas y figurer peut ouvrir une *issue* : elle sera reti
  "c": "Concert", "p": 15, "lat": 50.84, "lon": 4.35, "a": "Rue Haute 1, 1000"}
 ```
 
-`k: 1` période ouverte (exposition) de `d` à `f` ; `h: 0` heure inconnue ; `o: 1` seule l'ouverture des portes est connue ; `x: 1` complet ; `p: 0` gratuit ; `b` lieu réel quand on joue ailleurs que chez `s` ; `q` source.
+`k: 1` période ouverte (exposition) de `d` à `f` ; `h: 0` heure inconnue ; `o: 1` seule l'ouverture des portes est connue ; `x: 1` complet ; `p: 0` gratuit ; `b` lieu réel quand on joue ailleurs que chez `s` ; `q` source ; `oh` jours et heures d'ouverture d'une exposition ; `g` âge minimal affiché ; `t` styles d'un concert (`cla` classique, `jaz` jazz, `roc` rock, `met` metal, `pop` pop et chanson, `ele` électro, `rap` hip-hop, `mon` musiques du monde, `sou` soul, funk et blues, `exp` expérimental).
 
 Adresses : UrbIS (Paradigm), CC-BY 4.0.

@@ -70,7 +70,12 @@ MOTIFS = [
     ("s", re.compile(r"(?<![\d./:,€-])(?P<d1>[1-9])/(?P<n1>0[1-9]|1[0-2])(?=\s*[:\n•–-]\s*\d{1,2}\s?[h:u])")),
     ("s", re.compile(r"(?<![\d./:,€-])(?<!€ )(?P<d1>[0-3]\d)[./](?P<n1>0[1-9]|1[0-2])(?![\d.,/%:]*\d)(?!\s*(?:€|eur|km|m\b|%|ans))")),
 ]
-HEURE = re.compile(r"(?<![\d.,:/€-])(?P<h>[01]?\d|2[0-3])\s?(?:(?P<s>[h:u])(?:[ \t]?(?P<m>[0-5]\d)(?!\s?(?:€|eur\b|min)))?(?!\d)(?:\s?(?P<ap>am|pm|a\.m|p\.m))?|(?P<ap2>am|pm)(?![a-z]))(?![a-z]{2})")
+# « les 1, 2, 7, 8 et 9 avril », « ma 22, me 23, ma 29 et me 30 décembre » : autant de dates
+_ET = r"\s*(?:,\s*(?:et|en|and)?|et|&|en|and|\+)\s*(?:les?\s+)?"
+_UN = r"(?:(?:" + _J + r"|mar)\.?\s*)?[0-3]?\d(?:er)?(?![\d:h€])"
+LISTE = re.compile(r"(?<![\dh./:,€-])(?P<l>" + _UN + "(?:" + _ET + _UN + r"){1,30})\s+(?P<m1>" + _M + r")(?![a-z])\.?(?:\s*" + Y.replace("%s", "1") + ")?")
+CHAINE = re.compile(r"\s*(?:,\s*(?:et|en|and)?|et|&|en|and|puis|\+)\s*(?:les?\s+|du\s+)?")      # « les 30, 31 mars et les 1, 2 avril à 20h » : la même heure
+HEURE = re.compile(r"(?<![\d.,:/€-])(?P<h>[01]?\d|2[0-3])\s?(?:(?P<s>[h:u])(?:[ \t]?(?P<m>[0-5]\d)(?!\s?(?:€|eur\b|min)))?(?!\d)(?:\s?(?P<ap>am|pm|a\.m|p\.m))?|(?P<ap2>am|pm)(?![a-z]))(?![a-z]{2}|z)")
 HEUREP = re.compile(r"(?<![\d.,:/€-])(?P<h>1?\d|2[0-3])\.(?P<m>[0-5]\d)\s?(?P<ap>am|pm)?(?![\d./])")
 PORTES = re.compile(r"(porte|door|deur|ouverture|accueil|onthaal|opening|bar des|billetterie|box ?office|caisse|foyer|restaurant|introduction|inleiding|avant[- ]propos|rencontre|liste d'attente|expo)[^\n\d]{0,24}$")
 JUSQUE = re.compile(r"(?:jusqu'?\s?(?:au|a)|until|till|through|t/m|tot(?: en met)?|thru|prolonge\w* (?:jusqu'au|au))\s*(?:le\s*)?(?:(?:" + _J + r")\.?\s*)?$")
@@ -83,10 +88,19 @@ FERMES = re.compile(r"(?<![a-z])(?:ferme(?:s|e|es|ture|tures)?|gesloten|closed|s
 FERMEA = re.compile(r"(?:(?<=\n)|(?<=[.;] )|^)" + _DATEMOTS + r"{3,}(?:ferme(?:s|e|es|ture)?|gesloten|closed)(?=\s*(?:$|[.;)\n]))")
 
 
+# « Tickets en vente à partir du vendredi 27 mars à 10h » : l'heure de la vente n'est pas celle du concert
+VENTES = re.compile(r"(?<![a-z])(?:(?:les |de |vos )?(?:tickets?|billets?|places?|kaarten|abonnements?|reservations?|inscriptions?)\b[^.\n]{0,50}?\b(?:en vente|mis(?:es|e)? en vente|disponibles?|te koop|verkrijgbaar|on sale|available|ouvert(?:es|e|s)?|ouvrent|ouvriront|seront)\b"
+                    r"|mise en vente|(?:ouverture|lancement|debut) (?:de la |des )?(?:billetterie|vente|preventes?|reservations?|inscriptions?)|pre-?ventes?|pre-?sales?|general (?:on ?)?sale|(?:ticket|voor|start)verkoop|(?:tickets?|kaarten) vanaf|on sale (?:from|now)|en vente (?:a partir|des|depuis|le)|(?:inscription|candidatures?|dossier|reponse)s? (?:avant|jusqu'au|pour) le)"
+                    r"[^\n]{0,130}?(?=\n|\. |\.$|$|! )")
+
+
 def sans_fermetures(t):
-    """Efface les jours de fermeture sans déplacer le reste du texte."""
-    for rx in (FERMES, FERMEA): t = rx.sub(lambda m: re.sub(r"\d", " ", m.group(0)), t)
+    """Efface les jours de fermeture et les dates de mise en vente sans déplacer le reste du texte."""
+    for rx in (FERMES, FERMEA, VENTES): t = rx.sub(lambda m: re.sub(r"\d", " ", m.group(0)), t)
     return t
+
+
+PASSEE = re.compile(r"[\s,.]{0,3}(?:1[89]\d\d|20[01]\d|202[0-4])(?!\d)")      # « née le 8 mars 2019 »
 
 
 def heures(z):
@@ -132,10 +146,22 @@ def _g(m, k):
 def dates(texte, auj):
     """[(début, fin de l'écriture, date de début, date de fin ou None)] dans l'ordre du texte."""
     t = sans_fermetures(re.sub(r"(?<=20[2-3]\d) 00:00(?=\s*(?:>|-|–|→|au|to|tot|\n|$))", "      ", re.sub(r"(?<=[a-z])\.-(?=\d)", ". ", sans_accent(texte)))); pris = [False] * len(t); out = []      # « sam.-06.02.2027 »
+    for m in LISTE.finditer(t):
+        a, b = m.span(); mo = MOIS[m.group("m1")]
+        if any(pris[a:b]) or PASSEE.match(t, b) and not m.group("y1"): continue
+        J = [({"mar": 1}.get(k.group(1), JOURS.get(k.group(1) or "")), int(k.group(2))) for k in re.finditer(r"(?:(" + _J + r"|mar)\.?\s*)?([0-3]?\d)", m.group("l"))]
+        if len(J) < 2 or any(not 1 <= d <= 31 for _, d in J) or any(J[i][1] >= J[i + 1][1] for i in range(len(J) - 1)): continue
+        L_ = [annee(j, mo, d, auj, m.group("y1")) for j, d in J]
+        if any(x is None for x in L_): continue
+        out += [(a, b, d, None) for d in L_]
+        for i in range(a, b): pris[i] = True
     for genre, rx in MOTIFS:
         for m in rx.finditer(t):
             a, b = m.span()
             if any(pris[a:b]): continue
+            if not _g(m, "y1") and not _g(m, "y2") and PASSEE.match(t, b):
+                for i in range(a, b): pris[i] = True
+                continue
             def un(k, repli=None):
                 d = _g(m, "d" + k)
                 if d is None: return None
@@ -245,13 +271,31 @@ def regles(t, plages, D, large=False):
     return out
 
 
+DE_A = re.compile(r"\s*(?:,|a|at|om|\||•|·|-)?\s*(?P<h>[01]?\d|2[0-3])\s?[h:.u]\s?(?P<m>[0-5]\d)?\s*(?:-|–|—|>|→|au|to|tot|until|jusqu'au)\s*(?:le\s+)?$")
+SCOLC = re.compile(r"(?<![a-z])(?:\d+ classes?|classes? de|(?:de la|et|en) \d(?:re|e|eme)?[^\n]{0,24}(?:primaire|maternelle|secondaire)|special(?:e)? ecoles?|(?:pour|aux) (?:les )?ecoles|uniquement (?:pour )?(?:les )?ecoles)(?![a-z])")
+
+
 def seances(texte, auj, nuit=False, large=False):
     """Séances [(date, minutes ou None, minutes de fin ou None, position, 1 si seule l'heure des portes est donnée)]
     et plages [(d0, d1, minutes ou None, position)]."""
-    t = sans_accent(texte); D = dates(texte, auj); S_, P = [], []
+    t = sans_fermetures(sans_accent(texte)); D = dates(texte, auj); S_, P = [], []
     scol = zones_scolaires(t)
     plaus = lambda h: (h[1] >= 480 or (nuit and h[1] < 300)) and h[1] % 5 == 0
+    saute = set()
     for i, (a, b, d, f) in enumerate(D):
+        if i in saute: continue
+        if i + 1 < len(D) and not (f and f != d) and D[i + 1][0] >= b and not (D[i + 1][3] and D[i + 1][3] != D[i + 1][2]) and D[i + 1][2] > d:
+            m = DE_A.match(t, b, D[i + 1][0])         # « du vendredi 29 janvier à 19h au samedi 30 janvier à 10h »
+            if m:
+                n_, c_ = D[i + 1], int(m.group("h")) * 60 + int(m.group("m") or 0); h2 = heures(t[n_[1]:n_[1] + 40]); saute.add(i + 1)
+                if (n_[2] - d).days == 1 and h2 and h2[0][1] <= 720: S_.append((d, c_, h2[0][1], a, 0))
+                else: P.append((d, n_[2], c_, a))
+                continue
+        if not (f and f != d):                       # les dates enchaînées partagent l'heure écrite après la dernière
+            for x in D[i + 1:]:
+                if x[0] < b: continue
+                if x[3] and x[3] != x[2] or not CHAINE.fullmatch(t, b, x[0]): break
+                b = x[1]
         suiv = next((x[0] for x in D[i + 1:] if x[0] >= b), len(t))
         z = t[b:min(suiv, b + 170)]
         hs = [h for h in heures(z) if h[3] or plaus(h)]; mn = fin = None; po = 0
@@ -270,6 +314,12 @@ def seances(texte, auj, nuit=False, large=False):
         if any(x <= a < y for x, y in scol): continue
         ligne = z[:70].split("\n\n")[0]
         if mn is not None and SCOLP.search(ligne): continue
+        if mn is not None and d.weekday() < 5 and mn < 870:      # en semaine, avant 14 h 30
+            if SCOLC.search(z[:120]): continue
+            if bons and re.match(r"[^\n]{0,7}\*", z[bons[0][0]:]) and "scol" in t:            # « 10h00*+20h00 » : l'étoile, c'est la séance scolaire
+                k_ = next((h for h in bons[1:] if not re.match(r"[^\n]{0,7}\*", z[h[0]:])), None)
+                if not k_ or k_[0] - bons[0][0] > 16: continue
+                bons = [k_]; mn = k_[1]
         S_.append((d, mn, fin, a, po))
         # plusieurs heures le même jour : « 10:00 | 14:00 »
         if mn is not None and len(bons) > 1:
@@ -315,7 +365,17 @@ if __name__ == "__main__":
          ("Fermé le 25 décembre et le 1er janvier. Fermeture à 16h les 24 et 31 décembre.", ""), ("Le dimanche 3 janvier, l'entrée est gratuite. Fermé le lundi 4 janvier.", "2027-01-03"),
          ("du 3 au 20 mars 2027, sauf le 12 mars", "2027-03-03>2027-03-20"), ("25/12/2026 : gesloten\nvr 15 januari 2027, 20u30", "2027-01-15 20:30"), ("Closed on 25 December and 1 January", ""),
          ("Du 12 mars au 3 avril 2027, fermé le lundi", "2027-03-12>2027-04-03"), ("Fermé le lundi\nsamedi 16 janvier 2027 à 20h", "2027-01-16 20:00"), ("Le 1er mai 2027 : fermé.", ""),
-         ("Mardi 19 janvier 2027\n20h\n20 € / 15€", "2027-01-19 20:00"), ("10 février 2027 00:00 > 14 février 2027 00:00", "2027-02-10>2027-02-14"),
+         ("Mardi 19 janvier 2027\n20h\n20 € / 15€", "2027-01-19 20:00"),
+         ("le 14 janvier 2027 au Cirque Royal\nTickets en vente à partir du vendredi 27 mars à 10h\n14.01.2027 • 20:00", "2027-01-14|2027-01-14 20:00"),
+         ("Les billets seront disponibles dès le 12 mars à 11h.\nvr 15 januari 2027, 20u30", "2027-01-15 20:30"), ("collectif né le 8 mars 2019, à Bruxelles", ""), ("Lun 28 + Mar 29 décembre 2026\n14:00", "2026-12-28 14:00|2026-12-29 14:00"), ("09.02.2027\nDIAGONALE\nMESSMER - 13Hz", "2027-02-09"),
+         ("les 30, 31 mars et les 1, 2, 7 avril à 20h00\nles 1, 2 et 9 avril à 14h30\nle 8 avril à 10h30", "2027-03-30 20:00|2027-03-31 20:00|2027-04-01 20:00|2027-04-02 20:00|2027-04-07 20:00|2027-04-01 14:30|2027-04-02 14:30|2027-04-09 14:30|2027-04-08 10:30"),
+         ("les 21 et 22 janvier à 20h00\nle 23 janvier à 18h00", "2027-01-21 20:00|2027-01-22 20:00|2027-01-23 18:00"),
+         ("ma 29 et me 30 décembre de 14:00 à 16:00\nEt les\nje 24 et je 31 décembre de 10:00 à 12:00", "2026-12-29 14:00-16:00|2026-12-30 14:00-16:00|2026-12-24 10:00-12:00|2026-12-31 10:00-12:00"),
+         ("Du vendredi 29 janvier 2027 à 19h au samedi 30 janvier 2027 à 10h", "2027-01-29 19:00-10:00"),
+         ("Mardi 22 décembre 2026 14:00\n-\nJeudi 31 décembre 2026 16:00", "2026-12-22>2026-12-31 14:00"),
+         ("jeu 11.02 à 10h00* (séance scolaire et associative)\nven 12.02 à 10h00*+20h00", "2027-02-12 20:00"),
+         ("Vendredi 05 février 2027 à 10:00\n2 classes de la 1e à la 5e primaire", ""), ("15 février 2027 • 10:00\n70'\nSPECIAL ECOLES", ""),
+         ("samedi 6 février 2027 à 15:00\nDès la 1re primaire", "2027-02-06 15:00"), ("Tickets : 12 €\nsam. 16 janvier 2027 à 20h", "2027-01-16 20:00"), ("10 février 2027 00:00 > 14 février 2027 00:00", "2027-02-10>2027-02-14"),
          ("Séances scolaires le lun 8 février à 10h et 13h30, et le mer 10 février à 10h", ""),
          ("21.01 > 24.01.2027\n20:15 mar. > sam.\n15:00 dim.\nRelâche les lundis", "2027-01-21>2027-01-24 20:15|2027-01-21 20:15|2027-01-22 20:15|2027-01-23 20:15|2027-01-24 15:00")]
     def ecrit(s, p):

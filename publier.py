@@ -24,7 +24,7 @@ f = lambda n: os.path.join(ICI, n)
 
 def cle(t):
     t = "".join(c for c in unicodedata.normalize("NFD", t.lower()) if not unicodedata.combining(c))
-    return {m for m in re.findall(r"[a-z0-9]+", t) if len(m) > 2 and m not in ("les", "des", "the", "van", "het", "een", "avec", "par", "and", "pour", "une", "visite", "expo", "exposition")}
+    return {re.sub(r"(?<=\w{4})[sx]$", "", m) for m in re.findall(r"[a-z0-9]+", t) if len(m) > 2 and m not in ("les", "des", "the", "van", "het", "een", "avec", "par", "and", "pour", "une", "visite", "expo", "exposition")}
 
 
 def proche(a, b):
@@ -37,12 +37,58 @@ def loin(a, b):
     return math.hypot((a["lat"] - b["lat"]) * 111200, (a["lon"] - b["lon"]) * 70300)
 
 
-MULTI = {"Brussels Museums"}
+MULTI = {"Brussels Museums", "Culture à Ixelles"}
 FOIRE = re.compile(r"(?i)\b(winter ?fair|foire|kermesse|winterpret|winter wonderland|plaisirs d.hiver|(?:march[ée]|village) de no[eë]l|kerstmarkt|christmas market)\b")
+
+
+def une_seule_place(evs):
+    """Une même séance ne se joue pas à deux endroits. Quand deux sources se contredisent, la salle qui l'annonce chez elle, ou qui écrit où elle joue,
+    l'emporte sur l'agenda général et sur la maison qui coproduit sans rien préciser. Le reste est signalé, pas tranché."""
+    par = {}
+    for e in evs:
+        if not e.get("k") and e.get("h") != 0: par.setdefault(e["d"], []).append(e)
+    mort, vus = set(), []
+    for d, l in par.items():
+        for i, a in enumerate(l):
+            for b in l[i + 1:]:
+                if id(a) in mort or id(b) in mort or a["q"] == b["q"] or loin(a, b) < 200: continue
+                x, y = cle(a["n"]), cle(b["n"])
+                if not x or not y or not (x == y or min(len(x), len(y)) >= 2 and len(x & y) / min(len(x), len(y)) >= 0.7): continue
+                if VAGUE.match(a["n"]) or VAGUE.match(b["n"]): continue
+                fort = lambda e: (e["q"] not in MULTI) * 2 + e.get("_z", 0)
+                if fort(a) != fort(b): p = a if fort(a) < fort(b) else b; mort.add(id(p))
+                else: vus.append("%s %s : %s ou %s ?" % (d, a["n"][:40], a.get("b") or a["s"], b.get("b") or b["s"]))
+    for v in list(dict.fromkeys(vus))[:20]: print("  deux endroits :", v)
+    return [e for e in evs if id(e) not in mort], len(mort)
+
+
+def une_seule_heure(evs):
+    """Le même titre, le même soir, dans la même salle, à une heure près : c'est la même séance. L'heure de la salle fait foi ;
+    si elle ne donne que l'ouverture des portes, l'autre source donne le début."""
+    par, mort = {}, set()
+    for e in evs:
+        if not e.get("k") and e.get("h") != 0: par.setdefault(e["d"][:10], []).append(e)
+    mn = lambda e: int(e["d"][11:13]) * 60 + int(e["d"][14:16]); chez = lambda e: (e["q"] == (e.get("b") or e["s"])) * 4 + (e["q"] not in MULTI) * 2
+    faux = set()
+    for l in par.values():
+        for i, a in enumerate(l):
+            for b in l[i + 1:]:
+                if a["q"] == b["q"] or loin(a, b) >= 200 or not proche(a["n"], b["n"]) or VAGUE.match(a["n"]) or not 0 < abs(mn(a) - mn(b)) <= 120 or chez(a) == chez(b): continue
+                v, x = (a, b) if chez(a) > chez(b) else (b, a)
+                if v.get("o") and mn(x) > mn(v) and not x.get("o"): v["d"] = x["d"]; v.pop("o")
+                faux.add((x["q"], v["q"], tuple(sorted(cle(v["n"])))))
+    for l in par.values():                          # une source prise en défaut sur un titre l'est sans doute sur ses autres soirs
+        for x in l:
+            if any(x["q"] == q and any(v["q"] == w and set(k) == cle(v["n"]) and proche(v["n"], x["n"]) and loin(v, x) < 200 for v in l) for q, w, k in faux): mort.add(id(x))
+    return [e for e in evs if id(e) not in mort], len(mort)
+
+
+VAGUE = re.compile(r"(?i)\W*(?:visites?|ateliers?|stages?|concerts?|soir[ée]es?|stand[- ]?up|expo\w*|rencontres?|casse[- ]noisettes?|le lac des cygnes|sc[èe]ne ouverte|open mic|jam)\b[^a-z]{0,3}(?:guid[ée]es?|de no[ëe]l|stand[- ]?up)?\W*$")
 
 
 def fusionne(evs):
     """Deux annonces de la même séance au même endroit : on garde la plus complète, on complète l'autre."""
+    evs, ecartes = une_seule_place(evs); evs, encore = une_seule_heure(evs); ecartes += encore
     evs.sort(key=lambda e: (e["d"][:10], e["s"])); out, jour, cour = [], [], None; perm = []
     note = lambda e: (e.get("h", 1), "p" in e, not e.get("b"), e.get("_o", 0) * -1, len(e["n"]) < 90)
     n = 0
@@ -58,13 +104,14 @@ def fusionne(evs):
         propre = next((x["c"] for x in (j, e) if x.get("q") not in MULTI), None)          # la salle sait mieux qu'un agenda général si c'est un film ou un concert
         if propre: j["c"] = e["c"] = propre
         if note(e) > note(j):
-            for k in ("p", "x", "f", "o", "oh"):
+            for k in ("p", "x", "f", "o", "oh", "t", "g"):
                 if k in j and k not in e: e[k] = j[k]
             j.clear(); j.update(e)
         else:
-            for k in ("p", "x", "f", "oh"):
+            for k in ("p", "x", "f", "oh", "t", "g"):
                 if k in e and k not in j: j[k] = e[k]
-    return out, n
+    for e in out: e.pop("_z", None)
+    return out, n + ecartes
 
 
 def main():

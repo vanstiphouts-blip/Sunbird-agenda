@@ -10,7 +10,8 @@
   ],
   "motif": "/en/(concert|exposition)/[^/]+",
   "alias": "\\bBotanique\\b",
-  "max": 160
+  "max": 160,
+  "portes": true
  },
  {
   "nom": "Théâtre National",
@@ -35,7 +36,8 @@
   ],
   "motif": "/concerts/\\d+/[^/]+",
   "max": 60,
-  "alias": "Magasin ?4"
+  "alias": "Magasin ?4",
+  "titre_avant": "\\([A-Z]{2,3}(?:\\s?/\\s?[A-Z]{2,3})*\\)"
  },
  {
   "nom": "Le Senghor",
@@ -276,7 +278,7 @@
    "https://charleroi-danse.be/fr/programme"
   ],
   "motif": "/fr/programme/[^/]+",
-  "alias": "Raffinerie"
+  "alias": "(?:Charleroi danse\\s*/\\s*)?(?:\\bLa )?Raffinerie\\b(?:\\s*[-–/]\\s*Charleroi danse)?"
  },
  {
   "nom": "Centre culturel d'Uccle",
@@ -289,7 +291,7 @@
   ],
   "motif": "/projects/[^/]+",
   "max": 80,
-  "alias": "Centre Culturel d.?Uccle|\\bCCU\\b"
+  "alias": "Centre Culturel d.?Uccle|\\bCCU\\b|\\bCC (?:Uccle|Ukkel)\\b"
  },
  {
   "nom": "Les Riches-Claires",
@@ -474,7 +476,8 @@
    "https://kanal.brussels/fr/agenda"
   ],
   "motif": "/fr/(agenda|production|event|exposition|programme)/[^/]+",
-  "rendu": "liste"
+  "rendu": "liste",
+  "alias": "\\bK(?:anal|ANAL)\\b(?:\\s*[-–]\\s*[Cc]entre [Pp]ompidou)?"
  },
  {
   "nom": "Beursschouwburg",
@@ -515,7 +518,9 @@
   "motif": "/[a-z0-9-]{4,}",
   "ecoles": true,
   "sauf": "^/(la-montagne|programme|les-scolaires|la-moma|infos|pages-dindex|comment|accueil|que-sest|la-fermeture|fete|vitrine|la-saison|programmation|contact|mentions|politique|newsletter|equipe|presse|partenaires|category|tag)",
-  "alias": "Montagne magique"
+  "alias": "Montagne magique",
+  "lecteur": "moma",
+  "ecarte": "(?i)partenariat international|[àa] destination des\\s+(?:artistes|enseignant|professeur|classes)|atelier scolaire"
  },
  {
   "nom": "La Balsamine",
@@ -589,7 +594,8 @@
   "listes": [
    "https://muntpunt.be/activiteiten"
   ],
-  "motif": "/activiteit/[^/]+(/[^/]+)?"
+  "motif": "/activiteit/[^/]+(/[^/]+)?",
+  "alias": "\\bMuntpunt\\b"
  },
  {
   "nom": "Le Jacques Franck",
@@ -700,7 +706,8 @@
    "https://escaledunord.brussels"
   ],
   "motif": "-",
-  "api": "tribe"
+  "api": "tribe",
+  "heures_page": true
  },
  {
   "nom": "LaVallée",
@@ -728,7 +735,7 @@
   "pages": 22,
   "p0": 0,
   "max": 230,
-  "alias": "Ancienne Belgique|\\bAB (?:Club|Flex|Theater|Box|Ballroom)\\b"
+  "alias": "Ancienne Belgique|\\bAB (?:Club|Flex|Theater|Box|Ballroom|Grande salle|Grote zaal|Salle de spectacle|Caf[ée])\\b"
  },
  {
   "nom": "Bozar",
@@ -797,7 +804,7 @@
   ],
   "motif": "/fr/agenda/2[0-9]-[0-9]{2}/[a-z0-9][a-z0-9-]{3,}",
   "mois": 4,
-  "alias": "Kaaitheater|Kaaistudio"
+  "alias": "Kaaitheater"
  },
  {
   "nom": "Recyclart",
@@ -871,10 +878,11 @@
   "lat": 50.827101,
   "lon": 4.3728,
   "listes": [
-   "https://www.brusselsphilharmonic.be/nl/concerten"
+   "https://www.brusselsphilharmonic.be/fr/concerts/p%d"
   ],
-  "motif": "/nl/concerten/[^/]+",
-  "exige": "Flagey|Bozar|Brussel"
+  "motif": "/fr/concerten/[^/]+",
+  "pages": 6,
+  "titre_lieu": true
  },
  {
   "nom": "Musée des Sciences naturelles",
@@ -1290,6 +1298,45 @@
    "https://theatreperuchet.be/programme/"
   ],
   "motif": "/(?!programme|contact|nl|fr|en|musee|museum|theatre|reserv|tarif|info|histoire|about|home)[^/]+"
+ },
+ {
+  "nom": "Festival Noël au Théâtre",
+  "cat": "Famille",
+  "rue": "",
+  "lat": 50.852,
+  "lon": 4.355,
+  "listes": [
+   "https://www.festivalnoelautheatre.be/programme/"
+  ],
+  "motif": "/programme/[^/]+",
+  "api": "cartes",
+  "salles": {
+   "\\bSKA\\b|Centre culturel de Schaerbeek": [
+    50.863738,
+    4.371863,
+    "Centre culturel de Schaerbeek"
+   ],
+   "Mercelis": [
+    50.8325,
+    4.365629,
+    "Théâtre Mercelis"
+   ],
+   "Maison des Cultures et de la Coh": [
+    50.857873,
+    4.338188,
+    "LaMaison1080HetHuis"
+   ],
+   "Cit[ée] Mod[èe]le": [
+    50.894859,
+    4.324134,
+    "MC Cité Modèle"
+   ],
+   "Th[ée][âa]tre de la Vie": [
+    50.854222,
+    4.36952,
+    "Théâtre de la Vie"
+   ]
+  }
  },
  {
   "nom": "Plaisirs d'Hiver",

@@ -1,116 +1,42 @@
 [
- [
-  "Flagey",
-  "\\bFlagey\\b|Studio 4\\b",
-  50.827101,
-  4.3728
- ],
- [
-  "Le BRASS",
-  "\\bBRASS\\b|Le Brass",
-  50.824925,
-  4.325967
- ],
- [
-  "Cinéma Galeries",
-  "Cin[ée]ma Galeries",
-  50.8477,
-  4.3552
- ],
- [
-  "Cinéma Palace",
-  "Cin[ée]ma Palace",
-  50.847776,
-  4.348705
- ],
- [
-  "Cinéma Aventure",
-  "Cin[ée]ma Aventure",
-  50.849,
-  4.3536
- ],
- [
-  "Cinematek",
-  "Cinematek",
-  50.844101,
-  4.360139
- ],
- [
-  "Zinnema",
-  "\\bZinnema\\b",
-  50.834284,
-  4.307102
- ],
- [
-  "Maison des Musiques",
-  "Maison des Musiques",
-  50.842492,
-  4.353988
- ],
- [
-  "Théâtre Molière",
-  "Théâtre Molière",
-  50.83804,
-  4.362835
- ],
- [
-  "MolenWest",
-  "MolenWest|Delacroix 1080",
-  50.8497,
-  4.3247
- ],
- [
-  "Pianofabriek",
-  "Pianofabriek",
-  50.828823,
-  4.342602
- ],
- [
-  "Conservatoire royal",
-  "Conservatoire royal|Koninklijk Conservatorium",
-  50.839395,
-  4.355753
- ],
- [
-  "GC De Markten",
-  "De Markten",
-  50.850454,
-  4.34676
- ],
- [
-  "Théâtre Saint-Michel",
-  "Théâtre Saint-Michel",
-  50.833855,
-  4.407114
- ],
- [
-  "Forest National",
-  "Forest National|Vorst Nationaal",
-  50.809991,
-  4.326012
- ],
- [
-  "Palais 12",
-  "Palais 12|Paleis 12|ING Arena",
-  50.9016,
-  4.3403
- ],
- [
-  "Espace Magh",
-  "Espace Magh",
-  50.843527,
-  4.348639
- ],
- [
-  "Beaux-Arts",
-  "Musées? royaux des Beaux-Arts|Musée Magritte",
-  50.841672,
-  4.358249
- ],
- [
-  "hors Région",
-  "Westrand|Strombeek|Leuven|Louvain|\\bSTUK\\b|\\bGent\\b|\\bGand\\b|Antwerpen|Anvers|deSingel|Vilvoorde|Mechelen|Malines|Dilbeek|\\bNamur\\b|\\bMons\\b|\\bWavre\\b|Nivelles|Ottignies|Tervuren|Braine|Waterloo Jazz|\\bLille\\b|\\bParis\\b(?! Théâtre)|Amsterdam|Luxembourg-Ville|Charleroi \\(|Verviers|Tournai|Brugge|Kortrijk|Turnhout|Hasselt",
-  null,
-  null
- ]
+ ["Flagey", "\\bFlagey\\b|Studio 4\\b", 50.827101, 4.3728],
+ ["Le BRASS", "\\bBRASS\\b|Le Brass", 50.824925, 4.325967],
+ ["Cinéma Galeries", "Cin[ée]ma Galeries", 50.8477, 4.3552],
+ ["Cinéma Palace", "Cin[ée]ma Palace", 50.847776, 4.348705],
+ ["Cinéma Aventure", "Cin[ée]ma Aventure", 50.849, 4.3536],
+ ["Cinematek", "Cinematek", 50.844101, 4.360139],
+ ["Zinnema", "\\bZinnema\\b", 50.834284, 4.307102],
+ ["Maison des Musiques", "Maison des Musiques", 50.842492, 4.353988],
+ ["Théâtre Molière", "Théâtre Molière", 50.83804, 4.362835],
+ ["MolenWest", "MolenWest|Delacroix 1080", 50.8497, 4.3247],
+ ["Pianofabriek", "Pianofabriek", 50.828823, 4.342602],
+ ["Conservatoire royal", "Conservatoire royal|Koninklijk Conservatorium", 50.839395, 4.355753],
+ ["GC De Markten", "De Markten", 50.850454, 4.34676],
+ ["Théâtre Saint-Michel", "Théâtre Saint-Michel", 50.833855, 4.407114],
+ ["Forest National", "Forest National|Vorst Nationaal", 50.809991, 4.326012],
+ ["Palais 12", "Palais 12|Paleis 12|ING Arena", 50.9016, 4.3403],
+ ["Espace Magh", "Espace Magh", 50.843527, 4.348639],
+ ["Beaux-Arts", "Musées? royaux des Beaux-Arts|Musée Magritte", 50.841672, 4.358249],
+ ["GC De Kriekelaar", "\\bKriekelaar\\b", 50.867047, 4.368894],
+ ["GC De Maalbeek", "(?:\\bGC|Gemeenschapscentrum) (?:De )?Maalbeek\\b", 50.837766, 4.386995],
+ ["GC De Platoo", "\\bDe Platoo\\b", 50.863584, 4.324516],
+ ["GC De Rinck", "\\bDe Rinck\\b", 50.83563, 4.306786],
+ ["GC De Vaartkapoen", "\\bVaartkapoen\\b", 50.856705, 4.338544],
+ ["GC De Zeyp", "\\bDe Zeyp\\b", 50.874032, 4.31203],
+ ["GC Elzenhof", "\\bElzenhof\\b", 50.8325, 4.375835],
+ ["GC Essegem", "\\bEssegem\\b", 50.876284, 4.337494],
+ ["GC Everna", "\\bEverna\\b", 50.880031, 4.40456],
+ ["GC Heembeek-Mutsaard", "\\bHeembeek[- ]Mutsaard\\b", 50.896361, 4.357765],
+ ["GC Kontakt", "(?:\\bGC|Gemeenschapscentrum) Kontakt\\b", 50.83343, 4.454009],
+ ["GC Nekkersdal", "\\bNekkersdal\\b", 50.873301, 4.346362],
+ ["GC Op-Weule", "\\bOp[- ]Weule\\b", 50.843627, 4.435485],
+ ["GC Ten Noey", "\\bTen Noey\\b", 50.851315, 4.372515],
+ ["GC Ten Weyngaert", "\\bTen Weyngaert\\b", 50.81623, 4.326451],
+ ["GC Wabo", "\\bGC W[Aa][Bb][Oo]\\b|Gemeenschapscentrum W[Aa][Bb][Oo]", 50.795706, 4.411296],
+ ["GC Den Dam", "\\bDen Dam\\b", 50.816124, 4.427612],
+ ["GC Candelaershuys", "\\bCandelaershuys\\b", 50.806131, 4.342811],
+ ["Espace Lumen", "Espace Lumen\\b", 50.82675, 4.375366],
+ ["Kaaistudios", "\\bKaai ?studio", 50.850328, 4.340101],
+ ["Église Saint-Jacques-sur-Coudenberg", "(?:S(?:ain)?t[- ]Jacques|S(?:in)?t[- ]Jacob)[- ](?:sur[- ]Coudenberg|op(?:[- ]den)?[- ][KC]oudenberg)", 50.842208, 4.360389],
+ ["hors Région", "Westrand|Strombeek|Leuven|Louvain|\\bSTUK\\b|\\bGent\\b|\\bGand\\b|Antwerpen|Anvers|deSingel|Vilvoorde|Mechelen|Malines|Dilbeek|\\bNamur\\b|\\bMons\\b|\\bWavre\\b|Nivelles|Ottignies|Tervuren|Braine|Waterloo Jazz|\\bLille\\b|\\bParis\\b(?![ -]?Th)|Amsterdam|Luxembourg-Ville|Charleroi \\(|Verviers|Tournai|Brugge|Kortrijk|Turnhout|Hasselt", null, null]
 ]
