@@ -7,7 +7,8 @@ Source : STIB-MIVB et SNCB-NMBS, données ouvertes publiées par la Belgian Mobi
     python3 transports.py [--stib stib.zip] [--sncb sncb.zip] [--sortie tc.bin]
 
 tc.bin est un flux gzip : « SBTC », la longueur d'un en-tête JSON (u32), l'en-tête, puis des colonnes de nombres.
-Un arrêt réunit les quais de même nom à moins de 260 mètres. Un parcours est une suite d'arrêts d'une ligne ;
+Un arrêt réunit les quais de même nom à moins de 260 mètres.
+À partir de « dehors », ce sont les gares du reste du pays où va un train qui passe par Bruxelles ; leurs coordonnées sont en dizaines de mètres. Un parcours est une suite d'arrêts d'une ligne ;
 une course, l'heure de départ de son premier arrêt, un profil (les minutes écoulées à chaque arrêt) et un masque
 (les jours où elle roule, à partir du premier jour de l'en-tête).
 """
@@ -107,7 +108,7 @@ class Reseau:
             try: pos[s] = lambert(float(r["stop_lat"]), float(r["stop_lon"]))
             except ValueError: continue
         dedans = lambda p: BOITE[0] < p[0] < BOITE[2] and BOITE[1] < p[1] < BOITE[3]
-        quais = [s for s, r in S.items() if r["location_type"] in ("", "0") and s in pos and dedans(pos[s])]; G = {}; tas = collections.defaultdict(list)
+        quais = [s for s, r in S.items() if r["location_type"] in ("", "0") and s in pos and (op == "sncb" or dedans(pos[s]))]; G = {}; tas = collections.defaultdict(list)
         for s in quais: tas[plat(nom(S[s]["stop_name"], "fr"))].append(s)
         vers = {}
         for cle, l in sorted(tas.items()):
@@ -119,7 +120,7 @@ class Reseau:
                     for s in list(reste):
                         if math.hypot(pos[s][0] - p[0], pos[s][1] - p[1]) < 260 or S[s]["parent_station"] and S[s]["parent_station"] == S[g[k - 1]]["parent_station"]: g.append(s); reste.remove(s)
                 i = len(self.arrets); fr = nom(S[g[0]]["stop_name"], "fr"); nl = nom(S[g[0]]["stop_name"], "nl")
-                self.arrets.append(dict(fr=fr, nl=nl, op=op, quais=g, modes=set(), pts=[]))
+                self.arrets.append(dict(fr=fr, nl=nl, op=op, quais=g, modes=set(), pts=[], xy=pos[g[0]], loin=not dedans(pos[g[0]])))
                 for s in g: vers[s] = i
         entrees = collections.defaultdict(list)
         for s, r in S.items():
@@ -136,7 +137,9 @@ class Reseau:
         R = {}
         for r in F.table("routes"):
             m = MODE.get(r["route_type"])
-            if op == "sncb" and m != "z": continue                              # les bus de remplacement de la SNCB n'ont pas d'arrêts sûrs
+            if op == "sncb":
+                if not re.match(r"(?:S\d+|IC|L|P|BUS)$", r["route_short_name"]): continue      # pas de trains internationaux ; les bus qui remplacent un train partent de la gare
+                m = "z"
             if m == "b" and re.match(r"N\d", r["route_short_name"]): m = "n"
             R[r["route_id"]] = (r["route_short_name"], m, r["route_color"], r["route_text_color"])
         M = masques(F, self.debut); T = {}
@@ -156,7 +159,7 @@ class Reseau:
                 a = vers[s]
                 if q and q[-1][0] == a: continue
                 q.append((a, minutes(h_)))
-            if len(q) < 2: continue
+            if len(q) < 2 or op == "sncb" and R[rid][0] != "BUS" and not any(dedans(self.arrets[a]["xy"]) for a, _ in q): continue      # un train qui passe par Bruxelles, jusqu'à son terminus : on y rentre aussi, à Louvain ou à Nivelles
             L = self.ligne(*R[rid]); dern = l[-1][2]
             d = self.destination(nom(tete, "fr"), nom(tete, "nl")) if op == "sncb" else self.destination(*girouette(tete, dern), brut=tete)
             seq = tuple(a for a, _ in q); t0 = q[0][1]
@@ -171,12 +174,12 @@ class Reseau:
         print("%s : %d courses, %d parcours en tout, %d montées fermées en route" % (op, len(P), len(self.par), ferme))
 
     def ecrit(self, chemin, entete):
-        sert = sorted({a for (_, d, seq) in self.par for a in seq}); rg = {a: k for k, a in enumerate(sert)}; A = [self.arrets[a] for a in sert]
+        sert = sorted({a for (_, d, seq) in self.par for a in seq}, key=lambda a: (self.arrets[a]["loin"], a)); dehors = sum(not self.arrets[a]["loin"] for a in sert); rg = {a: k for k, a in enumerate(sert)}; A = [self.arrets[a] for a in sert]
         ms = sorted({m for v in self.par.values() for m in v.values()}); rm = {m: k for k, m in enumerate(ms)}
         x0, y0 = int(BOITE[0]), int(BOITE[1]); col = []; u8 = lambda l: col.append(bytes(l)); u16 = lambda l: col.append(struct.pack("<%dH" % len(l), *l))
         PAR = sorted(self.par.items(), key=lambda kv: (kv[0][0], kv[0][1], kv[0][2]))
-        u8([len(a["pts"]) for a in A]); u8([len(a["codes"]) for a in A]); pts = [p for a in A for p in a["pts"]]
-        u16([round(p[0]) - x0 for p in pts]); u16([round(p[1]) - y0 for p in pts]); u16([c for a in A for c in a["codes"]])
+        u8([len(a["pts"]) for a in A]); u8([len(a["codes"]) for a in A]); pts = [(round(p[0] / 10), round(p[1] / 10)) if a["loin"] else (round(p[0]) - x0, round(p[1]) - y0) for a in A for p in a["pts"]]
+        u16([p[0] for p in pts]); u16([p[1] for p in pts]); u16([c for a in A for c in a["codes"]])
         u8([k[0] for k, _ in PAR]); u16([k[1] for k, _ in PAR]); u8([len(k[2]) for k, _ in PAR]); u16([rg[a] for k, _ in PAR for a in k[2]])
         nprof, ncourses, profs, dep, prof, masq = [], [], [], [], [], []
         for (L, d, seq), C in PAR:
@@ -188,7 +191,7 @@ class Reseau:
             for t, p, m in l: dep.append(t - av); av = t; prof.append(p); masq.append(m)
         assert max(nprof) < 256 and max(ncourses) < 65536 and len(ms) < 65536
         u8(nprof); u16(ncourses); u8(profs); u16(dep); u8(prof); u16(masq)
-        E = dict(entete, du=self.debut.isoformat(), n=self.n, x0=x0, y0=y0, lignes=self.lignes, arrets=[[a["fr"]] + ([a["nl"]] if a["nl"] != a["fr"] else []) for a in A], dest=self.dest, masques=ms,
+        E = dict(entete, du=self.debut.isoformat(), n=self.n, x0=x0, y0=y0, dehors=dehors, lignes=self.lignes, arrets=[[a["fr"]] + ([a["nl"]] if a["nl"] != a["fr"] else []) for a in A], dest=self.dest, masques=ms,
                  nb=dict(points=len(pts), codes=sum(len(a["codes"]) for a in A), parcours=len(PAR), suite=sum(len(k[2]) for k, _ in PAR), profils=len(profs), courses=len(dep)))
         j = json.dumps(E, ensure_ascii=False, separators=(",", ":")).encode(); brut = b"SBTC" + struct.pack("<I", len(j)) + j + b"".join(col)
         with open(chemin, "wb") as f, gzip.GzipFile(fileobj=f, mode="wb", compresslevel=9, mtime=0) as g: g.write(brut)
@@ -256,7 +259,7 @@ def essai():
         "trips": ["route_id,service_id,trip_id,trip_headsign", "a,z,u1,Gand"], "stop_times": ["trip_id,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type", "u1,10:00:00,x,1,0,0", "u1,10:08:00,m,2,0,0", "u1,10:40:00,loin,3,0,0"]})
     with tempfile.TemporaryDirectory() as d:
         E = compose(stib, sncb, dt.date(2027, 1, 5), os.path.join(d, "t.bin"), False); F = entete(os.path.join(d, "t.bin"))
-    V = [("en-tête relu", F == E), ("sept jours, du 4 au 10", (E["du"], E["n"]) == ("2027-01-04", 7)), ("noms français et néerlandais", ["Gare de l'Ouest", "Weststation"] in E["arrets"] and ["Bruxelles-Midi", "Brussel-Zuid"] in E["arrets"]), ("quais réunis, Gand laissée dehors", E["nb"]["parcours"] == 4 and len(E["arrets"]) == 5),
+    V = [("en-tête relu", F == E), ("sept jours, du 4 au 10", (E["du"], E["n"]) == ("2027-01-04", 7)), ("noms français et néerlandais", ["Gare de l'Ouest", "Weststation"] in E["arrets"] and ["Bruxelles-Midi", "Brussel-Zuid"] in E["arrets"]), ("quais réunis, Gand en dernier", E["nb"]["parcours"] == 4 and len(E["arrets"]) == 6 and E["dehors"] == 5 and E["arrets"][5] == ["Gand"]),
          ("girouette", ["Hôpital Militaire", "Militair Hospitaal", "HOP. MILITAIRE"] in E["dest"] and ["Gand"] in E["dest"]), ("les jours", sorted(E["masques"]) == sorted({0b1111111, 0b0011011, 0b1100100, 0b0001000})), ("la même course en semaine et le week-end n'en fait qu'une", E["nb"]["courses"] == 4)]
     for n, ok in V:
         if not ok: print("FAUX", n)
