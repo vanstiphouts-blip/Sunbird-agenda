@@ -7,7 +7,7 @@
 - Un même spectacle annoncé par deux sources (la salle et les musées bruxellois, le KVS et le Théâtre
   National pour une coproduction jouée au même endroit) n'apparaît qu'une fois.
 - Une salle qui se tait d'un coup garde ses dates de la veille pendant dix jours, quarante-cinq si son site ne
-  répond pas du tout à la machine de nuit : un site qui change de forme ne doit pas vider l'agenda. Le compte rendu le dit, et la veille du lundi ouvre un ticket.
+  répond pas à la machine de nuit, ou lui refuse l'entrée : un site qui change de forme ne doit pas vider l'agenda. Le compte rendu le dit, et la veille du lundi ouvre un ticket.
 - Un relevé manifestement cassé (moins de la moitié de la veille) est refusé.
 - connus.json retient, soixante jours, l'empreinte des titres déjà vus : ce qui apparaît porte pendant trois
   semaines la date de sa première annonce (« nv »), et l'app sait dire ce qui est nouveau. nouveau.json n'a que
@@ -209,12 +209,12 @@ def main():
         for q, l in avant.items():
             if q not in vus: ev += l
         bilan = [b for b in v.get("salles", []) if b["salle"] not in vus] + bilan
-    panne = lambda b: any(re.search(r"injoignable|muet|-> (?:0|202|403|429|5\d\d)\b", x) for x in b.get("soucis", []))
+    panne = lambda b: any(re.search(r"injoignable|muet|l'interdit|-> (?:-1|0|202|403|429|5\d\d)\b", x) for x in b.get("soucis", []))
     for b in bilan:                                 # « q » : la source ; c'est elle qui se tait, pas la salle
         if b["n"] == 0 and b["salle"] in avant and "gardé" not in " ".join(b.get("soucis", [])) and (len(avant[b["salle"]]) >= 5 or panne(b)) and not (r.get("partiel") and b["salle"] not in vus):
             jours = (dt.date.fromisoformat(auj) - dt.date.fromisoformat(min(e.get("vu", auj) for e in avant[b["salle"]]))).days
-            muet = any("injoignable" in x for x in b.get("soucis", []))      # le site ne répond pas à la machine de nuit, mais il vit : ses dates annoncées restent vraies plus longtemps ; l'app dit de quand elles datent
-            if jours <= (45 if muet else 10):
+            # la page n'a pas pu être relue (panne, ou refus fait à la machine de nuit) : ses dates annoncées restent vraies plus longtemps, et l'app dit de quand elles datent
+            if jours <= (45 if panne(b) else 10):
                 ev += avant[b["salle"]]; gardees.append(b["salle"]); b["soucis"] = b.get("soucis", []) + ["gardé du relevé précédent (%d jours)" % jours]
     ev, doubles = fusionne(ev)
     for e in ev:                                    # un marché d'hiver n'est ni un concert ni une exposition
