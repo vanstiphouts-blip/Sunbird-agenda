@@ -148,11 +148,12 @@ def main():
         if len(d["elements"]) < socle["n"] * .95: print("relevé trop court (", len(d["elements"]), "pour", socle["n"], ") : refusé"); rate = True; continue
         r = compare(d, socle, avant); partis = len(r["fin"]) + len(r["attente"]) - len(avant.get("fin") or {}) - len(avant.get("attente") or {})
         if partis > 60: print(partis, "disparitions d'un coup : refusé, à regarder de près"); rate = True; continue
+        import horeca; r = horeca.ajoute(r, socle, horeca.charge()[0])      # les inscriptions et les départs que dit la liste de l'AFSCA
         import liens; print(liens.corrige(r["chg"], socle), "liens retirés ou ramenés à l'accueil"); r["chg"] = dict(sorted(r["chg"].items()))
         v = os.path.join(ICI, "version.json")                       # { "v": "13.1", "u": "https://…" } : la dernière version de l'app, pour ceux qui ne savent pas qu'elle existe
         if os.path.exists(v): r["app"] = json.load(open(v, encoding="utf-8"))
         json.dump(r, open(f, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-        print("socle", socle["le"], "relevé", r["le"], ":", len(r["chg"]), "fiches changées,", len(r["fin"]), "disparues,", len(r["neuf"]), "nouvelles,", len(r["attente"]), "en attente ;", round(os.path.getsize(f) / 1000, 1), "Ko")
+        print("socle", socle["le"], "relevé", r["le"], ":", len(r["chg"]), "fiches changées,", len(r["fin"]), "disparues,", len(r["neuf"]), "nouvelles,", len(r["attente"]), "en attente ;", *(["AFSCA :", len(r["rad"]), "parties,", len(r["rep"]) + len(r["repris"]), "reprises ;"] if "af" in r else []), round(os.path.getsize(f) / 1000, 1), "Ko")
     sys.exit(1 if rate else 0)
 
 
