@@ -75,7 +75,15 @@ def liens():
         except Exception: chg = {}
         for i, q in chg.items():
             if q.get("w"): L[i] = (q.get("n") or (L.get(i) or ("",))[0], q["w"])
+    for i, x in plus().items():
+        if not L.get(i, ("", ""))[1]: L[i] = tuple(x)
     return {i: x for i, x in L.items() if x[1] and re.match(r"https?://", x[1])}
+
+
+def plus():
+    """Les sites qu'OpenStreetMap ne donne pas et que l'app a pris dans Overture Maps (14.3) : { fiche : [nom, lien] }. Les pages Facebook n'y sont pas : elles refusent les robots."""
+    try: return json.load(open(os.path.join(ICI, "liens_plus.json"), encoding="utf-8"))
+    except Exception: return {}
 
 
 def lis():
@@ -85,11 +93,11 @@ def lis():
 
 def corrige(chg, socle):
     """Ajoute aux différences de la nuit les liens à retirer ou à ramener à l'accueil, tant qu'OpenStreetMap donne encore le même."""
-    n = 0
+    n = 0; P = plus()
     for i, q in lis().items():
         v = socle["v"].get(i)
-        if not v or q["n"] < 2 or (chg.get(i) or {}).get("w", dict(zip(CHAMPS, v[2:]))["w"]) != q["u"]: continue
-        chg.setdefault(i, {})["w"] = q.get("r", ""); n += 1
+        if not v or q["n"] < 2 or (chg.get(i) or {}).get("w", dict(zip(CHAMPS, v[2:]))["w"] or P.get(i, ("", ""))[1]) != q["u"]: continue
+        autre = P.get(i, ("", ""))[1]; chg.setdefault(i, {})["w"] = q.get("r") or (autre if autre != q["u"] else ""); n += 1      # le lien d'OpenStreetMap est mort, Overture en connaît un vivant
     return n
 
 
