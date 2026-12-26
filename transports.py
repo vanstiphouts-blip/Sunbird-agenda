@@ -376,7 +376,7 @@ def main():
     neuf = None
     try:
         for op in ("stib", "sncb"): flux[op] = telecharge(OPS_BMC.get(op, "stibmivb"), os.path.join(d, op + ".zip"))
-        pareil = v and v.get("v") == 2 and v.get("jours") and all(v[op] == fin(Flux(flux[op]))[1] for op in ("stib", "sncb"))      # la SNCB refait son fichier chaque nuit : trains des jours de grève compris
+        pareil = v and v.get("v") == 2 and v.get("jours") and v.get("gares") and all(v[op] == fin(Flux(flux[op]))[1] for op in ("stib", "sncb"))      # la SNCB refait son fichier chaque nuit : trains des jours de grève compris
         if pareil and reste >= 12: print("horaires inchangés, encore %d jours" % reste)
         else:
             for op in ("delijn", "tec"):
