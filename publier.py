@@ -164,9 +164,23 @@ def fusionne(evs):
     return out, n + ecartes
 
 
+def partielles(ev, avant, lues, auj, jours=10):
+    """Une source lue à moitié : le site a répondu, puis plus. Quand plus d'un quart de ses fiches disparaissent d'une nuit à l'autre, celles qui manquent gardent
+    leurs dates dix jours au plus, avec leur jour de relevé. Une fiche relue fait foi, elle. Rend les séances à remettre, et combien de fiches par source."""
+    J, out, dit = dt.date.fromisoformat(auj), [], {}; ici = {}
+    for e in ev: ici.setdefault(e["q"], set()).add(e.get("u"))
+    for q, l in avant.items():
+        U = {e.get("u") for e in l}
+        if q not in lues or len(U) < 8 or len(U & ici.get(q, set())) >= 0.75 * len(U): continue
+        k = [e for e in l if e.get("u") not in ici.get(q, set()) and (J - dt.date.fromisoformat(e.get("vu", auj))).days <= jours]
+        if k: out += k; dit[q] = len({e.get("u") for e in k})
+    return out, dit
+
+
 def annonces(ev, connus, sources, auj, veille, horizon=120):
     """« nv » : le jour où un titre est apparu, pendant trois semaines. N'est pas une annonce ce qui entre seulement dans la fenêtre des quatre mois,
-    ce que donne une source qui n'avait rien en ligne la veille (lue pour la première fois, ou revenue d'une panne), ni une page entière qui change de forme d'un jour à l'autre. Rend les empreintes à garder."""
+    ce que donne une source qui n'avait rien en ligne la veille (lue pour la première fois, ou revenue d'une panne), ni une page entière qui change de forme d'un jour à l'autre,
+    ou qu'on lit soudain bien plus loin : vingt titres d'un coup, un tiers du programme. Rend les empreintes à garder."""
     J = dt.date.fromisoformat(auj); par = {}
     for e in ev:
         e.pop("nv", None); par.setdefault(hashlib.md5((serre(e["n"]) + "|" + serre(e.get("b") or e["s"])).encode()).hexdigest()[:8], []).append(e)
@@ -176,8 +190,9 @@ def annonces(ev, connus, sources, auj, veille, horizon=120):
         if k not in connus: inconnus.setdefault(l[0]["q"], []).append(k)
     fenetre = (dt.date.fromisoformat(veille) + dt.timedelta(days=horizon - 1)).isoformat() if veille else ""
     for q, ks in inconnus.items():
-        refonte = q not in sources or len(ks) >= 8 and len(ks) >= 0.6 * total[q]
-        for k in ks: connus[k] = ["" if not veille or refonte or min(e["d"][:10] for e in par[k]) >= fenetre else auj, auj]
+        refonte = q not in sources or len(ks) >= 8 and len(ks) >= 0.6 * total[q] or len(ks) >= 20 and len(ks) >= 0.33 * total[q]
+        ouverte = lambda l: all(e.get("k") and e["d"][:10] < (J - dt.timedelta(days=7)).isoformat() for e in l)      # une exposition ouverte depuis des semaines n'est plus une annonce
+        for k in ks: connus[k] = ["" if not veille or refonte or ouverte(par[k]) or min(e["d"][:10] for e in par[k]) >= fenetre else auj, auj]
     for k, l in par.items():
         connus[k][1] = auj
         if connus[k][0] and (J - dt.date.fromisoformat(connus[k][0])).days <= 21:
@@ -225,6 +240,10 @@ def main():
             # la page n'a pas pu être relue (panne, ou refus fait à la machine de nuit) : ses dates annoncées restent vraies plus longtemps, et l'app dit de quand elles datent
             if jours <= (45 if panne(b) else 10):
                 ev += avant[b["salle"]]; gardees.append(b["salle"]); b["soucis"] = b.get("soucis", []) + ["gardé du relevé précédent (%d jours)" % jours]
+    manque, dit = partielles(ev, avant, {b["salle"] for b in bilan if b["n"] and not (r.get("partiel") and b["salle"] not in vus)}, auj); ev += manque
+    for b in bilan:
+        if b["salle"] in dit: b["soucis"] = b.get("soucis", []) + ["%d fiches non relues, gardées" % dit[b["salle"]]]
+    if dit: print("lues à moitié : " + ", ".join("%s (%d fiches gardées)" % x for x in dit.items()))
     ev, doubles = fusionne(ev)
     for e in ev:                                    # un marché d'hiver n'est ni un concert ni une exposition
         if e.get("k") and e["c"] in ("Concert", "Théâtre", "Rencontre", "Expo") and FOIRE.search(e["n"]): e["c"] = "Festival"

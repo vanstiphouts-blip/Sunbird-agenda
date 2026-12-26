@@ -56,7 +56,7 @@ def passe_annonces(auj):
     import copy, publier
     j = lambda n: (auj + dt.timedelta(days=n)).isoformat(); S = lambda n, q, d, **k: dict({"n": n, "u": "https://x.be/" + n, "c": "Concert", "d": d + "T20:00", "q": q, "vu": j(0), "s": q, "lat": 50.85, "lon": 4.35, "a": "Rue Haute 1, 1000", "p": 12}, **k)
     vieux = [S("Titre %d" % i, "Salle A", j(20 + i)) for i in range(12)]; connus = publier.annonces(copy.deepcopy(vieux), {}, {"Salle A"}, j(-1), "")
-    neufs = [S("Tout neuf", "Salle A", j(30)), S("Tout neuf", "Salle A", j(31)), S("Au bout", "Salle A", j(119)), S("Première lecture", "Salle B", j(9))]; ev = copy.deepcopy(vieux + neufs)
+    neufs = [S("Tout neuf", "Salle A", j(30)), S("Tout neuf", "Salle A", j(31)), S("Au bout", "Salle A", j(119)), S("Première lecture", "Salle B", j(9)), S("Ouverte depuis un mois", "Salle A", j(-30), k=1, f=j(40) + "T23:59")]; ev = copy.deepcopy(vieux + neufs)
     connus = publier.annonces(ev, connus, {"Salle A"}, j(0), j(-1)); faux = []
     if [e["n"] for e in ev if "nv" in e] != ["Tout neuf", "Tout neuf"]: faux.append("nouveaux : %s" % [e["n"] for e in ev if "nv" in e])
     if [{k: x for k, x in e.items() if k != "nv"} for e in ev] != vieux + neufs: faux.append("un champ a bougé")
@@ -68,6 +68,35 @@ def passe_annonces(auj):
     if any("nv" in e for e in ev): faux.append("encore nouveau un mois après")
     for x in faux: print("FAUX  annonces :", x)
     return 5, len(faux)
+
+
+def passe_partielles(auj):
+    """Une source lue à moitié garde ce qui n'a pas été relu, dix jours au plus ; une fiche relue fait foi, et une vraie fin de saison passe."""
+    import publier
+    j = lambda n: (auj + dt.timedelta(days=n)).isoformat(); S = lambda k, d, vu=-1, q="Commune": {"n": "Pièce %d" % k, "u": "https://x.be/%d" % k, "d": j(d) + "T20:00", "q": q, "s": "Flagey", "vu": j(vu)}
+    vieux = [S(k, 5 + k + 7 * z) for k in range(10) for z in (0, 1)]; faux = []; va = lambda neufs, l=vieux, lues=("Commune",): publier.partielles(neufs, {"Commune": l}, set(lues), auj.isoformat())
+    a, dit = va([S(k, 5 + k, 0) for k in range(3)])
+    if len(a) != 14 or dit != {"Commune": 7} or any(e["u"].endswith(("/0", "/1", "/2")) for e in a): faux.append("7 fiches de 2 dates : %d, %s" % (len(a), dit))
+    if va([S(k, 5 + k, 0) for k in range(8)])[0]: faux.append("deux fiches de moins sur dix : une fin de saison ordinaire")
+    if va([S(0, 5, 0)], [dict(e, vu=j(-12)) for e in vieux])[0]: faux.append("gardées plus de dix jours")
+    if va([S(0, 5, 0)], lues=())[0]: faux.append("une source muette suit une autre règle")
+    for x in faux: print("FAUX  à moitié :", x)
+    return 4, len(faux)
+
+
+def passe_soiree(auj):
+    """Portes, première partie, tête d'affiche : une seule séance, à l'heure où la musique commence."""
+    V = []; att = []
+    for k, n in enumerate(["Ardoise", "Brume", "Cobalt", "Dune", "Erable", "Falaise", "Granit", "Houle"]):
+        d = auj + dt.timedelta(days=9 + 5 * k); p = "18:30" if k % 2 else "19:30"; s = "19:30" if k % 2 else "20:30"
+        jr, bloc = [d.strftime("%A"), d.strftime("%d"), d.strftime("%B"), str(d.year)], ["Ticket", "€", "19", "Extra information", "EXPECTED TIMINGS", p + " - Doors | drinks & food", s + " - Support TBC", ("20:30" if k % 2 else "21:30") + " - " + n]
+        f = page(n, [], auj); f["ti"] = f["og"] = n; f["tx"] = "\n".join(["open menu", "Concerts", "Back to overview", "Concert", n, "rap"] + jr + ["Witloof Bar", p] + bloc + ["Event on Facebook", "Un disque enregistré l'an dernier, le numéro %d." % k, "When", d.strftime("%a. ") + "%d " % d.day + d.strftime("%b, %Y"), "Where", "Witloof Bar", "Doors", p, "Organiser", "Botanique", "Website"] + jr + bloc + ["Event on facebook"]); V.append(f); att.append([d.isoformat() + "T" + s])
+    C = {f["u"]: f for f in V}; html = "<html><body>" + "".join('<p><a href="%s">x</a></p>' % u for u in C) + "</body></html>"; R.lire = lambda u: (200, u, html)
+    E, _ = R.recolte({"nom": "Salle d'essai", "cat": "Concert", "lat": 50.8468, "lon": 4.3525, "listes": ["https://essai.invalid/agenda"], "motif": "/agenda/[a-z0-9-]+", "portes": True}, auj, C); faux = 0
+    for f, a in zip(V, att):
+        lu = sorted(e["d"] for e in E if e["n"] == f["ti"])
+        if lu != a: faux += 1; print("FAUX  soirée |", f["ti"], "| attendu", a, "| lu", lu)
+    return len(V), faux
 
 
 def main():
@@ -99,6 +128,8 @@ def main():
         V.append(page("Expo " + N[k], ["%d %s." % (a.day, "janv févr mars avr mai juin juil août sept oct nov déc".split()[a.month - 1]), "→", "%d %s'%02d" % (b.day, MOISF[b.month - 1], b.year % 100)] + ["%s %s, 10:00 → 18:00" % (JOURSF[x.weekday()], dit(x, False)) for x in L if x.weekday() != 0], auj)); att.append([(iso(a), iso(b))])
     a, b = passe_dates("fin au-delà de l'horizon", V, att, auj); n += a; f += b
     a, b = passe_annonces(auj); n += a; f += b
+    a, b = passe_partielles(auj); n += a; f += b
+    a, b = passe_soiree(auj); n += a; f += b
     print("%d fiches, %d faux" % (n, f)); return 1 if f else 0
 
 

@@ -741,9 +741,9 @@ def recolte(conf, auj, cache, voir=False):
         if conf.get("portes") and E:               # le Botanique n'écrit que l'ouverture des portes ; à l'approche, « EXPECTED TIMINGS » donne la suite
             suite = [(int(m.group(1)) * 60 + int(m.group(2)), m.group(3)) for m in (re.match(r"(\d\d):(\d\d)\s*[-–:]\s*(.+)$", l) for l in L_[i0:i0 + 40]) if m]
             debut = next((h for h, n_ in suite if not re.search(r"(?i)door|porte|deur|drink|food|bar\b", n_)), None) if len(suite) > 1 else None
-            E2 = {}
+            E2 = {}; soir = {h for h, _ in suite} if debut else set()      # portes, première partie, tête d'affiche : une seule soirée, pas trois séances
             for (j, mn), fi in E.items():
-                if mn is not None and debut and 0 < debut - mn <= 150: E2[(j, debut)] = fi; W[(j, debut)] = W.get((j, mn), 0)
+                if mn is not None and debut and (0 <= debut - mn <= 150 or mn in soir): E2[(j, debut)] = fi; W[(j, debut)] = W.get((j, mn), 0)
                 else:
                     E2[(j, mn)] = fi
                     if mn is not None: portes.add((j, mn))

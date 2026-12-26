@@ -11,7 +11,7 @@ Un arrêt réunit les quais de même nom à moins de 260 mètres.
 De Lijn et TEC : seulement les courses qui touchent deux fois le réseau de la STIB, jusqu'à leur terminus.
 À partir de « dehors », ce sont les arrêts hors de Bruxelles où va un train ou un bus qui y passe ; leurs coordonnées sont en dizaines de mètres. Un parcours est une suite d'arrêts d'une ligne ;
 une course, l'heure de départ de son premier arrêt, un profil (les minutes écoulées à chaque arrêt) et un masque
-(les jours où elle roule, à partir du premier jour de l'en-tête).
+(les jours où elle roule, à partir du premier jour de l'en-tête). « gares » donne le code européen de chaque gare, celui d'iRail.
 
 avis.json : les annonces de la STIB affichées dans tout le réseau (grève, manifestation, nuit gratuite…), et les jours dont
 l'horaire vient de changer nettement (la SNCB publie la veille ses trains des jours de grève) : l'app relit alors tc.bin.
@@ -190,6 +190,7 @@ class Reseau:
             for p in ent + [pos[s] for s in a["quais"] if not (ent and entrees.get(S[s]["parent_station"]))]:
                 if all(math.hypot(p[0] - x, p[1] - y) > 25 for x, y in pts): pts.append(p)
             a["pts"] = pts[:14]; a["codes"] = sorted({int(re.sub(r"\D", "", s)) for s in a["quais"] if re.fullmatch(r"\d{1,4}[A-Z]?", s)}) if op == "stib" else []
+            if op == "sncb": a["uic"] = next((int(m[1]) for m in (re.search(r"\b(8\d{6})(?:_|$)", s) for s in a["quais"]) if m), 0)
         print("%s : %d courses, %d parcours en tout, %d montées fermées en route" % (op, len(P), len(self.par), ferme))
 
     def pied(self, A):
@@ -228,7 +229,7 @@ class Reseau:
             for t, p, m in l: dep.append(t - av); av = t; prof.append(p); masq.append(m)
         assert max(nprof) < 256 and max(ncourses) < 65536 and len(ms) < 65536
         u8(nprof); u16(ncourses); u8(profs); u16(dep); u8(prof); u16(masq)
-        E = dict(entete, v=2, du=self.debut.isoformat(), n=self.n, x0=x0, y0=y0, dehors=dehors, lignes=self.lignes, arrets=[[a["fr"]] + ([a["nl"]] if a["nl"] != a["fr"] else []) for a in A], dest=self.dest, masques=ms,
+        E = dict(entete, v=2, du=self.debut.isoformat(), n=self.n, x0=x0, y0=y0, dehors=dehors, lignes=self.lignes, arrets=[[a["fr"]] + ([a["nl"]] if a["nl"] != a["fr"] else []) for a in A], dest=self.dest, masques=ms, gares=[x for k, a in enumerate(A) if a.get("uic") for x in (k, a["uic"])],
                  nb=dict(paires=len(paires), points=len(pts), codes=sum(len(a["codes"]) for a in A), parcours=len(PAR), suite=sum(len(k[2]) for k, _ in PAR), profils=len(profs), courses=len(dep)))
         j = json.dumps(E, ensure_ascii=False, separators=(",", ":")).encode(); brut = b"SBTC" + struct.pack("<I", len(j)) + j + b"".join(col)
         with open(chemin, "wb") as f, gzip.GzipFile(fileobj=f, mode="wb", compresslevel=9, mtime=0) as g: g.write(brut)
@@ -336,8 +337,8 @@ def essai():
         "trips": ["route_id,service_id,trip_id,trip_headsign", "r1,s,t1,BOURSE", "r1,d,t2,BOURSE", "r2,s,t3,HOP. MILITAIRE", "r3,d,t4,GARE DE L'OUEST"],
         "stop_times": ["trip_id,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type"] + ["t1,08:00:30,0001,1,0,0", "t1,08:04:59,0003,2,0,0", "t2,08:00:10,0001,1,0,0", "t2,08:04:20,0003,2,0,0", "t3,09:00:00,0001,1,0,0", "t3,09:01:00,0002F,2,0,0", "t3,09:05:00,0003,3,0,0", "t3,09:12:00,0004,4,0,0", "t4,25:10:00,0004,1,0,0", "t4,25:20:00,0001,2,0,0"]})
     sncb = zf({"feed_info": ["feed_end_date,feed_version", " 20270301, z"], "calendar": [cal, "z,0,0,0,0,0,0,0,20270101,20270301"], "calendar_dates": ["date,exception_type,service_id", "20270107,1,z"], "translations": ["table_name,field_name,field_value,language,translation", "stops,stop_name,Bruxelles-Midi,nl,Brussel-Zuid"],
-        "routes": ["route_id,route_short_name,route_type,route_color,route_text_color", "a,S8,2,FFCD00,FFFFFF", "b,BUS,3,FFCD00,FFFFFF"], "stops": ["stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station", "m,Bruxelles-Midi," + la(.5) + ",0,", "x,Bruxelles-Nord," + la(3) + ",0,", "loin,Gand,51.03,3.71,0,"],
-        "trips": ["route_id,service_id,trip_id,trip_headsign", "a,z,u1,Gand"], "stop_times": ["trip_id,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type", "u1,10:00:00,x,1,0,0", "u1,10:08:00,m,2,0,0", "u1,10:40:00,loin,3,0,0"]})
+        "routes": ["route_id,route_short_name,route_type,route_color,route_text_color", "a,S8,2,FFCD00,FFFFFF", "b,BUS,3,FFCD00,FFFFFF"], "stops": ["stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station", "gs:nmbssncb:8814001_3,Bruxelles-Midi," + la(.5) + ",0,", "x,Bruxelles-Nord," + la(3) + ",0,", "loin,Gand,51.03,3.71,0,"],
+        "trips": ["route_id,service_id,trip_id,trip_headsign", "a,z,u1,Gand"], "stop_times": ["trip_id,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type", "u1,10:00:00,x,1,0,0", "u1,10:08:00,gs:nmbssncb:8814001_3,2,0,0", "u1,10:40:00,loin,3,0,0"]})
     # De Lijn : une course qui touche deux fois le réseau de la STIB, une autre une seule fois
     delijn = zf({"feed_info": ["feed_end_date,feed_version", "20270301,x"], "calendar": [cal, "v,1,1,1,1,1,1,1,20270101,20270301"], "calendar_dates": ["date,exception_type,service_id"], "routes": ["route_id,route_short_name,route_type,route_color,route_text_color", "q,R30,3,FFFFFF,B59E6A"],
         "stops": ["stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station", "l1,Brussel Beurs," + la(1.02) + ",0,", "l2,Brussel Ziekenhuis," + la(2.02) + ",0,", "l3,Gooik Dorp,50.79,4.11,0,", "l4,Gooik Kerk,50.80,4.11,0,"], "trips": ["route_id,service_id,trip_id,trip_headsign", "q,v,w1,Gooik Dorp", "q,v,w2,Gooik Kerk"],
@@ -346,6 +347,7 @@ def essai():
         E = compose({"stib": stib, "sncb": sncb, "delijn": delijn}, dt.date(2027, 1, 5), os.path.join(d, "t.bin"), False); F = entete(os.path.join(d, "t.bin"))
     V = [("en-tête relu", F == E), ("sept jours, du 4 au 10", (E["du"], E["n"]) == ("2027-01-04", 7)), ("noms français et néerlandais", ["Gare de l'Ouest", "Weststation"] in E["arrets"] and ["Bruxelles-Midi", "Brussel-Zuid"] in E["arrets"]), ("quais réunis, Gand en dernier", E["nb"]["parcours"] == 5 and len(E["arrets"]) == 9 and E["dehors"] == 7 and E["arrets"][7:] == [["Gand"], ["Gooik Dorp"]]),
          ("girouette", ["Hôpital Militaire", "Militair Hospitaal", "HOP. MILITAIRE"] in E["dest"] and ["Gand"] in E["dest"]), ("les jours", sorted(E["masques"]) == sorted({0b1111111, 0b0011011, 0b1100100, 0b0001000})), ("la même course en semaine et le week-end n'en fait qu'une", E["nb"]["courses"] == 5), ("De Lijn, une ligne et sa maison", ["R30", "b", "FFFFFF", "B59E6A", "D"] in E["lignes"]), ("de la Bourse de l'une à celle de l'autre, à pied", E["nb"]["paires"] >= 2)]
+    V += [("la gare et son code", [E["arrets"][E["gares"][0]][0], E["gares"][1:]] == ["Bruxelles-Midi", [8814001]])]
     m = lambda fr, pts, lg=0: {"content": json.dumps([{"text": [{"fr": fr, "nl": "x", "en": "y"}], "type": "Description"}]), "points": json.dumps([{"id": str(i)} for i in range(pts)]), "lines": json.dumps([{"id": str(i)} for i in range(lg)])}
     A = annonces({"results": [m("Grève nationale. Mardi 12/1, réseau fortement perturbé.", 236), m("Port du masque recommandé dans les lieux fréquentés.", 236), m("Travaux. Manifestation, bus 38 dévié.", 3), m("Nuit du 31/12 : transports  gratuits de 18h à 5h.", 0, 70), m("Action syndicale. Mer 13/1 service réduit.", 180), {"points": "[", "content": None}]})
     V += [("annonces du réseau, et elles seules", [q["fr"][:6] for q in A] == ["Grève ", "Nuit d", "Action"]), ("espaces rangés", "transports gratuits" in A[1]["fr"] if len(A) > 1 else False)]
