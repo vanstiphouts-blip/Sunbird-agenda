@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Vérifier une part des liens
-        run: python3 liens.py
+        run: python3 heures.py --essai | tail -1 && python3 liens.py
         continue-on-error: true
       # Tout ce qui sert à boire ou à manger s'inscrit à l'AFSCA, qui publie sa liste chaque semaine : qui vient d'arriver, qui est parti.
       # Relue seulement quand elle change ; quarante fiches demandées par nuit au plus.
@@ -37,7 +37,7 @@ jobs:
         run: |
           git config user.name  "releve-agenda"
           git config user.email "releve-agenda@users.noreply.github.com"
-          git add fiches liens.json horeca.json horeca_unites.json.gz
+          git add fiches liens.json heures.json horeca.json horeca_unites.json.gz
           git diff --cached --quiet && echo "rien de neuf" && exit 0
           git commit -m "Fiches du $(date -u +%Y-%m-%d)"
           git pull --rebase --quiet && git push

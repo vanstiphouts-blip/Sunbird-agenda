@@ -10,6 +10,7 @@ robots ou affiche une erreur ne prouve rien : on n'y touche pas.
     python3 liens.py n123 w456       ces fiches-là seulement, sans rien écrire (essais)
 
 liens.json : { fiche : { u : le lien jugé, m : motif, n : mauvaises réponses de suite, d : date de la dernière, r : lien de remplacement } }"""
+import collections
 import datetime
 import gzip
 import hashlib
@@ -47,8 +48,8 @@ def disparu(hote):
     return True
 
 
-def juge(u, nom=""):
-    """« jeu », « vente », « disparu » ; « bon » ; ou None quand on ne sait pas."""
+def juge(u, nom="", garde=None):
+    """« jeu », « vente », « disparu » ; « bon » ; ou None quand on ne sait pas. La page ouverte va dans `garde`, pour qui veut y lire autre chose."""
     p = urllib.parse.urlsplit(u); base = p.scheme + "://" + p.netloc
     rp = urllib.robotparser.RobotFileParser()
     try: t = prend(base + "/robots.txt", 12)[1]; rp.parse(t.splitlines() if "<html" not in t[:400].lower() else [])
@@ -57,6 +58,7 @@ def juge(u, nom=""):
     time.sleep(1)
     try: t = prend(u)[1]
     except Exception: return "disparu" if disparu(p.hostname or "") else None
+    if garde is not None: garde.append(t)
     titre = html.unescape(" ".join(re.findall(r"(?is)<title[^>]*>(.*?)</title>", t)[:1])); x = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(script|style|noscript|svg)\b.*?</\1>", " ", t))))
     a, b = len(JEU.findall(titre)), len(JEU.findall(x[:4000]))
     if (a and b >= 2 or b >= 6) and not re.search(r"viage|casino|^slot$", nom, re.I): return "jeu"
@@ -93,10 +95,10 @@ def lis():
 
 def corrige(chg, socle):
     """Ajoute aux différences de la nuit les liens à retirer ou à ramener à l'accueil, tant qu'OpenStreetMap donne encore le même."""
-    n = 0; P = plus()
+    n = 0; P = plus(); B = set(socle.get("b") or [])      # « b » : les lieux que seuls les registres connaissent, depuis la 14.3
     for i, q in lis().items():
         v = socle["v"].get(i)
-        if not v or q["n"] < 2 or (chg.get(i) or {}).get("w", dict(zip(CHAMPS, v[2:]))["w"] or P.get(i, ("", ""))[1]) != q["u"]: continue
+        if not v and i not in B or q["n"] < 2 or (chg.get(i) or {}).get("w", (dict(zip(CHAMPS, v[2:]))["w"] if v else "") or P.get(i, ("", ""))[1]) != q["u"]: continue
         autre = P.get(i, ("", ""))[1]; chg.setdefault(i, {})["w"] = q.get("r") or (autre if autre != q["u"] else ""); n += 1      # le lien d'OpenStreetMap est mort, Overture en connaît un vivant
     return n
 
@@ -109,13 +111,17 @@ def main():
     E = lis(); jour = datetime.date.today().isoformat(); part = datetime.date.today().toordinal() % PARTS
     for i in [i for i, q in E.items() if i not in L or L[i][1] not in (q["u"], q.get("r"))]: del E[i]      # OpenStreetMap a changé le lien : on repart de zéro
     A = [i for i in L if int(hashlib.md5(urllib.parse.urlsplit(L[i][1]).netloc.encode()).hexdigest(), 16) % PARTS == part or (i in E and E[i]["n"] == 1)]
-    vus, B = set(), []
+    vus, B = set(), []; combien = collections.Counter(urllib.parse.urlsplit(x[1]).netloc for x in L.values()); P = {}
     for i in A:
         h = urllib.parse.urlsplit(L[i][1]).netloc
         if h not in vus: vus.add(h); B.append(i)
     print(len(B), "sites cette nuit sur", len({urllib.parse.urlsplit(x[1]).netloc for x in L.values()}))
     def un(i):
-        try: return i, juge(E[i]["u"] if i in E else L[i][1], L[i][0])
+        g = []
+        try:
+            m = juge(E[i]["u"] if i in E else L[i][1], L[i][0], g)
+            if m == "bon" and g and combien[urllib.parse.urlsplit(L[i][1]).netloc] == 1: P[i] = g[0]      # un seul lieu sur ce site : ses heures sont bien les siennes
+            return i, m
         except Exception as x: print(i, type(x).__name__, str(x)[:80]); return i, None
     with ThreadPoolExecutor(6) as ex: R = list(ex.map(un, B))
     for i, m in R:
@@ -125,6 +131,7 @@ def main():
             if q and q["d"] == jour: continue
             E[i] = {"u": q["u"] if q else L[i][1], "m": m, "n": (q["n"] if q else 0) + 1, "d": jour}; print(m, E[i]["n"], L[i])
     json.dump(dict(sorted(E.items())), open(ETAT, "w", encoding="utf-8"), ensure_ascii=False, indent=0, separators=(",", ":")); print(sum(q["n"] >= 2 for q in E.values()), "liens retirés,", sum(q["n"] < 2 for q in E.values()), "à revoir")
+    import heures; print(len(P), "pages lues,", heures.note(P, jour), "horaires nouveaux ou changés")
 
 
 if __name__ == "__main__":

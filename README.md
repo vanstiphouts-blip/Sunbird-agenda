@@ -36,6 +36,7 @@ Il n'existe pas, à Bruxelles, de source ouverte et gratuite des événements cu
 | [`sante.py`](sante.py) | chaque lundi, compare chaque salle à son habitude et ouvre un ticket si l'une décroche |
 | [`etablissements.py`](etablissements.py) | chaque nuit, ce qui a changé dans les bars, cafés et restaurants depuis une version de l'app (horaires, terrasses, fermetures, ouvertures) : un socle dans [`socles/`](socles), ses changements dans [`fiches/`](fiches). Un changement n'entre qu'après trois jours sans retouche. © contributeurs OpenStreetMap, ODbL |
 | [`horeca.py`](horeca.py) | la liste officielle de l'AFSCA (tout ce qui sert à boire ou à manger s'y inscrit ; données ouvertes, CC BY 4.0), relue quand elle change : les nouvelles adresses, celles qui changent d'exploitant, celles qui l'ont quittée. Aucune note d'hygiène ici : l'app la demande à l'agence quand on veut la lire |
+| [`heures.py`](heures.py) | les heures que les lieux publient sur leur propre site : `liens.py` ouvre déjà chaque site une fois par mois, autant y lire les heures. Seuls les changements partent vers l'app, et jamais contre OpenStreetMap |
 | [`cuisine.py`](cuisine.py) | ce qu'on mange dans un lieu et les petits plus (wifi, halal, billard…), en codes courts que l'app nomme dans trois langues |
 
 Sept façons de lire un lieu, au choix de `lieux.json` :

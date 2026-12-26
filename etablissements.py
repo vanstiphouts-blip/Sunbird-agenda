@@ -149,7 +149,7 @@ def main():
         r = compare(d, socle, avant); partis = len(r["fin"]) + len(r["attente"]) - len(avant.get("fin") or {}) - len(avant.get("attente") or {})
         if partis > 60: print(partis, "disparitions d'un coup : refusé, à regarder de près"); rate = True; continue
         import horeca; r = horeca.ajoute(r, socle, horeca.charge()[0])      # les inscriptions et les départs que dit la liste de l'AFSCA
-        import liens; print(liens.corrige(r["chg"], socle), "liens retirés ou ramenés à l'accueil"); r["chg"] = dict(sorted(r["chg"].items()))
+        import liens; print(liens.corrige(r["chg"], socle), "liens retirés ou ramenés à l'accueil"); import heures; print(heures.ajoute(r["chg"], socle), "horaires relus sur le site du lieu"); r["chg"] = dict(sorted(r["chg"].items()))
         v = os.path.join(ICI, "version.json")                       # { "v": "13.1", "u": "https://…" } : la dernière version de l'app, pour ceux qui ne savent pas qu'elle existe
         if os.path.exists(v): r["app"] = json.load(open(v, encoding="utf-8"))
         json.dump(r, open(f, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
