@@ -95,10 +95,11 @@ def lis():
 
 def corrige(chg, socle):
     """Ajoute aux différences de la nuit les liens à retirer ou à ramener à l'accueil, tant qu'OpenStreetMap donne encore le même."""
-    n = 0; P = plus(); B = set(socle.get("b") or [])      # « b » : les lieux que seuls les registres connaissent, depuis la 14.3
+    n = 0; P = plus(); W = socle.get("w") or {}; B = set(socle.get("b") or [])      # « b » : les lieux que seuls les registres connaissent, depuis la 14.3
     for i, q in lis().items():
         v = socle["v"].get(i)
         if not v and i not in B or q["n"] < 2 or (chg.get(i) or {}).get("w", (dict(zip(CHAMPS, v[2:]))["w"] if v else "") or P.get(i, ("", ""))[1]) != q["u"]: continue
+        if W.get(i, q["u"]) != q["u"]: continue      # l'app montre déjà un autre lien, une page Facebook le plus souvent, ou n'en montre plus : ne pas l'effacer
         autre = P.get(i, ("", ""))[1]; chg.setdefault(i, {})["w"] = q.get("r") or (autre if autre != q["u"] else ""); n += 1      # le lien d'OpenStreetMap est mort, Overture en connaît un vivant
     return n
 
