@@ -29,7 +29,7 @@ from etablissements import CHAMPS, ICI, UA
 
 ETAT = os.path.join(ICI, "liens.json")
 JEU = re.compile(r"\b(casinos?|slots?|slot\d+|togel|toto\s?(?:4d|togel)|judi|gacor|rtp|jackpot|maxwin|bandar|agen|jeux? d.argent|goksites?|gokken|cruks|betting|bookmakers?|paris sportifs?|bonus de bienvenue|welkomstbonus|roulette|blackjack|free ?spins?|tours gratuits)\b", re.I)
-VENTE = re.compile(r"(domain|domaine|domein)[^.]{0,40}(for sale|may be for sale|à vendre|te koop|is parked|has expired|a expiré)|buy this domain|hugedomains|dan\.com|nicsell|sedoparking|account suspended|compte suspendu|this account has been suspended", re.I)
+VENTE = re.compile(r"(domain|domaine|domein)[^.]{0,40}(for sale|may be for sale|à vendre|te koop|is parked|has expired|a expiré)|buy this domain|hugedomains|dan\.com|nicsell|sedoparking|account suspended|compte suspendu|this account has been suspended|site internet expir[ée]|hosted by one\.com|webhosting made simple|register\.be parkpage|^site en construction\b.{0,60}besoin d.assistance|web server.s default page|welcome to nginx", re.I)      # et les pages d'attente d'un hébergeur, relues le 27 décembre 2026
 PARTS = 30
 
 
