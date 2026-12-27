@@ -42,12 +42,38 @@ def lambert(x, y):
     return round(math.degrees(la), 6), round(math.degrees(math.atan2(Y2, X2)), 6)
 
 
+ABREGE = {"av": "avenue", "ave": "avenue", "bd": "boulevard", "bld": "boulevard", "blvd": "boulevard", "boul": "boulevard", "ch": "chaussee", "chee": "chaussee", "chauss": "chaussee", "pl": "place", "sq": "square", "r": "rue", "st": "saint", "ste": "sainte", "dr": "docteur", "gen": "general",
+          "col": "colonel", "cap": "capitaine", "lt": "lieutenant", "prof": "professeur", "mgr": "monseigneur", "anc": "anciens", "2me": "deuxieme", "2e": "deuxieme", "2eme": "deuxieme", "1er": "premier", "1ere": "premiere"}
+LIENS = {"de", "du", "des", "d", "la", "le", "les", "l", "et", "a", "au", "aux"}
+
+
+def _memes(q, s):
+    """« av h conscience » et « avenue henri conscience » : une initiale ou un début de mot vaut le mot, les petits mots se sautent, le dernier mot doit y être en entier."""
+    i = j = 0
+    while i < len(q) and j < len(s):
+        a, b = ABREGE.get(q[i], q[i]) if i == 0 or q[i] in ("st", "ste", "dr", "gen", "col", "cap", "lt", "prof", "mgr", "anc", "2me", "2e", "2eme", "1er", "1ere") else q[i], s[j]
+        if a == b or (0 < i < len(q) - 1 and len(a) <= 4 and a not in LIENS and b.startswith(a)): i += 1; j += 1
+        elif b in LIENS: j += 1
+        elif a in LIENS: i += 1
+        else: return False
+    return i == len(q) and j == len(s)
+
+
+def _abrege(r, noms):
+    """La seule rue de la commune que ce nom abrégé peut désigner ; rien s'il y en a deux."""
+    q = r.split()
+    if len(q) < 2: return None
+    l = [k for k in noms if _memes(q, k.split())]
+    return l[0] if len(l) == 1 else None
+
+
 def situe(rue, num, cp=None):
     D = _charge(); r = _n(rue).replace("gryzon", "gryson"); num = int(num)      # l'avenue Emile Gryson, souvent mal orthographiée
-    r = re.sub(r"^av ", "avenue ", re.sub(r"^(?:bd|bld) ", "boulevard ", re.sub(r"^ch ", "chaussee ", r)))
+    r = re.sub(r"^av ", "avenue ", re.sub(r"^(?:bd|bld) ", "boulevard ", re.sub(r"^(?:ch|chee) ", "chaussee ", re.sub(r"^pl ", "place ", r))))
     trouves = []
     for z in ([cp] if cp and cp in D["r"] else D["r"]):
         k = r if r in D["r"][z] else D["nl"].get(z, {}).get(r)
+        if not k and cp: k = _abrege(r, D["r"][z])
         if k and k in D["r"][z]: trouves.append((z, k))
     if not trouves and cp: return situe(rue, num)
     if len(trouves) != 1: return None                 # inconnue, ou plusieurs communes en ont une : on ne devine pas
@@ -78,5 +104,5 @@ def cherche(texte):
 
 
 if __name__ == "__main__":
-    for t in ("Avenue Van Volxem 354, 1190 Forest", "Adresse\nRue Ravenstein 23\n1000 Bruxelles", "Antoine Dansaertstraat 12, 1000 Brussel", "Place Eugène Flagey 18", "rue Neuve 1", "Rue Royale 236, 1210"):
+    for t in ("Av. H. Conscience 172, 1140", "Pl. de la Vieille Halle aux Blés 39, 1000", "Rue G.J. Martin 29, 1200", "Chée de Roodebeek 260, 1200", "Av. des Anc. Combattants 350, 1140", "Avenue Van Volxem 354, 1190 Forest", "Adresse\nRue Ravenstein 23\n1000 Bruxelles", "Antoine Dansaertstraat 12, 1000 Brussel", "Place Eugène Flagey 18", "rue Neuve 1", "Rue Royale 236, 1210"):
         print(t.replace("\n", " / "), "->", cherche(t))
