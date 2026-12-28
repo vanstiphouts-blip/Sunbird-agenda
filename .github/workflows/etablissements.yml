@@ -31,13 +31,18 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         run: python3 horeca.py --essai | tail -1 && python3 horeca.py
+      # Le Parcours BD et le Parcours Street Art disent quand une œuvre n'est plus visible : sept pages par nuit, le tour en un mois.
+      - name: Fresques encore là
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python3 fresques.py --essai && python3 fresques.py
       - name: Comparer
         run: python3 etablissements.py
       - name: Publier
         run: |
           git config user.name  "releve-agenda"
           git config user.email "releve-agenda@users.noreply.github.com"
-          git add fiches liens.json heures.json horeca.json horeca_unites.json.gz
+          git add fiches liens.json heures.json horeca.json horeca_unites.json.gz fresques.json
           git diff --cached --quiet && echo "rien de neuf" && exit 0
           git commit -m "Fiches du $(date -u +%Y-%m-%d)"
           git pull --rebase --quiet && git push
