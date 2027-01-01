@@ -70,6 +70,22 @@ def passe_annonces(auj):
     return 5, len(faux)
 
 
+def passe_partis(auj):
+    """Une séance que sa salle n'annonce plus se dit ; une page non lue, un titre corrigé, une page qui change de forme ou une séance revenue, non."""
+    import publier
+    j = lambda n: (auj + dt.timedelta(days=n)).isoformat(); S = lambda n, q, d, h="20:00", **k: dict({"n": n, "u": "https://x.be/" + n.lower(), "c": "Concert", "d": d + "T" + h, "q": q, "s": q}, **k); faux = []
+    vieux = [S("Titre %d" % i, "Salle A", j(5 + i)) for i in range(20)]; av = {"Salle A": vieux, "Salle B": [S("Muette", "Salle B", j(3))], "Salle C": [S("C %d" % i, "Salle C", j(4 + i)) for i in range(12)]}
+    ev = [e for e in vieux if e["n"] not in ("Titre 3", "Titre 4", "Titre 5", "Titre 6")] + [S("Titre 4", "Salle A", j(60)), dict(S("Le titre 5, corrigé", "Salle A", j(10)), u="https://x.be/autre"), S("Titre 6", "Salle A", j(1), k=1, f=j(30) + "T23:59"), S("Autre chose", "Salle C", j(40))]
+    L = publier.partis(ev, av, {"Salle A", "Salle C"}, [], j(0)); dit = [(x["n"], x["d"][:10], x.get("r")) for x in L]
+    if dit != [("Titre 3", j(8), None), ("Titre 4", j(9), j(60))]: faux.append("attendu deux séances parties : %s" % dit)
+    M = publier.partis(vieux, {"Salle A": ev}, {"Salle A"}, L, j(1))
+    if any(x["n"] in ("Titre 3", "Titre 4") and x["d"][:10] in (j(8), j(9)) for x in M): faux.append("une séance revenue est encore dite partie : %s" % M)
+    if publier.partis(ev, {"Salle A": ev}, {"Salle A"}, L, j(40)): faux.append("une date passée, ou dite depuis plus de trente jours, reste")
+    if len(publier.partis(ev, {"Salle A": ev}, {"Salle A"}, L, j(2))) != 2: faux.append("le lendemain, elles ont disparu de la liste")
+    for x in faux: print("FAUX  partis :", x)
+    return 4, len(faux)
+
+
 def passe_partielles(auj):
     """Une source lue à moitié garde ce qui n'a pas été relu, dix jours au plus ; une fiche relue fait foi, et une vraie fin de saison passe."""
     import publier
@@ -157,6 +173,7 @@ def main():
     a, b = passe_dates("fin au-delà de l'horizon", V, att, auj); n += a; f += b
     a, b = passe_annonces(auj); n += a; f += b
     a, b = passe_partielles(auj); n += a; f += b
+    a, b = passe_partis(auj); n += a; f += b
     a, b = passe_soiree(auj); n += a; f += b
     a, b = passe_sans_annee(); n += a; f += b
     print("%d fiches, %d faux" % (n, f)); return 1 if f else 0

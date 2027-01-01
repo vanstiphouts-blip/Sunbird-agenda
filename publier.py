@@ -178,6 +178,29 @@ def partielles(ev, avant, lues, auj, jours=10):
     return out, dit
 
 
+def partis(ev, avant, lues, anciens, auj, jours=30):
+    """Les séances que leur salle n'annonce plus : là hier, absentes ce matin, alors que tout le site a été lu. Annulée, reportée, ou retirée pour une autre raison : on ne sait pas laquelle,
+    et l'app dit seulement « vérifiez », à qui avait posé un rappel ou gardé le spectacle. « r » : la nouvelle date, quand il n'y en a qu'une. Rend la liste, trente jours au plus, sans ce qui est revenu."""
+    J = dt.date.fromisoformat(auj); cle = lambda e: (serre(e["n"]), serre(e.get("b") or e["s"])); dates, durees, heures, pages = {}, {}, set(), set()
+    for e in ev:
+        if e.get("k"): durees.setdefault(cle(e), []).append((e["d"][:10], (e.get("f") or e["d"])[:10]))
+        else: dates.setdefault(cle(e), set()).add(e["d"][:10]); heures.add((cle(e)[1], e["d"])); pages.add((e.get("u"), e["d"][:10]))
+    def la(k, d, u=None):                        # au même titre ce jour-là, dans une période, sur la même page, ou sous un autre titre à la même heure au même endroit
+        return d[:10] in dates.get(k, ()) or any(a <= d[:10] <= b for a, b in durees.get(k, ())) or (u, d[:10]) in pages or not d.endswith("T00:00") and (k[1], d) in heures
+    out = [x for x in anciens if x["d"][:10] >= auj and (J - dt.date.fromisoformat(x["le"])).days <= jours and not la((serre(x["n"]), serre(x["s"])), x["d"])]
+    dits = {(serre(x["n"]), serre(x["s"]), x["d"][:10]) for x in out}
+    for q, l in avant.items():
+        if q not in lues: continue
+        manque = [e for e in l if not e.get("k") and e["d"][:10] > auj and not la(cle(e), e["d"], e.get("u"))]
+        if len(manque) > max(8, 0.25 * len(l)): continue      # une page qui change de forme, pas trente annulations d'un coup
+        for e in manque:
+            k = cle(e) + (e["d"][:10],)
+            if k in dits: continue
+            dits.add(k); avait = {x["d"][:10] for x in l if cle(x) == k[:2]}; neuves = sorted(d for d in dates.get(k[:2], ()) if d > auj and d not in avait)
+            out.append(dict({"n": e["n"], "s": e.get("b") or e["s"], "d": e["d"], "le": auj}, **({"r": neuves[0]} if len(neuves) == 1 else {})))
+    return sorted(out, key=lambda x: (x["d"], x["s"], x["n"]))
+
+
 def annonces(ev, connus, sources, auj, veille, horizon=120):
     """« nv » : le jour où un titre est apparu, pendant trois semaines. N'est pas une annonce ce qui entre seulement dans la fenêtre des quatre mois,
     ce que donne une source qui n'avait rien en ligne la veille (lue pour la première fois, ou revenue d'une panne), ni une page entière qui change de forme d'un jour à l'autre,
@@ -250,7 +273,8 @@ def main():
             # la page n'a pas pu être relue (panne, ou refus fait à la machine de nuit) : ses dates annoncées restent vraies plus longtemps, et l'app dit de quand elles datent
             if jours <= (45 if panne(b) else 10):
                 ev += avant[b["salle"]]; gardees.append(b["salle"]); b["soucis"] = b.get("soucis", []) + ["gardé du relevé précédent (%d jours)" % jours]
-    manque, dit = partielles(ev, avant, {b["salle"] for b in bilan if b["n"] and not (r.get("partiel") and b["salle"] not in vus)}, auj); ev += manque
+    lues = {b["salle"] for b in bilan if b["n"] and not (r.get("partiel") and b["salle"] not in vus)}
+    manque, dit = partielles(ev, avant, lues, auj); ev += manque
     for b in bilan:
         if b["salle"] in dit: b["soucis"] = b.get("soucis", []) + ["%d fiches non relues, gardées" % dit[b["salle"]]]
     if dit: print("lues à moitié : " + ", ".join("%s (%d fiches gardées)" % x for x in dit.items()))
@@ -270,10 +294,13 @@ def main():
     sans = [k for k in ("n", "u", "c", "d", "s", "q", "lat", "lon", "a") if sum(k in e for e in ev) < 0.95 * len(ev)]
     if sans: print("::error::champs perdus en route : %s ; on garde le relevé précédent" % ", ".join(sans)); return 1
     json.dump(connus, open(f("connus.json"), "w", encoding="utf-8"), separators=(",", ":"), indent=0)
-    json.dump({"genere": mnt.strftime("%Y-%m-%dT%H:%M:%S%z"), "le": auj, "l": nouveautes(ev, auj)}, open(f("nouveau.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    try: plus_la = partis(ev, avant, lues - set(gardees) - set(dit), v.get("partis") or [], auj)
+    except Exception as x: print("::warning::séances parties : %s" % x); plus_la = v.get("partis") or []
+    if plus_la: print("%d séances ne sont plus annoncées : %s" % (len(plus_la), " ; ".join("%s, %s, %s" % (x["d"][:10], x["n"][:40], x["s"]) for x in plus_la if x["le"] == auj)[:900]))
+    json.dump({"genere": mnt.strftime("%Y-%m-%dT%H:%M:%S%z"), "le": auj, "l": nouveautes(ev, auj), "x": plus_la}, open(f("nouveau.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     json.dump({"genere": mnt.strftime("%Y-%m-%dT%H:%M:%S%z"), "source": "https://github.com/vanstiphouts-blip/sunbird-agenda",
                "licence": "Titres, dates et lieux relevés sur les pages publiques des organisateurs. Chaque entrée renvoie à la page officielle. Adresses : UrbIS (Paradigm), CC-BY 4.0.",
-               "horizon_jours": HORIZON, "salles": bilan, "evenements": ev}, open(f("agenda.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+               "horizon_jours": HORIZON, "salles": bilan, "partis": plus_la, "evenements": ev}, open(f("agenda.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print("%d séances, %d titres, dont %d nouveaux, %d lieux ; %d doublons fondus%s ; %.0f ko" % (len(ev), len({(e["n"], e["s"]) for e in ev}), len({(e["n"], e["s"]) for e in ev if e.get("nv") == auj}), len({e.get("b") or e["s"] for e in ev}), doubles, " ; gardées : " + ", ".join(gardees) if gardees else "", os.path.getsize(f("agenda.json")) / 1024))
     return 0
 
