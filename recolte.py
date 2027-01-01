@@ -44,7 +44,7 @@ import urllib.robotparser
 import lxml.html
 
 from adresse import cherche, situe
-from dates import archive, datees, heure_seule, periode_dite, sans_accent, seances
+from dates import annee, archive, datees, heure_seule, periode_dite, sans_accent, seances
 from dates import MOIS as MOIS_
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -498,6 +498,14 @@ def precise(ti, L):
     return "%s : %s" % (ti, m.group(1)) if m else ti
 
 
+def jour_mois(jo, mo, auj):
+    """Une date écrite sans année, « 26/12 » : la plus plausible autour d'aujourd'hui (dates.annee), ou None.
+    Avant, on prenait l'année en cours, puis la suivante si le jour était passé de plus de soixante jours. Le 1er janvier 2027, les cinquante-neuf séances
+    de Noël au théâtre, finies la veille, sont ainsi reparties pour décembre 2027."""
+    try: return annee(None, int(mo), int(jo), auj)
+    except (TypeError, ValueError): return None
+
+
 def moma(tx, auj):
     """La Montagne magique : (titre, séances tout public). Les heures des écoles sont à côté, sous leur propre intertitre."""
     L = tx.split("\n"); S_, pub = [], True
@@ -507,9 +515,8 @@ def moma(tx, auj):
         m = re.match(r"\s*(\d{1,2})/(\d{1,2})\s*:?\s*(.*)$", l)
         if not m or not pub: continue
         suite = m.group(3) if re.search(r"\d", m.group(3)) else L[i + 1] if i + 1 < len(L) else ""
-        try: j = dt.date(auj.year, int(m.group(2)), int(m.group(1)))
-        except ValueError: continue
-        if (auj - j).days > 60: j = dt.date(auj.year + 1, j.month, j.day)
+        j = jour_mois(m.group(1), m.group(2), auj)
+        if j is None: continue
         for h in re.finditer(r"(?<!\d)([01]?\d|2[0-3])\s?h\s?([0-5]\d)?", suite): S_.append((j, int(h.group(1)) * 60 + int(h.group(2) or 0)))
     if not S_:                                       # une rencontre : « Jeu. 4 fév. », « 20h30—21h30 »
         s, _ = seances("\n".join(L[:16]), auj); S_ = [(a, b) for a, b, *_ in s if b is not None]
@@ -1058,10 +1065,8 @@ def programme_cartes(conf, auj, note):
         if not s: perdus.append(salle); continue
         g = age(ti, L[k:]); plein = any(COMPLET.match(l) for l in L[k:])
         for m in filter(None, map(H_.match, L[k:])):
-            try: j = dt.date(auj.year, int(m.group(2)), int(m.group(1)))
-            except ValueError: continue
-            if (auj - j).days > 60: j = dt.date(auj.year + 1, j.month, j.day)
-            if j < auj: continue
+            j = jour_mois(m.group(1), m.group(2), auj)
+            if j is None or j < auj or j > auj + dt.timedelta(days=HORIZON): continue
             e = {"n": ti[:150], "u": u, "c": conf["cat"], "d": "%sT%02d:%s" % (j, int(m.group(3)), m.group(4)), "l": [s[1], s[2], None], "_s": s[0], "_z": 2}
             if g is not None: e["g"] = g
             if plein: e["x"] = 1

@@ -99,6 +99,34 @@ def passe_soiree(auj):
     return len(V), faux
 
 
+def passe_sans_annee():
+    """Une date écrite sans année, « 26/12 » : lue le 1er janvier, c'est le festival qui vient de finir, pas décembre prochain.
+    Le relevé du 1er janvier 2027 avait daté du 26 au 30 décembre 2027 les cinquante-neuf séances de Noël au théâtre, finies la veille."""
+    import publier as P
+    n = f = 0; D = dt.date
+    for (jo, mo), auj, att in [((26, 12), D(2027, 1, 1), D(2026, 12, 26)), ((30, 12), D(2027, 1, 1), D(2026, 12, 30)), ((26, 12), D(2026, 12, 20), D(2026, 12, 26)), ((5, 1), D(2026, 12, 20), D(2027, 1, 5)),
+                               ((26, 12), D(2026, 10, 1), D(2026, 12, 26)), ((14, 1), D(2027, 1, 1), D(2027, 1, 14)), ((29, 2), D(2027, 1, 10), None), ((31, 4), D(2027, 1, 10), None)]:
+        n += 1; vu = R.jour_mois(jo, mo, auj)
+        if vu != att: f += 1; print("FAUX sans année : %02d/%02d lu le %s -> %s, attendu %s" % (jo, mo, auj, vu, att))
+    auj = D(2027, 1, 1)
+    # La Montagne magique : « 26/12 : 14h » lu le 1er janvier est du passé, « 06/01 : 15h » est mercredi prochain
+    n += 1; ti, S_ = R.moma("Un spectacle d'essai\nTout public\n26/12 : 14h\n06/01 : 15h\n", auj)
+    if S_ != [(D(2026, 12, 26), 840), (D(2027, 1, 6), 900)]: f += 1; print("FAUX sans année, séances tout public : %s" % (S_,))
+    # un festival sur une page : il ne reste que la séance à venir
+    html = '<html><body><a href="/programme/essai/"><div>Compagnie des Essais</div><div>Un spectacle d\'essai</div><div>Salle d\'essai</div><div>sam. 26/12 - 14:00</div><div>dim. 27/12 - 11:00</div><div>mer. 06/01 - 15:00</div></a></body></html>'
+    R.lire = lambda u: (200, u, html)
+    E, note = R.programme_cartes({"nom": "Festival d'essai", "cat": "Famille", "listes": ["https://essai.invalid/programme/"], "motif": "/programme/[a-z0-9-]+", "salles": {"essai": [50.8468, 4.3525, "Salle d'essai"]}}, auj, [])
+    n += 1
+    if [e["d"] for e in E] != ["2027-01-06T15:00"]: f += 1; print("FAUX sans année, festival sur une page : %s %s" % ([e["d"] for e in E], note))
+    # le dernier filet, à la publication : une séance datée au-delà de l'horizon est retirée, une exposition ouverte depuis longtemps reste
+    n += 1; ev = [{"n": "A", "d": "2027-01-06T15:00", "s": "x", "q": "x"}, {"n": "B", "d": "2027-12-26T10:00", "s": "x", "q": "Festival d'essai"}, {"n": "C", "d": "2026-03-01T10:00", "f": "2027-12-31T18:00", "k": "1", "s": "x", "q": "x"}]
+    garde, loin = P.horizon(ev, "2027-01-01")
+    if [e["n"] for e in garde] != ["A", "C"] or [e["n"] for e in loin] != ["B"]: f += 1; print("FAUX horizon : gardées %s, retirées %s" % ([e["n"] for e in garde], [e["n"] for e in loin]))
+    n += 1; garde, loin = P.horizon(ev[:1] + ev[2:], "2027-01-01")
+    if len(garde) != 2 or loin: f += 1; print("FAUX horizon : rien à retirer, et pourtant %s" % (loin,))
+    print("%-28s %d cas, %d faux" % ("dates sans année", n, f)); return n, f
+
+
 def main():
     auj = dt.date.today(); j = lambda k: auj + dt.timedelta(days=6 + 3 * k); N = ["Ardoise", "Brume", "Cobalt", "Dune", "Erable", "Falaise", "Granit", "Houle"]; n = f = 0
     # le tarif social est le cinquième du plein tarif, et tous les mots se répètent d'une page à l'autre
@@ -130,6 +158,7 @@ def main():
     a, b = passe_annonces(auj); n += a; f += b
     a, b = passe_partielles(auj); n += a; f += b
     a, b = passe_soiree(auj); n += a; f += b
+    a, b = passe_sans_annee(); n += a; f += b
     print("%d fiches, %d faux" % (n, f)); return 1 if f else 0
 
 

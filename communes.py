@@ -5,6 +5,7 @@ import datetime as dt
 import re
 
 import ixelles
+from dates import annee
 
 CATS = [("Expo", r"expos?|exposition|vernissage"), ("Concert", r"concert|musique"), ("Théâtre", r"th[ée][âa]tre|spectacle"), ("Cinéma", r"cin[ée]ma|film|ciné"), ("Famille", r"kids|enfants?|famille|jeune public"), ("Atelier", r"ateliers?|stages?|cours|formation"),
         ("Festival", r"f[êe]te|festival|brocante|braderie|march[ée]|carnaval|cort[èe]ge"), ("Soirée", r"soir[ée]e|nightlife"), ("Visite", r"visites?|balade|promenade"), ("Rencontre", r"conf[ée]rence|d[ée]bat|lecture|rencontre|s[ée]ance d.information")]
@@ -39,8 +40,9 @@ def saintjosse(tx, carte="", auj=None):
     if not m: return None
     auj = auj or dt.date.today(); J = []
     for d, mo, a in re.findall(r"(\d\d)\.(\d\d)(?:\.(\d\d))?", m.group(1)):
-        try: J.append(dt.date(2000 + int(a) if a else auj.year, int(mo), int(d)))
-        except ValueError: pass
+        try: j = dt.date(2000 + int(a), int(mo), int(d)) if a else annee(None, int(mo), int(d), auj)      # sans année : la plus plausible autour d'aujourd'hui, pas « cette année » (faux autour du nouvel an)
+        except ValueError: j = None
+        if j: J.append(j)
     h = re.search(r"(?m)^(\d\d):(\d\d)(?: - (\d\d):(\d\d))?$", m.group(4)); mn = int(h.group(1)) * 60 + int(h.group(2)) if h else None; fi = int(h.group(3)) * 60 + int(h.group(4)) if h and h.group(3) else None
     suite = len(J) == 2 and re.search(r"\n-\n", carte); c = [l for l in carte.split("\n") if l.strip()]; i = next((k for k, l in enumerate(c) if re.match(r"^\d\d:\d\d", l)), None)
     rue, num = _rue(m.group(5)); cat = _cat([l for l in m.group(3).split("\n") if l and l != "Communal"], m.group(2)); sa = c[i + 1].split(",")[0].strip() if i is not None and i + 1 < len(c) else m.group(5)

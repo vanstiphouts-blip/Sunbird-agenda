@@ -26,6 +26,7 @@ import unicodedata
 import styles
 
 ICI = os.path.dirname(os.path.abspath(__file__))
+HORIZON = 120          # jours : ce que le relevé regarde (recolte.HORIZON) et ce que l'agenda annonce
 f = lambda n: os.path.join(ICI, n)
 
 
@@ -219,6 +220,15 @@ def nouveautes(ev, auj, jours=10):
     return list(vus.values())
 
 
+def horizon(ev, auj, marge=14):
+    """(les séances gardées, celles qui commencent au-delà de l'horizon). Dernier filet : aucune séance n'est annoncée plus de cent vingt jours à l'avance,
+    donc une séance datée plus loin est une date mal lue. Le 1er janvier 2027, un festival fini le 30 décembre s'est retrouvé annoncé pour décembre suivant,
+    et la règle qui garde dix jours les séances d'une source devenue muette l'aurait gardé. Une exposition (« k ») commence dans le passé : elle n'est pas concernée."""
+    haut = (dt.date.fromisoformat(auj) + dt.timedelta(days=HORIZON + marge)).isoformat()
+    loin = [e for e in ev if not e.get("k") and e["d"][:10] > haut]
+    return ([e for e in ev if e.get("k") or e["d"][:10] <= haut], loin) if loin else (ev, [])
+
+
 def main():
     r = json.load(open(f("recolte.json"), encoding="utf-8"))
     try: v = json.load(open(f("agenda.json"), encoding="utf-8"))
@@ -245,6 +255,8 @@ def main():
         if b["salle"] in dit: b["soucis"] = b.get("soucis", []) + ["%d fiches non relues, gardées" % dit[b["salle"]]]
     if dit: print("lues à moitié : " + ", ".join("%s (%d fiches gardées)" % x for x in dit.items()))
     ev, doubles = fusionne(ev)
+    ev, loin = horizon(ev, auj)
+    if loin: print("::warning::%d séances au-delà de l'horizon retirées : %s" % (len(loin), ", ".join(sorted({e.get("q") or e["s"] for e in loin}))))
     for e in ev:                                    # un marché d'hiver n'est ni un concert ni une exposition
         if e.get("k") and e["c"] in ("Concert", "Théâtre", "Rencontre", "Expo") and FOIRE.search(e["n"]): e["c"] = "Festival"
         if re.match(r"(?i)\W*feux? d.artifice", e["n"]): e["c"] = "Festival"
@@ -261,7 +273,7 @@ def main():
     json.dump({"genere": mnt.strftime("%Y-%m-%dT%H:%M:%S%z"), "le": auj, "l": nouveautes(ev, auj)}, open(f("nouveau.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     json.dump({"genere": mnt.strftime("%Y-%m-%dT%H:%M:%S%z"), "source": "https://github.com/vanstiphouts-blip/sunbird-agenda",
                "licence": "Titres, dates et lieux relevés sur les pages publiques des organisateurs. Chaque entrée renvoie à la page officielle. Adresses : UrbIS (Paradigm), CC-BY 4.0.",
-               "horizon_jours": 120, "salles": bilan, "evenements": ev}, open(f("agenda.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+               "horizon_jours": HORIZON, "salles": bilan, "evenements": ev}, open(f("agenda.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print("%d séances, %d titres, dont %d nouveaux, %d lieux ; %d doublons fondus%s ; %.0f ko" % (len(ev), len({(e["n"], e["s"]) for e in ev}), len({(e["n"], e["s"]) for e in ev if e.get("nv") == auj}), len({e.get("b") or e["s"] for e in ev}), doubles, " ; gardées : " + ", ".join(gardees) if gardees else "", os.path.getsize(f("agenda.json")) / 1024))
     return 0
 
