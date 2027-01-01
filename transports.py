@@ -12,6 +12,8 @@ De Lijn et TEC : seulement les courses qui touchent deux fois le réseau de la S
 À partir de « dehors », ce sont les arrêts hors de Bruxelles où va un train ou un bus qui y passe ; leurs coordonnées sont en dizaines de mètres. Un parcours est une suite d'arrêts d'une ligne ;
 une course, l'heure de départ de son premier arrêt, un profil (les minutes écoulées à chaque arrêt) et un masque
 (les jours où elle roule, à partir du premier jour de l'en-tête). « gares » donne le code européen de chaque gare, celui d'iRail.
+Tout au bout, depuis janvier 2027 : pour chaque arrêt, les quais d'où partent vraiment des trams et des bus (leur nombre, leurs positions), puis, pour
+chaque arrêt de chaque parcours, le rang du sien, 254 pour un tram sous terre, ou 255 quand on ne peut rien dire : métro, train, loin de Bruxelles, quai qui change d'une course à l'autre. Un lecteur d'avant ignore la fin du fichier.
 
 avis.json : les annonces de la STIB affichées dans tout le réseau (grève, manifestation, nuit gratuite…), et les jours dont
 l'horaire vient de changer nettement (la SNCB publie la veille ses trains des jours de grève) : l'app relit alors tc.bin.
@@ -26,6 +28,7 @@ ANNONCES = "https://api-management-discovery-production.azure-api.net/api/datase
 JOURS = 28
 BOITE = (138300.0, 158200.0, 160300.0, 181000.0)            # Lambert 72 : la Région et ses bords
 JSEM = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+SOUS = {"0631", "0636"}                                     # Gare du Midi : les deux quais du prémétro, que la STIB ne rattache pas à la station
 MODE = {"0": "t", "1": "m", "2": "z", "3": "b"}
 
 
@@ -88,6 +91,7 @@ class Reseau:
     def __init__(self, debut, n):
         self.debut, self.n = debut, n; self.grille = collections.defaultdict(list); self.lignes, self.rl, self.arrets, self.dest, self.rd = [], {}, [], [], {}
         self.par = collections.defaultdict(lambda: collections.defaultdict(int))        # (ligne, destination, arrêts) → (départ, profil) → jours
+        self.quai = collections.defaultdict(lambda: collections.defaultdict(int))       # (ligne, destination, arrêts), place → position du quai → courses
 
     def ligne(self, nom, mode, fond, texte, chez=""):
         k = (nom, mode, chez)
@@ -177,13 +181,15 @@ class Reseau:
                 if monte == "1" and 0 < len(q) and _ != l[-1][0]: ferme += 1
                 a = vers[s]
                 if q and q[-1][0] == a: continue
-                q.append((a, minutes(h_)))
-            if len(q) < 2 or op == "sncb" and R[rid][0] != "BUS" and not any(dedans(self.arrets[a]["xy"]) for a, _ in q): continue      # un train qui passe par Bruxelles, jusqu'à son terminus : on y rentre aussi, à Louvain ou à Nivelles
+                q.append((a, minutes(h_), s))
+            if len(q) < 2 or op == "sncb" and R[rid][0] != "BUS" and not any(dedans(self.arrets[a]["xy"]) for a, _, _ in q): continue      # un train qui passe par Bruxelles, jusqu'à son terminus : on y rentre aussi, à Louvain ou à Nivelles
             L = self.ligne(*R[rid]); dern = l[-1][2]
             d = self.destination(nom(tete, "fr"), nom(tete, "nl")) if op != "stib" else self.destination(*girouette(tete, dern), brut=tete)
-            seq = tuple(a for a, _ in q); t0 = q[0][1]
+            seq = tuple(a for a, _, _ in q); t0 = q[0][1]
             for a in seq[:]: self.arrets[a]["modes"].add(R[rid][1])
-            self.par[L, d, seq][t0, tuple(x - t0 for _, x in q)] |= j
+            self.par[L, d, seq][t0, tuple(x - t0 for _, x, _ in q)] |= j
+            if R[rid][1] in "tbn" and op != "sncb":
+                for i, (_, _, s) in enumerate(q): self.quai[(L, d, seq), i][None if R[rid][1] == "t" and (op == "stib" and s in SOUS or S[s]["parent_station"]) else (round(pos[s][0]), round(pos[s][1]))] += 1
         for a in self.arrets:
             if a["op"] != op: continue
             pts = []; ent = [p for s in a["quais"] for p in entrees.get(S[s]["parent_station"], [])] if "m" in a["modes"] else []
@@ -229,8 +235,20 @@ class Reseau:
             for t, p, m in l: dep.append(t - av); av = t; prof.append(p); masq.append(m)
         assert max(nprof) < 256 and max(ncourses) < 65536 and len(ms) < 65536
         u8(nprof); u16(ncourses); u8(profs); u16(dep); u8(prof); u16(masq)
+        # les quais : celui de neuf courses sur dix au moins ; sinon on ne dit rien
+        QA, rgq = [[] for _ in A], []
+        for k, _ in PAR:
+            for i, a in enumerate(k[2]):
+                c = self.quai.get((k, i)); p, n = max(c.items(), key=lambda z: z[1]) if c else (None, 0)
+                if c and p is None and n >= .9 * sum(c.values()): rgq.append(254); continue
+                if not c or n < .9 * sum(c.values()) or p is None or self.arrets[a]["loin"] or not (0 <= p[0] - x0 < 65536 and 0 <= p[1] - y0 < 65536): rgq.append(255); continue
+                l = QA[rg[a]]; j = next((j for j, z in enumerate(l) if math.hypot(z[0] - p[0], z[1] - p[1]) < 4), -1)
+                if j < 0: j = len(l); l.append(p)
+                rgq.append(j)
+        assert max(len(l) for l in QA) < 254
+        u8([len(l) for l in QA]); u16([p[0] - x0 for l in QA for p in l]); u16([p[1] - y0 for l in QA for p in l]); u8(rgq)
         E = dict(entete, v=2, du=self.debut.isoformat(), n=self.n, x0=x0, y0=y0, dehors=dehors, lignes=self.lignes, arrets=[[a["fr"]] + ([a["nl"]] if a["nl"] != a["fr"] else []) for a in A], dest=self.dest, masques=ms, gares=[x for k, a in enumerate(A) if a.get("uic") for x in (k, a["uic"])],
-                 nb=dict(paires=len(paires), points=len(pts), codes=sum(len(a["codes"]) for a in A), parcours=len(PAR), suite=sum(len(k[2]) for k, _ in PAR), profils=len(profs), courses=len(dep)))
+                 nb=dict(paires=len(paires), points=len(pts), codes=sum(len(a["codes"]) for a in A), parcours=len(PAR), suite=sum(len(k[2]) for k, _ in PAR), profils=len(profs), courses=len(dep), quais=sum(len(l) for l in QA)))
         j = json.dumps(E, ensure_ascii=False, separators=(",", ":")).encode(); brut = b"SBTC" + struct.pack("<I", len(j)) + j + b"".join(col)
         with open(chemin, "wb") as f, gzip.GzipFile(fileobj=f, mode="wb", compresslevel=9, mtime=0) as g: g.write(brut)
         if os.environ.get("TC_QUAIS"): json.dump({s: k for k, a in enumerate(A) for s in a["quais"]}, open(os.environ["TC_QUAIS"], "w"))      # pour les essais
@@ -343,10 +361,14 @@ def essai():
     delijn = zf({"feed_info": ["feed_end_date,feed_version", "20270301,x"], "calendar": [cal, "v,1,1,1,1,1,1,1,20270101,20270301"], "calendar_dates": ["date,exception_type,service_id"], "routes": ["route_id,route_short_name,route_type,route_color,route_text_color", "q,R30,3,FFFFFF,B59E6A"],
         "stops": ["stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station", "l1,Brussel Beurs," + la(1.02) + ",0,", "l2,Brussel Ziekenhuis," + la(2.02) + ",0,", "l3,Gooik Dorp,50.79,4.11,0,", "l4,Gooik Kerk,50.80,4.11,0,"], "trips": ["route_id,service_id,trip_id,trip_headsign", "q,v,w1,Gooik Dorp", "q,v,w2,Gooik Kerk"],
         "stop_times": ["trip_id,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type", "w1,11:00:00,l2,1,0,0", "w2,12:00:00,l1,1,0,0", "w1,11:08:00,l1,2,0,0", "w2,12:30:00,l4,2,0,0", "w1,11:40:00,l3,3,0,0"]})
+    def quais_de(chemin):
+        b = gzip.open(chemin).read(); j = json.loads(b[8:8 + struct.unpack_from("<I", b, 4)[0]]); nq, su = j["nb"]["quais"], j["nb"]["suite"]; f = b[len(b) - su - 4 * nq - len(j["arrets"]):]
+        return list(f[:len(j["arrets"])]), nq, list(f[len(f) - su:])
     with tempfile.TemporaryDirectory() as d:
-        E = compose({"stib": stib, "sncb": sncb, "delijn": delijn}, dt.date(2027, 1, 5), os.path.join(d, "t.bin"), False); F = entete(os.path.join(d, "t.bin"))
+        E = compose({"stib": stib, "sncb": sncb, "delijn": delijn}, dt.date(2027, 1, 5), os.path.join(d, "t.bin"), False); F = entete(os.path.join(d, "t.bin")); Q = quais_de(os.path.join(d, "t.bin"))
     V = [("en-tête relu", F == E), ("sept jours, du 4 au 10", (E["du"], E["n"]) == ("2027-01-04", 7)), ("noms français et néerlandais", ["Gare de l'Ouest", "Weststation"] in E["arrets"] and ["Bruxelles-Midi", "Brussel-Zuid"] in E["arrets"]), ("quais réunis, Gand en dernier", E["nb"]["parcours"] == 5 and len(E["arrets"]) == 9 and E["dehors"] == 7 and E["arrets"][7:] == [["Gand"], ["Gooik Dorp"]]),
          ("girouette", ["Hôpital Militaire", "Militair Hospitaal", "HOP. MILITAIRE"] in E["dest"] and ["Gand"] in E["dest"]), ("les jours", sorted(E["masques"]) == sorted({0b1111111, 0b0011011, 0b1100100, 0b0001000})), ("la même course en semaine et le week-end n'en fait qu'une", E["nb"]["courses"] == 5), ("De Lijn, une ligne et sa maison", ["R30", "b", "FFFFFF", "B59E6A", "D"] in E["lignes"]), ("de la Bourse de l'une à celle de l'autre, à pied", E["nb"]["paires"] >= 2)]
+    V += [("les quais : un par arrêt servi, rien pour le métro ni le train", sum(Q[0]) == Q[1] and max(x for x in Q[2] if x < 254) < max(Q[0]) and Q[2].count(255) >= 4)]
     V += [("la gare et son code", [E["arrets"][E["gares"][0]][0], E["gares"][1:]] == ["Bruxelles-Midi", [8814001]])]
     m = lambda fr, pts, lg=0: {"content": json.dumps([{"text": [{"fr": fr, "nl": "x", "en": "y"}], "type": "Description"}]), "points": json.dumps([{"id": str(i)} for i in range(pts)]), "lines": json.dumps([{"id": str(i)} for i in range(lg)])}
     A = annonces({"results": [m("Grève nationale. Mardi 12/1, réseau fortement perturbé.", 236), m("Port du masque recommandé dans les lieux fréquentés.", 236), m("Travaux. Manifestation, bus 38 dévié.", 3), m("Nuit du 31/12 : transports  gratuits de 18h à 5h.", 0, 70), m("Action syndicale. Mer 13/1 service réduit.", 180), {"points": "[", "content": None}]})
